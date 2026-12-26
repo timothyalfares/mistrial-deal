@@ -1,0 +1,753 @@
+import rawRosterData from '../../docs/ROSTER_DATA.json';
+import type {
+  Archetype,
+  CardDefinition,
+  CardEffects,
+  CardInstance,
+  CardRarity,
+  CardType,
+  SanctionCardDefinition,
+  StarterDeckDefinition,
+} from '../types/cards';
+import type { RelicDefinition } from '../types/relics';
+import type {
+  BossTwistDefinition,
+  BossTwistId,
+  EnemyIntent,
+  JudgeDefinition,
+  JudgeRuleId,
+  JurorTypeDefinition,
+  JurorTypeId,
+  JuryProfileDefinition,
+  JuryProfileId,
+  TrialDefinition,
+  TrialTier,
+  WitnessDefinition,
+  WitnessTraitDefinition,
+  WitnessTraitId,
+} from '../types/trials';
+
+const VALID_ARCHETYPES: ReadonlySet<string> = new Set<Archetype>([
+  'INVESTIGATOR',
+  'SHOWMAN',
+  'STONEWALL',
+  'CHAOS_GREMLIN',
+]);
+
+const VALID_CARD_TYPES: ReadonlySet<string> = new Set<CardType>([
+  'SETUP',
+  'ATTACK',
+  'DEFENSE',
+  'PAYOFF',
+  'SANCTION',
+]);
+
+const VALID_CARD_RARITIES: ReadonlySet<string> = new Set<CardRarity>([
+  'COMMON',
+  'UNCOMMON',
+  'RARE',
+]);
+
+const VALID_TRIAL_TIERS: ReadonlySet<string> = new Set<TrialTier>([
+  'MISDEMEANOR',
+  'FELONY',
+  'BOSS',
+]);
+
+const VALID_JUDGE_RULES: ReadonlySet<string> = new Set<JudgeRuleId>([
+  'WAKE_UP_JURY',
+  'STRICT_PROCEDURE',
+  'CIRCUS_BENCH',
+  'FAST_DOCKET',
+  'NO_COOLING',
+]);
+
+const VALID_JURY_PROFILES: ReadonlySet<string> = new Set<JuryProfileId>([
+  'jury_true_crime',
+  'jury_tabloid',
+  'jury_paralegals',
+  'jury_chaos_lovers',
+  'jury_impatient',
+]);
+
+const VALID_JUROR_TYPES: ReadonlySet<string> = new Set<JurorTypeId>([
+  'juror_energizer',
+  'juror_evidence',
+  'juror_drama',
+  'juror_contempt',
+  'juror_skeptic',
+  'juror_shield',
+]);
+
+const VALID_WITNESS_TRAITS: ReadonlySet<string> = new Set<WitnessTraitId>([
+  'trait_nervous',
+  'trait_smug',
+  'trait_coached',
+  'trait_loose_lips',
+  'trait_hot_headed',
+  'trait_over_actor',
+]);
+
+const VALID_BOSS_TWISTS: ReadonlySet<string> = new Set<BossTwistId>([
+  'twist_gag_order',
+  'twist_surprise_witness',
+  'twist_media_leak',
+  'twist_recount_motion',
+  'twist_hostile_bench',
+  'twist_jury_walkout',
+  'twist_emergency_recess',
+]);
+
+const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
+  'evidence',
+  'jury',
+  'witness',
+  'block',
+  'drama',
+  'contempt',
+  'sweat',
+  'draw',
+  'exhaust',
+  'refundEnergyOnGotcha',
+  'drawOnGotcha',
+  'bonusAtTotalCircus',
+  'juryPerSanction',
+  'witnessPerSanction',
+  'blockPerSanction',
+  'refundEnergyIfSanctioned',
+  'juryFromBlockRatio',
+  'unplayedEndOfTurnSweat',
+]);
+
+export interface RosterMeta {
+  title: string;
+  version: string;
+  cardCount: number;
+  relicCount: number;
+  trialCount: number;
+}
+
+export interface RosterData {
+  meta: RosterMeta;
+  archetypes: Archetype[];
+  starterDecks: Record<Archetype, StarterDeckDefinition>;
+  cards: CardDefinition[];
+  sanctionCards: SanctionCardDefinition[];
+  relics: RelicDefinition[];
+  judges: JudgeDefinition[];
+  juryProfiles: JuryProfileDefinition[];
+  jurorTypes: JurorTypeDefinition[];
+  witnessTraits: WitnessTraitDefinition[];
+  witnesses: WitnessDefinition[];
+  bossTwists: BossTwistDefinition[];
+  trials: TrialDefinition[];
+}
+
+export type AnyCardDefinition = CardDefinition | SanctionCardDefinition;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function assertString(value: unknown, label: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`Invalid roster data: expected non-empty string for ${label}`);
+  }
+  return value;
+}
+
+function assertNumber(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`Invalid roster data: expected finite number for ${label}`);
+  }
+  return value;
+}
+
+function validateEffects(value: unknown, label: string): CardEffects {
+  if (!isRecord(value)) {
+    throw new Error(`Invalid roster data: expected object for ${label}`);
+  }
+  const effects: CardEffects = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!VALID_EFFECT_KEYS.has(key)) {
+      throw new Error(`Invalid roster data: unknown effect key "${key}" in ${label}`);
+    }
+    if (key === 'exhaust') {
+      if (typeof entry !== 'boolean') {
+        throw new Error(`Invalid roster data: expected boolean for ${label}.exhaust`);
+      }
+      effects.exhaust = entry;
+    } else {
+      const num = assertNumber(entry, `${label}.${key}`);
+      (effects as Record<string, number | boolean>)[key] = num;
+    }
+  }
+  return effects;
+}
+
+function validateIntent(value: unknown, label: string): EnemyIntent {
+  if (!isRecord(value)) {
+    throw new Error(`Invalid roster data: expected object for ${label}`);
+  }
+  const intent: EnemyIntent = {
+    name: assertString(value['name'], `${label}.name`),
+  };
+  if (value['sweat'] !== undefined) intent.sweat = assertNumber(value['sweat'], `${label}.sweat`);
+  if (value['drama'] !== undefined) intent.drama = assertNumber(value['drama'], `${label}.drama`);
+  if (value['contempt'] !== undefined) {
+    intent.contempt = assertNumber(value['contempt'], `${label}.contempt`);
+  }
+  return intent;
+}
+
+export function validateRosterData(raw: unknown): RosterData {
+  if (!isRecord(raw)) {
+    throw new Error('Invalid roster data: root must be an object');
+  }
+
+  const metaRaw = raw['meta'];
+  if (!isRecord(metaRaw)) {
+    throw new Error('Invalid roster data: missing meta object');
+  }
+  const meta: RosterMeta = {
+    title: assertString(metaRaw['title'], 'meta.title'),
+    version: assertString(metaRaw['version'], 'meta.version'),
+    cardCount: assertNumber(metaRaw['cardCount'], 'meta.cardCount'),
+    relicCount: assertNumber(metaRaw['relicCount'], 'meta.relicCount'),
+    trialCount: assertNumber(metaRaw['trialCount'], 'meta.trialCount'),
+  };
+
+  const archetypesRaw = raw['archetypes'];
+  if (!Array.isArray(archetypesRaw)) {
+    throw new Error('Invalid roster data: archetypes must be an array');
+  }
+  const archetypes: Archetype[] = archetypesRaw.map((entry, idx) => {
+    const str = assertString(entry, `archetypes[${idx}]`);
+    if (!VALID_ARCHETYPES.has(str)) {
+      throw new Error(`Invalid roster data: unknown archetype "${str}"`);
+    }
+    return str as Archetype;
+  });
+
+  const cardsRaw = raw['cards'];
+  if (!Array.isArray(cardsRaw)) {
+    throw new Error('Invalid roster data: cards must be an array');
+  }
+  const cardIds = new Set<string>();
+  const cards: CardDefinition[] = cardsRaw.map((entry, idx) => {
+    const label = `cards[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (cardIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate card id "${id}"`);
+    }
+    cardIds.add(id);
+
+    const arch = assertString(entry['archetype'], `${label}.archetype`);
+    if (!VALID_ARCHETYPES.has(arch)) {
+      throw new Error(`Invalid roster data: unknown archetype "${arch}" in ${label}`);
+    }
+    const type = assertString(entry['type'], `${label}.type`);
+    if (!VALID_CARD_TYPES.has(type) || type === 'SANCTION') {
+      throw new Error(`Invalid roster data: invalid card type "${type}" in ${label}`);
+    }
+    const card: CardDefinition = {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      archetype: arch as Archetype,
+      cost: assertNumber(entry['cost'], `${label}.cost`),
+      type: type as CardType,
+      effects: validateEffects(entry['effects'], `${label}.effects`),
+    };
+    if (entry['isGotchaPayoff'] !== undefined) {
+      if (typeof entry['isGotchaPayoff'] !== 'boolean') {
+        throw new Error(`Invalid roster data: isGotchaPayoff must be boolean in ${label}`);
+      }
+      card.isGotchaPayoff = entry['isGotchaPayoff'];
+    }
+    if (entry['rarity'] !== undefined) {
+      const rarity = assertString(entry['rarity'], `${label}.rarity`);
+      if (!VALID_CARD_RARITIES.has(rarity)) {
+        throw new Error(`Invalid roster data: unknown card rarity "${rarity}" in ${label}`);
+      }
+      card.rarity = rarity as CardRarity;
+    }
+    return card;
+  });
+
+  const sanctionCardsRaw = raw['sanctionCards'];
+  if (!Array.isArray(sanctionCardsRaw) || sanctionCardsRaw.length === 0) {
+    throw new Error('Invalid roster data: sanctionCards must be a non-empty array');
+  }
+  const sanctionCards: SanctionCardDefinition[] = sanctionCardsRaw.map((entry, idx) => {
+    const label = `sanctionCards[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (cardIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate card id "${id}"`);
+    }
+    cardIds.add(id);
+    if (entry['type'] !== 'SANCTION') {
+      throw new Error(`Invalid roster data: sanction card type must be "SANCTION" in ${label}`);
+    }
+    return {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      cost: assertNumber(entry['cost'], `${label}.cost`),
+      type: 'SANCTION',
+      effects: validateEffects(entry['effects'], `${label}.effects`),
+    };
+  });
+
+  const relicsRaw = raw['relics'];
+  if (!Array.isArray(relicsRaw)) {
+    throw new Error('Invalid roster data: relics must be an array');
+  }
+  const relicIds = new Set<string>();
+  const relics: RelicDefinition[] = relicsRaw.map((entry, idx) => {
+    const label = `relics[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (relicIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate relic id "${id}"`);
+    }
+    relicIds.add(id);
+    return {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      effect: assertString(entry['effect'], `${label}.effect`),
+    };
+  });
+
+  const judgesRaw = raw['judges'];
+  if (!Array.isArray(judgesRaw) || judgesRaw.length === 0) {
+    throw new Error('Invalid roster data: judges must be a non-empty array');
+  }
+  const judgeIds = new Set<string>();
+  const judges: JudgeDefinition[] = judgesRaw.map((entry, idx) => {
+    const label = `judges[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (judgeIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate judge id "${id}"`);
+    }
+    judgeIds.add(id);
+    const ruleId = assertString(entry['ruleId'], `${label}.ruleId`);
+    if (!VALID_JUDGE_RULES.has(ruleId)) {
+      throw new Error(`Invalid roster data: unknown judgeRuleId "${ruleId}" in ${label}`);
+    }
+    return {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      ruleId: ruleId as JudgeRuleId,
+      ruleSummary: assertString(entry['ruleSummary'], `${label}.ruleSummary`),
+    };
+  });
+
+  const juryProfilesRaw = raw['juryProfiles'];
+  if (!Array.isArray(juryProfilesRaw) || juryProfilesRaw.length === 0) {
+    throw new Error('Invalid roster data: juryProfiles must be a non-empty array');
+  }
+  const juryProfileIds = new Set<string>();
+  const juryProfiles: JuryProfileDefinition[] = juryProfilesRaw.map((entry, idx) => {
+    const label = `juryProfiles[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_JURY_PROFILES.has(id)) {
+      throw new Error(`Invalid roster data: unknown juryProfile id "${id}" in ${label}`);
+    }
+    if (juryProfileIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate juryProfile id "${id}"`);
+    }
+    juryProfileIds.add(id);
+    const targetJuryMultiplier = assertNumber(
+      entry['targetJuryMultiplier'],
+      `${label}.targetJuryMultiplier`,
+    );
+    if (targetJuryMultiplier <= 0) {
+      throw new Error(`Invalid roster data: ${label}.targetJuryMultiplier must be positive`);
+    }
+    return {
+      id: id as JuryProfileId,
+      name: assertString(entry['name'], `${label}.name`),
+      summary: assertString(entry['summary'], `${label}.summary`),
+      targetJuryMultiplier,
+    };
+  });
+
+  const jurorTypesRaw = raw['jurorTypes'];
+  if (!Array.isArray(jurorTypesRaw) || jurorTypesRaw.length < 5) {
+    throw new Error('Invalid roster data: jurorTypes must contain at least 5 entries');
+  }
+  const jurorTypeIds = new Set<string>();
+  const jurorTypes: JurorTypeDefinition[] = jurorTypesRaw.map((entry, idx) => {
+    const label = `jurorTypes[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_JUROR_TYPES.has(id)) {
+      throw new Error(`Invalid roster data: unknown jurorType id "${id}" in ${label}`);
+    }
+    if (jurorTypeIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate jurorType id "${id}"`);
+    }
+    jurorTypeIds.add(id);
+    return {
+      id: id as JurorTypeId,
+      name: assertString(entry['name'], `${label}.name`),
+      shortLabel: assertString(entry['shortLabel'], `${label}.shortLabel`),
+      effectSummary: assertString(entry['effectSummary'], `${label}.effectSummary`),
+    };
+  });
+
+  const witnessTraitsRaw = raw['witnessTraits'];
+  if (!Array.isArray(witnessTraitsRaw) || witnessTraitsRaw.length === 0) {
+    throw new Error('Invalid roster data: witnessTraits must be a non-empty array');
+  }
+  const witnessTraitIds = new Set<string>();
+  const witnessTraits: WitnessTraitDefinition[] = witnessTraitsRaw.map((entry, idx) => {
+    const label = `witnessTraits[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_WITNESS_TRAITS.has(id)) {
+      throw new Error(`Invalid roster data: unknown witnessTrait id "${id}" in ${label}`);
+    }
+    if (witnessTraitIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate witnessTrait id "${id}"`);
+    }
+    witnessTraitIds.add(id);
+    const trait: WitnessTraitDefinition = {
+      id: id as WitnessTraitId,
+      name: assertString(entry['name'], `${label}.name`),
+      summary: assertString(entry['summary'], `${label}.summary`),
+    };
+    if (entry['maxWitnessMultiplier'] !== undefined) {
+      const mult = assertNumber(
+        entry['maxWitnessMultiplier'],
+        `${label}.maxWitnessMultiplier`,
+      );
+      if (mult <= 0) {
+        throw new Error(`Invalid roster data: ${label}.maxWitnessMultiplier must be positive`);
+      }
+      trait.maxWitnessMultiplier = mult;
+    }
+    return trait;
+  });
+
+  const witnessesRaw = raw['witnesses'];
+  if (!Array.isArray(witnessesRaw) || witnessesRaw.length === 0) {
+    throw new Error('Invalid roster data: witnesses must be a non-empty array');
+  }
+  const witnessIds = new Set<string>();
+  const witnesses: WitnessDefinition[] = witnessesRaw.map((entry, idx) => {
+    const label = `witnesses[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (witnessIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate witness id "${id}"`);
+    }
+    witnessIds.add(id);
+    const tier = assertString(entry['tier'], `${label}.tier`);
+    if (!VALID_TRIAL_TIERS.has(tier)) {
+      throw new Error(`Invalid roster data: unknown witness tier "${tier}" in ${label}`);
+    }
+    const intentsRaw = entry['intents'];
+    if (!Array.isArray(intentsRaw) || intentsRaw.length === 0) {
+      throw new Error(`Invalid roster data: intents must be non-empty array in ${label}`);
+    }
+    return {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      tier: tier as TrialTier,
+      portraitPath: assertString(entry['portraitPath'], `${label}.portraitPath`),
+      idleQuote: assertString(entry['idleQuote'], `${label}.idleQuote`),
+      caseTitle: assertString(entry['caseTitle'], `${label}.caseTitle`),
+      prosecutorName: assertString(entry['prosecutorName'], `${label}.prosecutorName`),
+      intents: intentsRaw.map((intent, intentIdx) =>
+        validateIntent(intent, `${label}.intents[${intentIdx}]`),
+      ),
+    };
+  });
+
+  const bossTwistsRaw = raw['bossTwists'];
+  if (!Array.isArray(bossTwistsRaw) || bossTwistsRaw.length === 0) {
+    throw new Error('Invalid roster data: bossTwists must be a non-empty array');
+  }
+  const bossTwistIds = new Set<string>();
+  const bossTwists: BossTwistDefinition[] = bossTwistsRaw.map((entry, idx) => {
+    const label = `bossTwists[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_BOSS_TWISTS.has(id)) {
+      throw new Error(`Invalid roster data: unknown bossTwist id "${id}" in ${label}`);
+    }
+    if (bossTwistIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate bossTwist id "${id}"`);
+    }
+    bossTwistIds.add(id);
+    return {
+      id: id as BossTwistId,
+      name: assertString(entry['name'], `${label}.name`),
+      summary: assertString(entry['summary'], `${label}.summary`),
+    };
+  });
+
+  const trialsRaw = raw['trials'];
+  if (!Array.isArray(trialsRaw)) {
+    throw new Error('Invalid roster data: trials must be an array');
+  }
+  const trialIds = new Set<string>();
+  const trials: TrialDefinition[] = trialsRaw.map((entry, idx) => {
+    const label = `trials[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (trialIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate trial id "${id}"`);
+    }
+    trialIds.add(id);
+    const tier = assertString(entry['tier'], `${label}.tier`);
+    if (!VALID_TRIAL_TIERS.has(tier)) {
+      throw new Error(`Invalid roster data: unknown trial tier "${tier}" in ${label}`);
+    }
+    const intentsRaw = entry['intents'];
+    if (!Array.isArray(intentsRaw) || intentsRaw.length === 0) {
+      throw new Error(`Invalid roster data: intents must be non-empty array in ${label}`);
+    }
+    const trialDef: TrialDefinition = {
+      id,
+      name: assertString(entry['name'], `${label}.name`),
+      tier: tier as TrialTier,
+      prosecutorName: assertString(entry['prosecutorName'], `${label}.prosecutorName`),
+      witnessName: assertString(entry['witnessName'], `${label}.witnessName`),
+      targetJuryScore: assertNumber(entry['targetJuryScore'], `${label}.targetJuryScore`),
+      maxWitnessCredibility: assertNumber(
+        entry['maxWitnessCredibility'],
+        `${label}.maxWitnessCredibility`,
+      ),
+      intents: intentsRaw.map((intent, intentIdx) =>
+        validateIntent(intent, `${label}.intents[${intentIdx}]`),
+      ),
+    };
+    if (entry['judgeName'] !== undefined) {
+      trialDef.judgeName = assertString(entry['judgeName'], `${label}.judgeName`);
+    }
+    if (entry['judgeRuleId'] !== undefined) {
+      const ruleId = assertString(entry['judgeRuleId'], `${label}.judgeRuleId`);
+      if (!VALID_JUDGE_RULES.has(ruleId)) {
+        throw new Error(`Invalid roster data: unknown judgeRuleId "${ruleId}" in ${label}`);
+      }
+      trialDef.judgeRuleId = ruleId as JudgeRuleId;
+    }
+    if (entry['judgeRuleSummary'] !== undefined) {
+      trialDef.judgeRuleSummary = assertString(
+        entry['judgeRuleSummary'],
+        `${label}.judgeRuleSummary`,
+      );
+    }
+    return trialDef;
+  });
+
+  const starterDecksRaw = raw['starterDecks'];
+  if (!isRecord(starterDecksRaw)) {
+    throw new Error('Invalid roster data: starterDecks must be an object');
+  }
+  const starterDecks = {} as Record<Archetype, StarterDeckDefinition>;
+  for (const arch of archetypes) {
+    const deckRaw = starterDecksRaw[arch];
+    if (!isRecord(deckRaw)) {
+      throw new Error(`Invalid roster data: missing starter deck for archetype "${arch}"`);
+    }
+    const startingRelicId = assertString(
+      deckRaw['startingRelicId'],
+      `starterDecks.${arch}.startingRelicId`,
+    );
+    if (!relicIds.has(startingRelicId)) {
+      throw new Error(
+        `Invalid roster data: unknown startingRelicId "${startingRelicId}" in starterDecks.${arch}`,
+      );
+    }
+    const idsRaw = deckRaw['cardIds'];
+    if (!Array.isArray(idsRaw) || idsRaw.length === 0) {
+      throw new Error(`Invalid roster data: cardIds must be non-empty array in starterDecks.${arch}`);
+    }
+    const deckCardIds = idsRaw.map((cid, cidIdx) => {
+      const id = assertString(cid, `starterDecks.${arch}.cardIds[${cidIdx}]`);
+      if (!cardIds.has(id)) {
+        throw new Error(`Invalid roster data: unknown card id "${id}" in starterDecks.${arch}`);
+      }
+      return id;
+    });
+    starterDecks[arch] = {
+      startingRelicId,
+      cardIds: deckCardIds,
+    };
+  }
+
+  if (cards.length !== meta.cardCount) {
+    throw new Error(
+      `Invalid roster data: meta.cardCount (${meta.cardCount}) !== actual (${cards.length})`,
+    );
+  }
+  if (relics.length !== meta.relicCount) {
+    throw new Error(
+      `Invalid roster data: meta.relicCount (${meta.relicCount}) !== actual (${relics.length})`,
+    );
+  }
+  if (trials.length !== meta.trialCount) {
+    throw new Error(
+      `Invalid roster data: meta.trialCount (${meta.trialCount}) !== actual (${trials.length})`,
+    );
+  }
+
+  return {
+    meta,
+    archetypes,
+    starterDecks,
+    cards,
+    sanctionCards,
+    relics,
+    judges,
+    juryProfiles,
+    jurorTypes,
+    witnessTraits,
+    witnesses,
+    bossTwists,
+    trials,
+  };
+}
+
+export function loadRosterData(): RosterData {
+  return validateRosterData(rawRosterData);
+}
+
+export function getCardById(roster: RosterData, cardId: string): AnyCardDefinition {
+  const card = roster.cards.find((c) => c.id === cardId);
+  if (card) return card;
+  const sanction = roster.sanctionCards.find((c) => c.id === cardId);
+  if (sanction) return sanction;
+  throw new Error(`Unknown card id: "${cardId}"`);
+}
+
+export function upgradeCardDefinition(card: AnyCardDefinition): AnyCardDefinition {
+  if (card.type === 'SANCTION') return card;
+
+  const nextEffects: CardEffects = { ...card.effects };
+  if (nextEffects.jury !== undefined && nextEffects.jury > 0) {
+    nextEffects.jury += 3;
+  } else if (nextEffects.juryPerSanction !== undefined && nextEffects.juryPerSanction > 0) {
+    nextEffects.juryPerSanction += 3;
+  } else if (nextEffects.block !== undefined && nextEffects.block > 0) {
+    nextEffects.block += 3;
+  } else if (nextEffects.blockPerSanction !== undefined && nextEffects.blockPerSanction > 0) {
+    nextEffects.blockPerSanction += 3;
+  } else if (nextEffects.witness !== undefined && nextEffects.witness < 0) {
+    nextEffects.witness -= 3;
+  } else if (nextEffects.evidence !== undefined && nextEffects.evidence > 0) {
+    nextEffects.evidence += 1;
+  } else if (nextEffects.drama !== undefined && nextEffects.drama > 0) {
+    nextEffects.drama += 10;
+  } else if (nextEffects.draw !== undefined && nextEffects.draw > 0) {
+    nextEffects.draw += 1;
+  }
+
+  return {
+    ...card,
+    name: card.name.endsWith('+') ? card.name : `${card.name}+`,
+    effects: nextEffects,
+  };
+}
+
+export function getInstanceCardDef(
+  roster: RosterData,
+  instance: CardInstance,
+): AnyCardDefinition {
+  const base = getCardById(roster, instance.cardId);
+  return instance.upgraded ? upgradeCardDefinition(base) : base;
+}
+
+export function getTrialById(roster: RosterData, trialId: string): TrialDefinition {
+  const trial = roster.trials.find((t) => t.id === trialId);
+  if (!trial) {
+    throw new Error(`Unknown trial id: "${trialId}"`);
+  }
+  return trial;
+}
+
+export function getJudgeById(roster: RosterData, judgeId: string): JudgeDefinition {
+  const judge = roster.judges.find((j) => j.id === judgeId);
+  if (!judge) {
+    throw new Error(`Unknown judge id: "${judgeId}"`);
+  }
+  return judge;
+}
+
+export function getJuryProfileById(
+  roster: RosterData,
+  profileId: string,
+): JuryProfileDefinition {
+  const profile = roster.juryProfiles.find((p) => p.id === profileId);
+  if (!profile) {
+    throw new Error(`Unknown jury profile id: "${profileId}"`);
+  }
+  return profile;
+}
+
+export function getJurorTypeById(
+  roster: RosterData,
+  jurorTypeId: string,
+): JurorTypeDefinition {
+  const juror = roster.jurorTypes.find((j) => j.id === jurorTypeId);
+  if (!juror) {
+    throw new Error(`Unknown juror type id: "${jurorTypeId}"`);
+  }
+  return juror;
+}
+
+export function getWitnessTraitById(
+  roster: RosterData,
+  traitId: string,
+): WitnessTraitDefinition {
+  const trait = roster.witnessTraits.find((t) => t.id === traitId);
+  if (!trait) {
+    throw new Error(`Unknown witness trait id: "${traitId}"`);
+  }
+  return trait;
+}
+
+export function getWitnessById(roster: RosterData, witnessId: string): WitnessDefinition {
+  const witness = roster.witnesses.find((w) => w.id === witnessId);
+  if (!witness) {
+    throw new Error(`Unknown witness id: "${witnessId}"`);
+  }
+  return witness;
+}
+
+export function getBossTwistById(
+  roster: RosterData,
+  twistId: string,
+): BossTwistDefinition {
+  const twist = roster.bossTwists.find((t) => t.id === twistId);
+  if (!twist) {
+    throw new Error(`Unknown boss twist id: "${twistId}"`);
+  }
+  return twist;
+}

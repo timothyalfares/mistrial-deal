@@ -1,0 +1,118 @@
+export type TrialTier = 'MISDEMEANOR' | 'FELONY' | 'BOSS';
+
+export type JudgeRuleId =
+  | 'WAKE_UP_JURY'
+  | 'STRICT_PROCEDURE'
+  | 'CIRCUS_BENCH'
+  | 'FAST_DOCKET'
+  | 'NO_COOLING';
+
+export type JuryProfileId =
+  | 'jury_true_crime'
+  | 'jury_tabloid'
+  | 'jury_paralegals'
+  | 'jury_chaos_lovers'
+  | 'jury_impatient';
+
+export type JurorTypeId =
+  | 'juror_energizer'
+  | 'juror_evidence'
+  | 'juror_drama'
+  | 'juror_contempt'
+  | 'juror_skeptic'
+  | 'juror_shield';
+
+export type WitnessTraitId =
+  | 'trait_nervous'
+  | 'trait_smug'
+  | 'trait_coached'
+  | 'trait_loose_lips'
+  | 'trait_hot_headed'
+  | 'trait_over_actor';
+
+export type BossTwistId =
+  | 'twist_gag_order'
+  | 'twist_surprise_witness'
+  | 'twist_media_leak'
+  | 'twist_recount_motion'
+  | 'twist_hostile_bench'
+  | 'twist_jury_walkout'
+  | 'twist_emergency_recess';
+
+export const JUROR_SEAT_THRESHOLDS = [15, 35, 55, 75, 90] as const;
+
+export interface JudgeDefinition {
+  id: string;
+  name: string;
+  ruleId: JudgeRuleId;
+  ruleSummary: string;
+}
+
+export interface JuryProfileDefinition {
+  id: JuryProfileId;
+  name: string;
+  summary: string;
+  targetJuryMultiplier: number;
+}
+
+export interface JurorTypeDefinition {
+  id: JurorTypeId;
+  name: string;
+  shortLabel: string;
+  effectSummary: string;
+}
+
+export interface JurorSeatState {
+  seatIndex: number;
+  threshold: number;
+  typeId: JurorTypeId;
+  name: string;
+  shortLabel: string;
+  effectSummary: string;
+  flipped: boolean;
+}
+
+export interface WitnessTraitDefinition {
+  id: WitnessTraitId;
+  name: string;
+  summary: string;
+  maxWitnessMultiplier?: number;
+}
+
+export interface WitnessDefinition {
+  id: string;
+  name: string;
+  tier: TrialTier;
+  portraitPath: string;
+  idleQuote: string;
+  caseTitle: string;
+  prosecutorName: string;
+  intents: EnemyIntent[];
+}
+
+export interface BossTwistDefinition {
+  id: BossTwistId;
+  name: string;
+  summary: string;
+}
+
+export interface EnemyIntent {
+  name: string;
+  sweat?: number;
+  drama?: number;
+  contempt?: number;
+}
+
+export interface TrialDefinition {
+  id: string;
+  name: string;
+  tier: TrialTier;
+  prosecutorName: string;
+  witnessName: string;
+  judgeName?: string;
+  judgeRuleId?: JudgeRuleId;
+  judgeRuleSummary?: string;
+  targetJuryScore: number;
+  maxWitnessCredibility: number;
+  intents: EnemyIntent[];
+}

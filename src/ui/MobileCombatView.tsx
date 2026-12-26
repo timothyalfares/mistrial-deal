@@ -1,0 +1,799 @@
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import type { RosterData } from '../engine/dataLoader';
+import { getInstanceCardDef } from '../engine/dataLoader';
+import type { IntentPreview } from '../engine/preview';
+import type { CombatEvent, CombatState } from '../engine/state';
+import { getDramaTier } from '../engine/state';
+import type { EnemyIntent, TrialDefinition } from '../types/trials';
+import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
+import { DetailModal } from './components/DetailModal';
+import { EventStamps, type StampItem } from './components/EventStamps';
+import { FloatingPopups } from './components/FloatingPopups';
+import {
+  BoltIcon,
+  FlameIcon,
+  FolderIcon,
+  GavelIcon,
+  ScaleIcon,
+  ShieldIcon,
+  SparkIcon,
+  VolumeIcon,
+  VolumeOffIcon,
+} from './components/Icons';
+import { JurorPerkBadge, JuryBox } from './components/JuryBox';
+import { MobileCardHand, type MobileDragCue } from './components/MobileCardHand';
+import type { CombatJuiceState } from './useCombatJuice';
+
+export type MobileDetailKey =
+  | 'STAND'
+  | 'JURY'
+  | 'SWEAT'
+  | 'DRAMA'
+  | 'CONTEMPT'
+  | 'EVIDENCE'
+  | 'RELICS'
+  | 'MENU'
+  | null;
+
+function getDramaTierBadge(drama: number): string | null {
+  if (drama >= 100) return '×1.5';
+  if (drama >= 75) return '+4';
+  if (drama >= 50) return '+2';
+  if (drama >= 25) return '+1';
+  return null;
+}
+
+interface MobileCombatViewProps {
+  state: CombatState;
+  events: CombatEvent[];
+  roster: RosterData;
+  trial: TrialDefinition;
+  nextIntent: EnemyIntent | undefined;
+  intentPreview: IntentPreview | null;
+  witnessQuote: string;
+  latestBanner: string;
+  stamps: StampItem[];
+  hasImpact: boolean;
+  juice: CombatJuiceState;
+  dealReady: boolean;
+  runLabel?: string;
+  muted?: boolean;
+  onToggleMute?: () => void;
+  onPlayCard: (handIndex: number) => void;
+  onCutMistrialDeal: () => void;
+  onEndTurn: () => void;
+  onOpenPile: (pile: 'DRAW' | 'DISCARD' | 'EXHAUST') => void;
+  onAbandonRun?: () => void;
+}
+
+import { getWitnessArt } from './components/WitnessPortrait';
+
+const JUROR_THRESHOLDS = [20, 40, 60, 80, 100];
+
+function clampPct(value: number, max: number): number {
+  if (max <= 0) return 0;
+  return Math.max(0, Math.min(100, (value / max) * 100));
+}
+
+export function MobileCombatView({
+  state,
+  roster,
+  trial,
+  nextIntent,
+  intentPreview,
+  witnessQuote,
+  stamps,
+  hasImpact: _hasImpact,
+  juice,
+  dealReady,
+  muted,
+  onToggleMute,
+  onPlayCard,
+  onCutMistrialDeal,
+  onEndTurn,
+  onOpenPile,
+  onAbandonRun,
+}: MobileCombatViewProps) {
+  const [detail, setDetail] = useState<MobileDetailKey>(null);
+  const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [dragCue, setDragCue] = useState<MobileDragCue | null>(null);
+
+  const handleFocusChange = useCallback((idx: number | null) => {
+    setFocusedIndex(idx);
+  }, []);
+
+  const handleDragCueChange = useCallback((cue: MobileDragCue | null) => {
+    setDragCue(cue);
+  }, []);
+
+  const dramaTier = getDramaTier(state.drama);
+  const isTotalCircus = dramaTier === 'TOTAL_CIRCUS';
+  const isPlayerTurn = state.phase === 'PLAYER_TURN';
+  const recentLog = state.activeLog.slice(-6).reverse();
+  const caseTitle = state.caseTitle ?? trial.name;
+  const witnessName = state.witnessName ?? trial.witnessName;
+  const prosecutorName = state.prosecutorName ?? trial.prosecutorName;
+  const witnessSrc = getWitnessArt(state.trialId, state.witnessPortrait);
+  const juryPct = clampPct(state.juryScore, state.targetJuryScore);
+  const sweatPct = clampPct(state.sweat, state.maxSweat);
+  const isSweatDanger = sweatPct >= 60;
+  const intentHasSweat = intentPreview !== null && intentPreview.baseSweat > 0;
+  const intentHasPressure =
+    intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
+  const intentSafe = intentPreview !== null && intentPreview.unblocked === 0 && !intentHasPressure;
+  const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
+  const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
+  const pipTotal = Math.max(state.maxEnergy, state.energy);
+  const dealThreshold = Math.ceil(state.maxSweat * 0.6);
+  const dramaBadge = getDramaTierBadge(state.drama);
+  const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
+  const unplayedFineCount = state.hand.filter((inst) => inst.cardId === 'snc_01').length;
+  const fineStingTotal = unplayedFineCount * 3;
+  const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
+  const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
+
+  const hasGotchaPayoffInHand = state.hand.some((inst) => {
+    const card = getInstanceCardDef(roster, inst);
+    return 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
+  });
+
+  const [shakeClass, setShakeClass] = useState('');
+  useEffect(() => {
+    if (juice.impactSeq === 0 || !juice.impactKind) return;
+    setShakeClass('');
+    const raf = window.requestAnimationFrame(() => {
+      setShakeClass(`stage-shake--${juice.impactKind}`);
+    });
+    const timer = window.setTimeout(() => setShakeClass(''), 360);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [juice.impactSeq, juice.impactKind]);
+
+  const dismissFocus = () => {
+    if (focusedIndex !== null) setFocusedIndex(null);
+  };
+
+  return (
+    <div
+      className={[
+        'm-combat',
+        isTotalCircus ? 'm-combat--circus' : '',
+        isSweatDanger && !isTotalCircus ? 'm-combat--danger' : '',
+        shakeClass,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={{ '--drama-heat': dramaHeat } as CSSProperties}
+    >
+      <CourtroomAtmosphere
+        mode={isTotalCircus ? 'circus' : isSweatDanger ? 'danger' : 'combat'}
+      />
+      {/* ═══ ZONE 1: Compact Unified Top Telemetry HUD ═══ */}
+      <header className="m-hud" onClick={dismissFocus}>
+        {/* 1A: Micro Utility Strip */}
+        <div className="m-hud-top">
+          <div className="m-hud-top-left">
+            <span className="m-turn-pill tnum">Turn {state.turn}</span>
+            <span className="m-trial-kicker">{trial.tier}</span>
+          </div>
+
+          <div className="m-top-actions">
+            <button
+              type="button"
+              className="m-micro-btn m-micro-btn--relic"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail('RELICS');
+              }}
+              aria-label={`Active relics: ${state.relicIds.length}`}
+            >
+              <SparkIcon size={11} />
+              <span className="tnum">{state.relicIds.length}</span>
+            </button>
+
+            {onToggleMute && (
+              <button
+                type="button"
+                className="m-micro-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleMute();
+                }}
+                aria-label="Toggle sound"
+              >
+                {muted ? <VolumeOffIcon size={13} /> : <VolumeIcon size={13} />}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="m-micro-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail('MENU');
+              }}
+            >
+              Info
+            </button>
+          </div>
+        </div>
+
+        {/* 1B: Inline Jury Bar + 5 Live Juror Pips */}
+        <button
+          type="button"
+          className="m-hud-jury"
+          onClick={(e) => {
+            e.stopPropagation();
+            setDetail('JURY');
+          }}
+        >
+          <div className="m-hud-jury-bar" style={{ position: 'relative' }}>
+            <FloatingPopups popups={juice.popups} slot="jury" />
+            <div className="hud-meter-head">
+              <span className="hud-meter-label">
+                <ScaleIcon size={11} /> Jury
+              </span>
+              <span className="hud-meter-val tnum">
+                {state.juryScore}/{state.targetJuryScore}
+              </span>
+            </div>
+            <div className="meter-track">
+              <div className="meter-fill meter-fill--jury" style={{ width: `${juryPct}%` }} />
+            </div>
+          </div>
+
+          <div className="m-juror-pips" aria-label={`Jury mood: ${Math.round(juryPct)}% convinced`}>
+            {JUROR_THRESHOLDS.map((threshold) => {
+              const convinced = juryPct >= threshold;
+              const leaning = !convinced && juryPct >= threshold - 18;
+              const cls = convinced
+                ? 'm-juror-pip--convinced'
+                : isTotalCircus
+                  ? 'm-juror-pip--shocked'
+                  : leaning
+                    ? 'm-juror-pip--leaning'
+                    : '';
+              return (
+                <span key={threshold} className={`m-juror-pip ${cls}`} aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                    <circle cx="12" cy="11" r="7" />
+                    {convinced ? (
+                      <>
+                        <path d="M9 10v0.5M15 10v0.5" />
+                        <path d="M8.5 13.5c1.5 2 5.5 2 7 0" />
+                      </>
+                    ) : isTotalCircus ? (
+                      <>
+                        <circle cx="9.5" cy="10" r="0.9" fill="currentColor" />
+                        <circle cx="14.5" cy="10" r="0.9" fill="currentColor" />
+                        <circle cx="12" cy="14.5" r="1.5" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M9 10h1.8M13.2 10h1.8" />
+                        <path d={leaning ? 'M9.5 14h5' : 'M9.5 15c1.2-1 3.8-1 5 0'} />
+                      </>
+                    )}
+                  </svg>
+                </span>
+              );
+            })}
+          </div>
+        </button>
+
+        {/* 1C: 3-Column Vitals Strip (Sweat · Drama w/ notches · Contempt) */}
+        <section className="m-hud-vitals" aria-label="Courtroom vitals">
+          <button
+            type="button"
+            className={`m-vital-btn ${isSweatDanger ? 'm-vital-btn--danger' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetail('SWEAT');
+            }}
+          >
+            <div className="hud-meter-head">
+              <span className="m-vital-label">Sweat</span>
+              <span className="m-vital-val tnum">
+                {state.sweat}/{state.maxSweat}
+              </span>
+            </div>
+            <div className="meter-track">
+              <div
+                className={`meter-fill ${isSweatDanger ? 'meter-fill--sweat' : 'meter-fill--sweat-calm'}`}
+                style={{ width: `${sweatPct}%` }}
+              />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className={`m-vital-btn ${isTotalCircus ? 'm-vital-btn--circus' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetail('DRAMA');
+            }}
+          >
+            <div className="hud-meter-head">
+              <span className="m-vital-label">
+                <FlameIcon size={10} /> {isTotalCircus ? 'Circus!' : 'Drama'}
+                {dramaBadge && (
+                  <em className={`drama-bonus-pill ${isTotalCircus ? 'drama-bonus-pill--circus' : ''}`}>
+                    {dramaBadge}
+                  </em>
+                )}
+              </span>
+              <span className="m-vital-val tnum">{state.drama}</span>
+            </div>
+            <div className="meter-track">
+              <div
+                className="meter-fill meter-fill--drama"
+                style={{ width: `${clampPct(state.drama, 100)}%` }}
+              />
+              <div className="meter-notches" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="m-vital-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetail('CONTEMPT');
+            }}
+          >
+            <div className="hud-meter-head">
+              <span className="m-vital-label">
+                Contempt
+                {state.sanctionsCount > 0 && <em className="m-sanc-tag">S{state.sanctionsCount}</em>}
+              </span>
+              <span className="m-vital-val tnum">{state.contempt}</span>
+            </div>
+            <div className="meter-track">
+              <div
+                className="meter-fill meter-fill--contempt"
+                style={{ width: `${clampPct(state.contempt, 100)}%` }}
+              />
+            </div>
+          </button>
+        </section>
+      </header>
+
+      {/* ═══ ZONE 2: Atmospheric Courtroom Stage + Drop Halo ═══ */}
+      <main className="m-stage" onClick={dismissFocus}>
+        {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
+          <button
+            type="button"
+            className={`m-stage-pill ${judgeActive ? 'm-stage-pill--active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetail('STAND');
+            }}
+          >
+            <strong>{state.judgeName ?? trial.judgeName}:</strong>{' '}
+            <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="m-hero"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (focusedIndex !== null) {
+              setFocusedIndex(null);
+            } else {
+              setDetail('STAND');
+            }
+          }}
+        >
+          <div className="m-portrait-wrap">
+            <FloatingPopups popups={juice.popups} slot="witness" />
+            <div
+              key={`mw_${juice.witnessSeq}`}
+              className={[
+                'm-portrait',
+                state.witnessBroken ? 'm-portrait--cracked' : '',
+                dragCue?.armed && dragCue.targetsWitness ? 'm-portrait--targeted' : '',
+                juice.witnessSeq > 0 && juice.witnessKind ? `witness-anim--${juice.witnessKind}` : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <img src={witnessSrc} alt={witnessName} className="portrait-img" />
+              {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
+            </div>
+            <div className="m-poise-pill">
+              <div
+                className="m-poise-fill"
+                style={{ width: `${clampPct(state.witnessCredibility, state.maxWitnessCredibility)}%` }}
+              />
+              <span className="m-poise-txt tnum">
+                {state.witnessBroken
+                  ? 'CRACKED'
+                  : `${witnessName.split(' ').pop()} ${state.witnessCredibility}`}
+              </span>
+            </div>
+            {state.witnessTraitName && (
+              <span
+                className="m-witness-trait"
+                title={state.witnessTraitSummary ?? undefined}
+              >
+                {state.witnessTraitName}
+              </span>
+            )}
+          </div>
+
+          <div className="m-callout">
+            <div className="m-quote">{witnessQuote}</div>
+            <div
+              key={`mi_${juice.enemyAttackSeq}`}
+              className={[
+                'm-intent',
+                intentSafe ? 'm-intent--safe' : '',
+                intentBlockedAny ? 'intent-card--absorbing' : '',
+                juice.enemyAttackSeq > 0 ? 'intent-card--lunge' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <div className="m-intent-main">
+                <span className="m-intent-name">{nextIntent?.name ?? 'Pending'}</span>
+                {intentPreview && intentHasSweat && (
+                  <span
+                    className={`intent-badge tnum ${
+                      intentPreview.unblocked > 0 ? 'intent-badge--hit' : 'intent-badge--safe'
+                    }`}
+                  >
+                    {intentPreview.unblocked > 0
+                      ? intentPreview.unblocked < intentPreview.effectiveSweat
+                        ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
+                        : `Take ${intentPreview.unblocked}`
+                      : 'Blocked'}
+                  </span>
+                )}
+              </div>
+              {intentPreview && intentHasPressure && (
+                <div className="intent-chips m-intent-chips">
+                  {intentPreview.dramaDelta > 0 && (
+                    <span className="intent-chip intent-chip--drama tnum">
+                      +{intentPreview.dramaDelta} Drama
+                    </span>
+                  )}
+                  {intentPreview.contemptDelta > 0 && (
+                    <span className="intent-chip intent-chip--contempt tnum">
+                      +{intentPreview.contemptDelta} Contempt
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </button>
+
+        {/* Interactive Drag-Up Drop-Target Halo in Open Airspace */}
+        <div
+          className={[
+            'm-drop-zone',
+            dragCue?.active ? 'm-drop-zone--visible' : '',
+            dragCue?.armed ? 'm-drop-zone--armed' : '',
+            dragCue?.armed && dragCue.gotchaReady ? 'm-drop-zone--gotcha' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          aria-hidden={!dragCue?.active}
+        >
+          {dragCue?.active && (
+            <span className="m-drop-zone__pill">
+              {dragCue.armed
+                ? dragCue.gotchaReady
+                  ? `SLAM GOTCHA! (+${dragCue.preview.finalJury} JURY)`
+                  : `RELEASE TO PLAY · ${dragCue.card.name}`
+                : 'Drag higher to play'}
+            </span>
+          )}
+        </div>
+      </main>
+
+      {/* ═══ ZONE 3: Thumb Zone (Fanned Playing-Card Hand + Unified Tactical Console) ═══ */}
+      <div className="m-thumb-zone">
+        <MobileCardHand
+          state={state}
+          roster={roster}
+          isPlayerTurn={isPlayerTurn}
+          focusedIndex={focusedIndex}
+          onFocusChange={handleFocusChange}
+          onPlayCard={onPlayCard}
+          onDragCueChange={handleDragCueChange}
+        />
+
+        <footer className="m-console">
+          <div className="m-console-res">
+            <span className="m-energy-badge" title="Energy available this turn">
+              <BoltIcon size={12} />
+              <span className="tnum">
+                {state.energy}/{state.maxEnergy}
+              </span>
+              <span className="m-energy-pips" aria-hidden="true">
+                {Array.from({ length: pipTotal }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`m-energy-pip ${i < state.energy ? 'm-energy-pip--lit' : ''}`}
+                  />
+                ))}
+              </span>
+            </span>
+
+            <span className={`m-res-pill m-res-pill--block ${state.block === 0 ? 'm-res-pill--idle' : ''}`}>
+              <ShieldIcon size={11} /> {state.block}
+            </span>
+
+            <button
+              type="button"
+              className={`m-res-pill m-res-pill--evidence ${
+                state.evidenceStacks > 0 && hasGotchaPayoffInHand ? 'm-res-pill--hot' : ''
+              }`}
+              onClick={() => setDetail('EVIDENCE')}
+            >
+              <FolderIcon size={11} /> {state.evidenceStacks} Ev
+            </button>
+
+            {!state.mistrialDealUsed && (
+              <button
+                type="button"
+                className={`m-deal-btn ${dealReady ? 'm-deal-btn--ready' : 'm-deal-btn--locked'}`}
+                onClick={() => {
+                  if (dealReady) {
+                    onCutMistrialDeal();
+                  } else {
+                    setDetail('SWEAT');
+                  }
+                }}
+              >
+                {dealReady ? 'Cut Deal · 2E' : `Deal @ ${dealThreshold}`}
+              </button>
+            )}
+          </div>
+
+          <div className="m-console-actions">
+            <button type="button" className="m-pile-btn" onClick={() => onOpenPile('DRAW')}>
+              <span className="m-pile-n tnum">{state.drawPile.length}</span>
+              <span className="m-pile-l">Draw</span>
+            </button>
+            <button type="button" className="m-pile-btn" onClick={() => onOpenPile('DISCARD')}>
+              <span className="m-pile-n tnum">{state.discardPile.length}</span>
+              <span className="m-pile-l">Disc</span>
+            </button>
+            <button
+              type="button"
+              className={`m-pile-btn ${state.exhaustPile.length === 0 ? 'm-pile-btn--dim' : ''}`}
+              onClick={() => onOpenPile('EXHAUST')}
+            >
+              <span className="m-pile-n tnum">{state.exhaustPile.length}</span>
+              <span className="m-pile-l">Exh</span>
+            </button>
+            <button
+              type="button"
+              className={[
+                'm-end-btn',
+                isLethalTurn ? 'm-end-btn--lethal' : fineStingTotal > 0 ? 'm-end-btn--fine' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onClick={onEndTurn}
+              disabled={!isPlayerTurn}
+            >
+              <GavelIcon size={16} />
+              <span className="m-end-btn__stack">
+                <span>End Turn</span>
+                {isLethalTurn ? (
+                  <small className="end-turn-btn__warn">Lethal!</small>
+                ) : (
+                  fineStingTotal > 0 && (
+                    <small className="end-turn-btn__warn">−{fineStingTotal} Fine</small>
+                  )
+                )}
+              </span>
+            </button>
+          </div>
+        </footer>
+      </div>
+
+      {juice.impactSeq > 0 && juice.impactKind && juice.impactKind !== 'hit' && (
+        <div
+          key={`mflash_${juice.impactSeq}`}
+          className={`impact-flash impact-flash--${juice.impactKind}`}
+          aria-hidden="true"
+        />
+      )}
+
+      <EventStamps stamps={stamps} />
+
+      {detail === 'STAND' && (
+        <DetailModal kicker={caseTitle} title={prosecutorName} onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            <span className="detail-label">Witness: {witnessName}</span>
+            {state.bossTwistId !== null && (
+              <span>
+                <strong>
+                  {state.bossTwistTriggered ? `Twist — ${state.bossTwistName}:` : 'Boss Twist:'}
+                </strong>{' '}
+                {state.bossTwistTriggered
+                  ? state.bossTwistSummary
+                  : 'Random bombshell triggers at 50% Jury.'}
+              </span>
+            )}
+            {state.witnessTraitName && state.witnessTraitSummary && (
+              <span>
+                Demeanor — <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}
+              </span>
+            )}
+            <span className="detail-quote">{witnessQuote}</span>
+            <span>
+              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+10 Jury, next attack halved).
+            </span>
+          </div>
+          {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
+            <div className="detail-section">
+              <span className="detail-label">Presiding Judge: {state.judgeName ?? trial.judgeName}</span>
+              <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+            </div>
+          )}
+        </DetailModal>
+      )}
+
+      {detail === 'JURY' && (
+        <DetailModal kicker="Victory Meter" title="Jury Persuasion" onClose={() => setDetail(null)}>
+          <JuryBox
+            juryScore={state.juryScore}
+            targetJuryScore={state.targetJuryScore}
+            isTotalCircus={isTotalCircus}
+            profileName={state.juryProfileName}
+            profileSummary={state.juryProfileSummary}
+            jurorSeats={state.jurorSeats}
+          />
+          <div className="detail-section">
+            <span>Goal: <strong>{state.juryScore} / {state.targetJuryScore} Jury</strong> to win acquittal.</span>
+          </div>
+          {state.juryProfileName && state.juryProfileSummary && (
+            <div className="detail-section">
+              <span className="detail-label">Jury Panel: {state.juryProfileName}</span>
+              <span>{state.juryProfileSummary}</span>
+            </div>
+          )}
+          {state.jurorSeats.length > 0 && (
+            <div className="detail-section">
+              <span className="detail-label">Each Juror’s Bonus</span>
+              <div className="juror-legend">
+                {state.jurorSeats.map((seat) => (
+                  <div
+                    key={seat.seatIndex}
+                    className={`juror-legend__row ${seat.flipped ? 'juror-legend__row--flipped' : ''}`}
+                  >
+                    <JurorPerkBadge typeId={seat.typeId} size={12} />
+                    <span className="juror-legend__text">
+                      <strong>{seat.threshold}% · {seat.name}</strong> — {seat.effectSummary}
+                      {seat.flipped ? ' (Won over)' : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
+            <div className="detail-section">
+              <span className="detail-label">{state.judgeName ?? trial.judgeName}</span>
+              <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+            </div>
+          )}
+        </DetailModal>
+      )}
+
+      {detail === 'SWEAT' && (
+        <DetailModal kicker="Composure" title="Sweat & Mistrial Deal" onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            <span><strong>{state.sweat} / {state.maxSweat}</strong> — Lose at max Sweat. Block absorbs enemy Sweat.</span>
+          </div>
+          <div className="detail-section">
+            <span className="detail-label">Mistrial Deal</span>
+            <span>At 60% Sweat + 2 Energy: halves Sweat, resets Drama to 0, +1 Sanction, +15 target Jury.</span>
+          </div>
+        </DetailModal>
+      )}
+
+      {detail === 'DRAMA' && (
+        <DetailModal kicker="Push Your Luck" title="Drama & TOTAL CIRCUS" onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            <span>Showman Jury bonus: 25→+1, 50→+2, 75→+4. Cools -5/turn. At <strong>100</strong>: ×1.5 Jury &amp; ×1.5 Sweat!</span>
+          </div>
+        </DetailModal>
+      )}
+
+      {detail === 'CONTEMPT' && (
+        <DetailModal kicker="Bench Patience" title="Contempt & Sanctions" onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            <span>Sanctions: <strong>{state.sanctionsCount}</strong>. At 100 Contempt, resets to 0 and adds a Contempt Fine (+3 unplayed Sweat or 1E + 2 Sweat to exhaust).</span>
+          </div>
+        </DetailModal>
+      )}
+
+      {detail === 'EVIDENCE' && (
+        <DetailModal kicker="Combo Ammo" title="Evidence & GOTCHA!" onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            <span>Current Evidence: <strong>{state.evidenceStacks}</strong>. Playing a PAYOFF card spends ALL Evidence for +3 Jury per stack plus refunds/draw.</span>
+          </div>
+        </DetailModal>
+      )}
+
+      {detail === 'RELICS' && (
+        <DetailModal kicker="Active Equipment" title={`Relics (${state.relicIds.length})`} onClose={() => setDetail(null)}>
+          <div className="detail-section">
+            {state.relicIds.map((id) => {
+              const relic = roster.relics.find((r) => r.id === id);
+              return (
+                <div key={id}>
+                  <strong>{relic?.name ?? id}:</strong> {relic?.effect}
+                </div>
+              );
+            })}
+          </div>
+        </DetailModal>
+      )}
+
+      {detail === 'MENU' && (
+        <DetailModal
+          kicker="Case File"
+          title="Combat Log & Case"
+          onClose={() => {
+            setConfirmAbandon(false);
+            setDetail(null);
+          }}
+        >
+          <div className="detail-section">
+            <span className="detail-label">Court Reporter Log</span>
+            {recentLog.map((line, i) => (
+              <div key={`${i}-${line}`}>{line}</div>
+            ))}
+          </div>
+          {onAbandonRun && (
+            <div className="detail-actions">
+              {confirmAbandon ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => setConfirmAbandon(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--crimson"
+                    onClick={() => {
+                      setConfirmAbandon(false);
+                      setDetail(null);
+                      onAbandonRun();
+                    }}
+                  >
+                    Confirm Abandon
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn" onClick={() => setConfirmAbandon(true)}>
+                  Abandon Run
+                </button>
+              )}
+            </div>
+          )}
+        </DetailModal>
+      )}
+    </div>
+  );
+}

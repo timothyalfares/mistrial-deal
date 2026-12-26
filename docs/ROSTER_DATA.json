@@ -1,0 +1,453 @@
+{
+  "meta": {
+    "title": "Mistrial Deal",
+    "version": "1.1.0",
+    "cardCount": 36,
+    "relicCount": 20,
+    "trialCount": 3
+  },
+  "archetypes": [
+    "INVESTIGATOR",
+    "SHOWMAN",
+    "STONEWALL",
+    "CHAOS_GREMLIN"
+  ],
+  "starterDecks": {
+    "INVESTIGATOR": {
+      "startingRelicId": "rel_01",
+      "cardIds": [
+        "inv_01", "inv_01",
+        "inv_03", "inv_03",
+        "inv_04", "inv_04",
+        "inv_05", "inv_05",
+        "inv_06",
+        "sto_01"
+      ]
+    },
+    "SHOWMAN": {
+      "startingRelicId": "rel_10",
+      "cardIds": [
+        "sho_01", "sho_01",
+        "sho_02", "sho_02",
+        "sho_04", "sho_04",
+        "sho_06",
+        "sho_08",
+        "sto_01", "sto_01"
+      ]
+    },
+    "STONEWALL": {
+      "startingRelicId": "rel_12",
+      "cardIds": [
+        "sto_01", "sto_01",
+        "sto_02",
+        "sto_04", "sto_04",
+        "sto_05", "sto_05",
+        "sto_08",
+        "sto_09",
+        "inv_01"
+      ]
+    },
+    "CHAOS_GREMLIN": {
+      "startingRelicId": "rel_09",
+      "cardIds": [
+        "cha_01", "cha_01",
+        "cha_02", "cha_02",
+        "cha_03",
+        "cha_04", "cha_04",
+        "cha_06",
+        "cha_08",
+        "sto_01"
+      ]
+    }
+  },
+  "cards": [
+    { "id": "inv_01", "name": "Exhibit A", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "evidence": 2, "jury": 3 } },
+    { "id": "inv_02", "name": "Paper Trail", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 1, "draw": 2 } },
+    { "id": "inv_03", "name": "Time-Stamped Alibi", "archetype": "INVESTIGATOR", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 8, "evidence": 1 } },
+    { "id": "inv_04", "name": "Cross-Reference", "archetype": "INVESTIGATOR", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "evidence": 1, "draw": 1 } },
+    { "id": "inv_05", "name": "Lead the Witness", "archetype": "INVESTIGATOR", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -5, "contempt": 8 } },
+    { "id": "inv_06", "name": "GOTCHA: Contradiction", "archetype": "INVESTIGATOR", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "isGotchaPayoff": true, "effects": { "jury": 10, "witness": -8, "refundEnergyOnGotcha": 1 } },
+    { "id": "inv_07", "name": "GOTCHA: Smoking Gun", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "jury": 14, "witness": -12 } },
+    { "id": "inv_08", "name": "Deposition Dig", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 3, "sweat": 2 } },
+    { "id": "inv_09", "name": "Subpoena Surprise", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "evidence": 1, "jury": 10, "drawOnGotcha": 2 } },
+
+    { "id": "sho_01", "name": "Grandstanding", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 10, "drama": 20 } },
+    { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 15, "draw": 1 } },
+    { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 14, "drama": 30, "contempt": 10 } },
+    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 13, "drama": 15 } },
+    { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 8, "drama": 20, "contempt": 15 } },
+    { "id": "sho_06", "name": "Objection: Vibes", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 12, "contempt": 12, "block": 6 } },
+    { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 19, "drama": 35, "bonusAtTotalCircus": 12 } },
+    { "id": "sho_08", "name": "Wink at Foreperson", "archetype": "SHOWMAN", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "jury": 5, "drama": 18, "sweat": 2 } },
+    { "id": "sho_09", "name": "Press Conference Leak", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "witness": -7, "drama": 25, "contempt": 18 } },
+
+    { "id": "sto_01", "name": "Objection!", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6 } },
+    { "id": "sto_02", "name": "Request Sidebar", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "drama": -10 } },
+    { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 11, "draw": 1 } },
+    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 3, "witness": -3, "jury": 5 } },
+    { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "contempt": 9 } },
+    { "id": "sto_06", "name": "Recess Coffee", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweat": -6, "block": 4, "exhaust": true } },
+    { "id": "sto_07", "name": "Bury in Paperwork", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 9, "evidence": 2 } },
+    { "id": "sto_08", "name": "Procedural Trap", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 5, "contempt": -8 } },
+    { "id": "sto_09", "name": "Stonewall Stare", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 5, "drama": -15, "juryFromBlockRatio": 1.0 } },
+
+    { "id": "cha_01", "name": "Eat the Evidence", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -8, "contempt": 30, "evidence": -1 } },
+    { "id": "cha_02", "name": "Insult the Bailiff", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "drama": 25, "contempt": 35, "jury": 7 } },
+    { "id": "cha_03", "name": "Weaponize Sanction", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "RARE", "effects": { "juryPerSanction": 6, "witnessPerSanction": -6 } },
+    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "contempt": 25 } },
+    { "id": "cha_05", "name": "Sovereign Citizen Rant", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "drama": 40, "contempt": 45, "jury": 16 } },
+    { "id": "cha_06", "name": "Cite Bird Law", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "contempt": 20, "draw": 2, "drama": 15 } },
+    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 12, "contempt": 25, "sweat": -3 } },
+    { "id": "cha_08", "name": "Badge of Dishonor", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "blockPerSanction": 4, "drama": 20 } },
+    { "id": "cha_09", "name": "Burn the Docket", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 12, "contempt": 50, "refundEnergyIfSanctioned": 2 } }
+  ],
+  "sanctionCards": [
+    {
+      "id": "snc_01",
+      "name": "Contempt Fine",
+      "cost": 1,
+      "type": "SANCTION",
+      "effects": { "exhaust": true, "sweat": 2, "unplayedEndOfTurnSweat": 3 }
+    }
+  ],
+  "relics": [
+    { "id": "rel_01", "name": "Coffee-Stained Briefcase", "effect": "Start each trial with +2 Evidence." },
+    { "id": "rel_02", "name": "Cheap Polyester Suit", "effect": "Gain +1 Block whenever you play a Stonewall card." },
+    { "id": "rel_03", "name": "Squeaky Gavel", "effect": "First time Contempt hits 50+ each trial, gain +1 Energy." },
+    { "id": "rel_04", "name": "Yellow Highlighter", "effect": "GOTCHA! combos grant +4 bonus Jury score." },
+    { "id": "rel_05", "name": "Stress Ball", "effect": "Reduce Sweat taken at end of turn by 1." },
+    { "id": "rel_06", "name": "Pocket Statute Book", "effect": "Draw +1 card on Turn 1." },
+    { "id": "rel_07", "name": "Megaphone", "effect": "Showman cards grant +5 extra Drama." },
+    { "id": "rel_08", "name": "Duct-Taped Glasses", "effect": "First Evidence setup each turn adds +1 extra Evidence." },
+    { "id": "rel_09", "name": "Shredded Receipt", "effect": "Whenever a Sanction triggers, gain +4 Jury score." },
+    { "id": "rel_10", "name": "Courtroom Sketch", "effect": "Start each trial with +25 Drama." },
+    { "id": "rel_11", "name": "Energy Drink", "effect": "At TOTAL CIRCUS, gain +1 Energy once per turn." },
+    { "id": "rel_12", "name": "Lucky Tie Pin", "effect": "Start each trial with +4 Block." },
+    { "id": "rel_13", "name": "Broken Watch", "effect": "Your first 2-cost card each turn costs 1 less Energy." },
+    { "id": "rel_14", "name": "Red Marker", "effect": "Cross-examine hits deal +2 extra Witness damage." },
+    { "id": "rel_15", "name": "Bailiff's Donut", "effect": "Reduce incoming Contempt by 3 on every card." },
+    { "id": "rel_16", "name": "Folded Note", "effect": "Keep up to 2 Block between turns." },
+    { "id": "rel_17", "name": "Tape Recorder", "effect": "Gain +1 Evidence whenever you trigger TOTAL CIRCUS." },
+    { "id": "rel_18", "name": "Burner Phone", "effect": "Chaos Gremlin cards deal +3 bonus Jury score." },
+    { "id": "rel_19", "name": "Judge's Cold Coffee", "effect": "First Sanction each trial heals 4 Sweat." },
+    { "id": "rel_20", "name": "Public Defender Badge", "effect": "Start each trial with +5 Max Sweat capacity." }
+  ],
+  "judges": [
+    {
+      "id": "judge_snooze",
+      "name": "Judge Snooze",
+      "ruleId": "WAKE_UP_JURY",
+      "ruleSummary": "Every 3rd turn, Jury gains are +25%."
+    },
+    {
+      "id": "judge_stickler",
+      "name": "Judge Stickler",
+      "ruleId": "STRICT_PROCEDURE",
+      "ruleSummary": "Playing 2 cards of the same type in a row adds +8 Contempt."
+    },
+    {
+      "id": "judge_chaos",
+      "name": "Justice Chaos",
+      "ruleId": "CIRCUS_BENCH",
+      "ruleSummary": "Starts at 50 Drama. Each Sanction deals +5 Sweat unless witness is CRACKED."
+    },
+    {
+      "id": "judge_rush",
+      "name": "Judge Rush",
+      "ruleId": "FAST_DOCKET",
+      "ruleSummary": "After Turn 4, every card you play grants +2 Jury."
+    },
+    {
+      "id": "judge_velvet",
+      "name": "Judge Velvet",
+      "ruleId": "NO_COOLING",
+      "ruleSummary": "Drama never cools down at the end of enemy turns."
+    }
+  ],
+  "juryProfiles": [
+    {
+      "id": "jury_true_crime",
+      "name": "True-Crime Addicts",
+      "summary": "GOTCHA! combos grant +4 bonus Jury. Target Jury +10%.",
+      "targetJuryMultiplier": 1.1
+    },
+    {
+      "id": "jury_tabloid",
+      "name": "Tabloid Regulars",
+      "summary": "Showman Drama tier bonuses are doubled. Target Jury +10%.",
+      "targetJuryMultiplier": 1.1
+    },
+    {
+      "id": "jury_paralegals",
+      "name": "Retired Paralegals",
+      "summary": "Stonewall cards grant +2 Jury. Witness Crack deals +15 Jury. Target Jury +8%.",
+      "targetJuryMultiplier": 1.08
+    },
+    {
+      "id": "jury_chaos_lovers",
+      "name": "Hungover Night-Shift",
+      "summary": "Chaos Gremlin cards grant +3 Jury. Sanctions deal +4 Jury. Target Jury +8%.",
+      "targetJuryMultiplier": 1.08
+    },
+    {
+      "id": "jury_impatient",
+      "name": "Impatient Commuters",
+      "summary": "First card each turn grants +2 Jury. Target Jury -8%.",
+      "targetJuryMultiplier": 0.92
+    }
+  ],
+  "jurorTypes": [
+    {
+      "id": "juror_energizer",
+      "name": "Caffeinated Intern",
+      "shortLabel": "+1E",
+      "effectSummary": "+1 Energy when won over."
+    },
+    {
+      "id": "juror_evidence",
+      "name": "Amateur Sleuth",
+      "shortLabel": "+1Ev",
+      "effectSummary": "+1 Evidence when won over."
+    },
+    {
+      "id": "juror_drama",
+      "name": "Reality TV Fan",
+      "shortLabel": "+15D",
+      "effectSummary": "+15 Drama when won over."
+    },
+    {
+      "id": "juror_contempt",
+      "name": "Stickler Aunt",
+      "shortLabel": "-12C",
+      "effectSummary": "-12 Contempt when won over."
+    },
+    {
+      "id": "juror_skeptic",
+      "name": "Cynical Mechanic",
+      "shortLabel": "-8W",
+      "effectSummary": "-8 Witness Poise when won over."
+    },
+    {
+      "id": "juror_shield",
+      "name": "Sympathetic Nurse",
+      "shortLabel": "+6B",
+      "effectSummary": "+6 Block when won over."
+    }
+  ],
+  "witnessTraits": [
+    {
+      "id": "trait_nervous",
+      "name": "Nervous",
+      "summary": "Starts with 25% less poise.",
+      "maxWitnessMultiplier": 0.75
+    },
+    {
+      "id": "trait_smug",
+      "name": "Smug",
+      "summary": "Starts with 25% more poise, but Cracking gives +5 extra Jury.",
+      "maxWitnessMultiplier": 1.25
+    },
+    {
+      "id": "trait_coached",
+      "name": "Well-Coached",
+      "summary": "First Witness hit each turn deals 2 less poise damage."
+    },
+    {
+      "id": "trait_loose_lips",
+      "name": "Loose Lips",
+      "summary": "Cracking them lowers Judge Contempt by 15."
+    },
+    {
+      "id": "trait_hot_headed",
+      "name": "Hot-Headed",
+      "summary": "Their turns deal 2 less Sweat, but add +6 Contempt."
+    },
+    {
+      "id": "trait_over_actor",
+      "name": "Over-Actor",
+      "summary": "Every Witness hit adds +5 Drama."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "wit_brenda",
+      "name": "Meter Maid Brenda",
+      "tier": "MISDEMEANOR",
+      "portraitPath": "/assets/witness_brenda.jpg",
+      "idleQuote": "“The curb was CLEARLY painted!”",
+      "caseTitle": "The Parking Ticket Felony",
+      "prosecutorName": "ADA Chad Vance",
+      "intents": [
+        { "name": "Time-Stamped Ticket", "sweat": 15 },
+        { "name": "Pedantic Testimony", "sweat": 13, "contempt": 12 },
+        { "name": "Dramatic Sigh", "sweat": 17, "drama": 10 }
+      ]
+    },
+    {
+      "id": "wit_sharon",
+      "name": "HOA President Sharon",
+      "tier": "MISDEMEANOR",
+      "portraitPath": "/assets/witness_sharon.jpg",
+      "idleQuote": "“The mailbox was 1.4 inches off-spec!”",
+      "caseTitle": "The Illegal Lawn Flamingo",
+      "prosecutorName": "ADA Chad Vance",
+      "intents": [
+        { "name": "Ruler Inspection", "sweat": 14, "contempt": 10 },
+        { "name": "Bylaw Citation", "sweat": 16 },
+        { "name": "Passive-Aggressive Note", "sweat": 12, "drama": 15 }
+      ]
+    },
+    {
+      "id": "wit_gary",
+      "name": "Accountant Gary",
+      "tier": "FELONY",
+      "portraitPath": "/assets/witness_gary.jpg",
+      "idleQuote": "“The alpaca signed the invoice.”",
+      "caseTitle": "The Embezzled Alpaca",
+      "prosecutorName": "Prosecutor Evelyn Cross",
+      "intents": [
+        { "name": "Forensic Audit Slam", "sweat": 17 },
+        { "name": "Hostile Redirect", "sweat": 15, "contempt": 18 },
+        { "name": "Tabloid Leak", "sweat": 13, "drama": 20 },
+        { "name": "Closing Jab", "sweat": 19 }
+      ]
+    },
+    {
+      "id": "wit_trevor",
+      "name": "Crypto Bro Trevor",
+      "tier": "FELONY",
+      "portraitPath": "/assets/witness_trevor.jpg",
+      "idleQuote": "“Technically the alpaca is on the blockchain.”",
+      "caseTitle": "The Rug-Pulled Yacht",
+      "prosecutorName": "Prosecutor Evelyn Cross",
+      "intents": [
+        { "name": "Whitepaper Bluff", "sweat": 14, "drama": 22 },
+        { "name": "Hype Tweet", "sweat": 16, "drama": 15 },
+        { "name": "Terms of Service Wall", "sweat": 18, "contempt": 14 },
+        { "name": "Liquidation Panic", "sweat": 20 }
+      ]
+    },
+    {
+      "id": "wit_vance",
+      "name": "Chief Inspector Vance",
+      "tier": "BOSS",
+      "portraitPath": "/assets/witness_vance.jpg",
+      "idleQuote": "“Your case is paper-thin, counselor.”",
+      "caseTitle": "The Supreme Showdown",
+      "prosecutorName": "DA Victoria Sterling",
+      "intents": [
+        { "name": "Ironclad Indictment", "sweat": 17, "contempt": 15 },
+        { "name": "Media Frenzy", "sweat": 14, "drama": 25 },
+        { "name": "Contempt Motion", "sweat": 15, "contempt": 35 },
+        { "name": "Hammer of Justice", "sweat": 21 }
+      ]
+    },
+    {
+      "id": "wit_sharp",
+      "name": "Dr. Evelyn Sharp",
+      "tier": "BOSS",
+      "portraitPath": "/assets/witness_sharp.jpg",
+      "idleQuote": "“DNA doesn’t lie, darling. You do.”",
+      "caseTitle": "The DNA Mix-Up Trial",
+      "prosecutorName": "DA Victoria Sterling",
+      "intents": [
+        { "name": "Microscope Stare", "sweat": 18 },
+        { "name": "Celebrity Press Blitz", "sweat": 14, "drama": 30 },
+        { "name": "Peer-Reviewed Burn", "sweat": 16, "contempt": 22 },
+        { "name": "Expert Verdict", "sweat": 22 }
+      ]
+    }
+  ],
+  "bossTwists": [
+    {
+      "id": "twist_gag_order",
+      "name": "Gag Order!",
+      "summary": "Drama resets to 0, and Judge Contempt rises by +25."
+    },
+    {
+      "id": "twist_surprise_witness",
+      "name": "Surprise Rebuttal!",
+      "summary": "Witness regains full Poise with +10 Max Poise."
+    },
+    {
+      "id": "twist_media_leak",
+      "name": "Tabloid Leak!",
+      "summary": "+35 Drama, and 1 Contempt Fine is added to your discard pile."
+    },
+    {
+      "id": "twist_recount_motion",
+      "name": "Motion to Strike!",
+      "summary": "Evidence resets to 0, and Target Jury increases by +12%."
+    },
+    {
+      "id": "twist_hostile_bench",
+      "name": "Hostile Bench!",
+      "summary": "Lose all Block and gain +30 Contempt, but +1 Energy to fight back."
+    },
+    {
+      "id": "twist_jury_walkout",
+      "name": "Jury Walkout!",
+      "summary": "A juror storms out: lose 15 Jury score and gain +15 Contempt."
+    },
+    {
+      "id": "twist_emergency_recess",
+      "name": "Emergency Recess!",
+      "summary": "Witness recovers 15 Poise, Contempt resets to 0, and you gain +6 Block."
+    }
+  ],
+  "trials": [
+    {
+      "id": "trial_01",
+      "name": "The Parking Ticket Felony",
+      "tier": "MISDEMEANOR",
+      "prosecutorName": "ADA Chad Vance",
+      "witnessName": "Meter Maid Brenda",
+      "judgeName": "Judge Snooze",
+      "judgeRuleId": "WAKE_UP_JURY",
+      "judgeRuleSummary": "Every 3rd turn, Jury gains are +25%.",
+      "targetJuryScore": 96,
+      "maxWitnessCredibility": 32,
+      "intents": [
+        { "name": "Time-Stamped Ticket", "sweat": 15 },
+        { "name": "Pedantic Testimony", "sweat": 13, "contempt": 12 },
+        { "name": "Dramatic Sigh", "sweat": 17, "drama": 10 }
+      ]
+    },
+    {
+      "id": "trial_02",
+      "name": "The Embezzled Alpaca",
+      "tier": "FELONY",
+      "prosecutorName": "Prosecutor Evelyn Cross",
+      "witnessName": "Accountant Gary",
+      "judgeName": "Judge Stickler",
+      "judgeRuleId": "STRICT_PROCEDURE",
+      "judgeRuleSummary": "Playing 2 cards of the same type in a row adds +8 Contempt.",
+      "targetJuryScore": 110,
+      "maxWitnessCredibility": 45,
+      "intents": [
+        { "name": "Forensic Audit Slam", "sweat": 17 },
+        { "name": "Hostile Redirect", "sweat": 15, "contempt": 18 },
+        { "name": "Tabloid Leak", "sweat": 13, "drama": 20 },
+        { "name": "Closing Jab", "sweat": 19 }
+      ]
+    },
+    {
+      "id": "trial_03",
+      "name": "The Supreme Showdown",
+      "tier": "BOSS",
+      "prosecutorName": "DA Victoria Sterling",
+      "witnessName": "Chief Inspector Vance",
+      "judgeName": "Justice Chaos",
+      "judgeRuleId": "CIRCUS_BENCH",
+      "judgeRuleSummary": "Starts at 50 Drama. Each Sanction deals +5 Sweat unless witness is CRACKED.",
+      "targetJuryScore": 124,
+      "maxWitnessCredibility": 55,
+      "intents": [
+        { "name": "Ironclad Indictment", "sweat": 17, "contempt": 15 },
+        { "name": "Media Frenzy", "sweat": 14, "drama": 25 },
+        { "name": "Contempt Motion", "sweat": 15, "contempt": 35 },
+        { "name": "Hammer of Justice", "sweat": 21 }
+      ]
+    }
+  ]
+}

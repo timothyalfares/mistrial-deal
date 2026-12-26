@@ -1,0 +1,404 @@
+import type { Archetype, CardInstance } from '../types/cards';
+import type { RelicId } from '../types/relics';
+import {
+  JUROR_SEAT_THRESHOLDS,
+  type BossTwistId,
+  type EnemyIntent,
+  type JudgeRuleId,
+  type JurorSeatState,
+  type JurorTypeId,
+  type JuryProfileId,
+  type WitnessTraitId,
+} from '../types/trials';
+import type { RosterData } from './dataLoader';
+import { getTrialById } from './dataLoader';
+import { shuffle } from './rng';
+
+export type DramaTier = 'ORDERLY' | 'HEATED' | 'UNHINGED' | 'EXPLOSIVE' | 'TOTAL_CIRCUS';
+
+export type CombatPhase = 'PLAYER_TURN' | 'ENEMY_TURN' | 'VICTORY' | 'DEFEAT';
+
+export interface CombatState {
+  seed: number;
+  rngState: number;
+  nextInstanceSeq: number;
+  trialId: string;
+  archetype: Archetype;
+  turn: number;
+  phase: CombatPhase;
+
+  energy: number;
+  maxEnergy: number;
+  sweat: number;
+  maxSweat: number;
+  block: number;
+  drama: number;
+  contempt: number;
+  sanctionsCount: number;
+
+  juryScore: number;
+  targetJuryScore: number;
+  witnessCredibility: number;
+  maxWitnessCredibility: number;
+  witnessBroken: boolean;
+  intentIndex: number;
+
+  evidenceStacks: number;
+  drawPile: CardInstance[];
+  hand: CardInstance[];
+  discardPile: CardInstance[];
+  exhaustPile: CardInstance[];
+  relicIds: string[];
+  triggeredRelicsThisTrial: string[];
+  triggeredRelicsThisTurn: string[];
+  judgeName: string | null;
+  judgeRuleId: JudgeRuleId | null;
+  judgeRuleSummary: string | null;
+  juryProfileId: JuryProfileId | null;
+  juryProfileName: string | null;
+  juryProfileSummary: string | null;
+  jurorSeats: JurorSeatState[];
+  witnessTraitId: WitnessTraitId | null;
+  witnessTraitName: string | null;
+  witnessTraitSummary: string | null;
+  witnessHitsThisTurn: number;
+  witnessId: string | null;
+  witnessName: string | null;
+  witnessPortrait: string | null;
+  witnessQuote: string | null;
+  caseTitle: string | null;
+  prosecutorName: string | null;
+  witnessIntents: EnemyIntent[];
+  bossTwistId: BossTwistId | null;
+  bossTwistName: string | null;
+  bossTwistSummary: string | null;
+  bossTwistTriggered: boolean;
+  cardsPlayedThisTurn: number;
+  lastPlayedCardType: string | null;
+  mistrialDealUsed: boolean;
+  activeLog: string[];
+}
+
+export type CombatEvent =
+  | { type: 'TURN_STARTED'; turn: number; drawnCount: number }
+  | { type: 'CARD_PLAYED'; instanceId: string; cardId: string; costPaid: number }
+  | { type: 'GOTCHA_TRIGGERED'; cardId: string; consumedEvidence: number; bonusJury: number }
+  | { type: 'TOTAL_CIRCUS_TRIGGERED'; drama: number }
+  | { type: 'SANCTION_ISSUED'; sanctionsCount: number; sanctionInstanceId: string }
+  | { type: 'WITNESS_CRACKED'; bonusJury: number }
+  | { type: 'WITNESS_RECOVERED'; witnessCredibility: number }
+  | { type: 'RELIC_TRIGGERED'; relicId: RelicId; detail: string }
+  | { type: 'UNPLAYED_SANCTION_STING'; cardId: string; sweatTaken: number }
+  | {
+      type: 'ENEMY_ACTION_RESOLVED';
+      intentName: string;
+      sweatBlocked: number;
+      sweatTaken: number;
+      dramaDelta: number;
+      contemptDelta: number;
+    }
+  | { type: 'MISTRIAL_DEAL_CUT'; sweatSaved: number; newTargetJuryScore: number }
+  | { type: 'JUDGE_RULE_TRIGGERED'; ruleId: JudgeRuleId; detail: string }
+  | { type: 'JURY_PROFILE_TRIGGERED'; profileId: JuryProfileId; detail: string }
+  | { type: 'JUROR_FLIPPED'; seatIndex: number; jurorId: JurorTypeId; name: string; detail: string }
+  | { type: 'WITNESS_TRAIT_TRIGGERED'; traitId: WitnessTraitId; detail: string }
+  | { type: 'BOSS_TWIST_TRIGGERED'; twistId: BossTwistId; name: string; detail: string }
+  | { type: 'TRIAL_WON'; juryScore: number; turn: number }
+  | { type: 'TRIAL_LOST'; sweat: number; turn: number };
+
+export type CombatAction =
+  | { type: 'PLAY_CARD'; handIndex: number }
+  | { type: 'CUT_MISTRIAL_DEAL' }
+  | { type: 'END_TURN' };
+
+export interface DispatchResult {
+  state: CombatState;
+  events: CombatEvent[];
+}
+
+export function getDramaTier(drama: number): DramaTier {
+  if (drama >= 100) return 'TOTAL_CIRCUS';
+  if (drama >= 75) return 'EXPLOSIVE';
+  if (drama >= 50) return 'UNHINGED';
+  if (drama >= 25) return 'HEATED';
+  return 'ORDERLY';
+}
+
+export function getClosingArgumentsSweatBonus(turn: number): number {
+  return turn >= 8 ? (turn - 7) * 2 : 0;
+}
+
+export function getShowmanTierBonus(drama: number): number {
+  const tier = getDramaTier(drama);
+  switch (tier) {
+    case 'ORDERLY':
+      return 0;
+    case 'HEATED':
+      return 1;
+    case 'UNHINGED':
+      return 2;
+    case 'EXPLOSIVE':
+    case 'TOTAL_CIRCUS':
+      return 4;
+  }
+}
+
+export function hasRelic(state: CombatState, relicId: RelicId): boolean {
+  return state.relicIds.includes(relicId);
+}
+
+export interface CreateCombatOptions {
+  seed: number;
+  archetype: Archetype;
+  trialId: string;
+  deckCardIds?: string[];
+  upgradedDeckIndices?: number[];
+  relicIds?: string[];
+  maxSweat?: number;
+  startingSweat?: number;
+  maxEnergy?: number;
+  judgeName?: string;
+  judgeRuleId?: JudgeRuleId | null;
+  judgeRuleSummary?: string;
+  juryProfileId?: JuryProfileId | null;
+  juryProfileName?: string;
+  juryProfileSummary?: string;
+  juryTargetMultiplier?: number;
+  jurorSeatIds?: JurorTypeId[];
+  witnessTraitId?: WitnessTraitId | null;
+  witnessTraitName?: string;
+  witnessTraitSummary?: string;
+  witnessMaxMultiplier?: number;
+  witnessId?: string;
+  bossTwistId?: BossTwistId | null;
+}
+
+export function drawCardsPure(
+  state: CombatState,
+  count: number,
+): CombatState {
+  if (count <= 0) return state;
+
+  let rngState = state.rngState;
+  let drawPile = [...state.drawPile];
+  let discardPile = [...state.discardPile];
+  const hand = [...state.hand];
+
+  for (let i = 0; i < count; i++) {
+    if (drawPile.length === 0) {
+      if (discardPile.length === 0) break;
+      const reshuffled = shuffle(discardPile, rngState);
+      drawPile = reshuffled.value;
+      discardPile = [];
+      rngState = reshuffled.nextState;
+    }
+    const card = drawPile.pop();
+    if (card !== undefined) {
+      hand.push(card);
+    }
+  }
+
+  return {
+    ...state,
+    rngState,
+    drawPile,
+    discardPile,
+    hand,
+  };
+}
+
+export function createCombatState(
+  roster: RosterData,
+  options: CreateCombatOptions,
+): DispatchResult {
+  const trial = getTrialById(roster, options.trialId);
+  const starter = roster.starterDecks[options.archetype];
+  const deckCardIds = options.deckCardIds ?? starter.cardIds;
+  const relicIds = options.relicIds ?? [starter.startingRelicId];
+
+  const events: CombatEvent[] = [];
+  const activeLog: string[] = [];
+
+  let maxSweat = options.maxSweat ?? 50;
+  const maxEnergy = options.maxEnergy ?? 3;
+  let evidenceStacks = 0;
+  let drama = 0;
+  let block = 0;
+  const triggeredRelicsThisTrial: string[] = [];
+  const triggeredRelicsThisTurn: string[] = [];
+
+  // Trial-start relics
+  if (relicIds.includes('rel_20')) {
+    maxSweat += 5;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_20', detail: '+5 Max Sweat capacity' });
+  }
+  if (relicIds.includes('rel_01')) {
+    evidenceStacks += 2;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_01', detail: '+2 starting Evidence' });
+  }
+  if (relicIds.includes('rel_10')) {
+    drama = Math.min(100, drama + 25);
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_10', detail: '+25 starting Drama' });
+  }
+  if (relicIds.includes('rel_12')) {
+    block += 4;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+4 starting Block' });
+  }
+  const judgeRuleId =
+    options.judgeRuleId !== undefined ? options.judgeRuleId : (trial.judgeRuleId ?? null);
+  const judgeName = options.judgeName ?? trial.judgeName ?? null;
+  const judgeRuleSummary = options.judgeRuleSummary ?? trial.judgeRuleSummary ?? null;
+  if (judgeRuleId === 'CIRCUS_BENCH') {
+    drama = Math.max(drama, 50);
+    events.push({
+      type: 'JUDGE_RULE_TRIGGERED',
+      ruleId: 'CIRCUS_BENCH',
+      detail: `${judgeName ?? 'The Bench'} opens court at 50 Drama!`,
+    });
+  }
+
+  const juryProfileDef =
+    options.juryProfileId !== undefined && options.juryProfileId !== null
+      ? roster.juryProfiles.find((p) => p.id === options.juryProfileId)
+      : undefined;
+  const juryProfileId = options.juryProfileId ?? null;
+  const juryProfileName = options.juryProfileName ?? juryProfileDef?.name ?? null;
+  const juryProfileSummary = options.juryProfileSummary ?? juryProfileDef?.summary ?? null;
+  const targetMultiplier =
+    options.juryTargetMultiplier ?? juryProfileDef?.targetJuryMultiplier ?? 1;
+  const targetJuryScore = Math.round(trial.targetJuryScore * targetMultiplier);
+
+  const jurorSeats: JurorSeatState[] = [];
+  if (options.jurorSeatIds && options.jurorSeatIds.length > 0) {
+    options.jurorSeatIds.slice(0, JUROR_SEAT_THRESHOLDS.length).forEach((typeId, seatIndex) => {
+      const def = roster.jurorTypes.find((j) => j.id === typeId);
+      const threshold = JUROR_SEAT_THRESHOLDS[seatIndex];
+      if (def && threshold !== undefined) {
+        jurorSeats.push({
+          seatIndex,
+          threshold,
+          typeId: def.id,
+          name: def.name,
+          shortLabel: def.shortLabel,
+          effectSummary: def.effectSummary,
+          flipped: false,
+        });
+      }
+    });
+  }
+
+  const witnessTraitDef =
+    options.witnessTraitId !== undefined && options.witnessTraitId !== null
+      ? roster.witnessTraits.find((t) => t.id === options.witnessTraitId)
+      : undefined;
+  const witnessTraitId = options.witnessTraitId ?? null;
+  const witnessTraitName = options.witnessTraitName ?? witnessTraitDef?.name ?? null;
+  const witnessTraitSummary = options.witnessTraitSummary ?? witnessTraitDef?.summary ?? null;
+  const witnessMultiplier =
+    options.witnessMaxMultiplier ?? witnessTraitDef?.maxWitnessMultiplier ?? 1;
+  const maxWitnessCredibility = Math.max(
+    1,
+    Math.round(trial.maxWitnessCredibility * witnessMultiplier),
+  );
+
+  const witnessDef =
+    options.witnessId !== undefined
+      ? roster.witnesses.find((w) => w.id === options.witnessId)
+      : undefined;
+  const witnessId = witnessDef?.id ?? options.witnessId ?? null;
+  const witnessName = witnessDef?.name ?? trial.witnessName;
+  const witnessPortrait = witnessDef?.portraitPath ?? null;
+  const witnessQuote = witnessDef?.idleQuote ?? null;
+  const caseTitle = witnessDef?.caseTitle ?? trial.name;
+  const prosecutorName = witnessDef?.prosecutorName ?? trial.prosecutorName;
+  const witnessIntents = witnessDef?.intents ?? [];
+
+  const bossTwistDef =
+    options.bossTwistId !== undefined && options.bossTwistId !== null
+      ? roster.bossTwists.find((t) => t.id === options.bossTwistId)
+      : undefined;
+  const bossTwistId = bossTwistDef?.id ?? null;
+  const bossTwistName = bossTwistDef?.name ?? null;
+  const bossTwistSummary = bossTwistDef?.summary ?? null;
+
+  const upgradedSet = new Set(options.upgradedDeckIndices ?? []);
+  let nextInstanceSeq = 1;
+  const instances: CardInstance[] = deckCardIds.map((cardId, idx) => ({
+    instanceId: `c_${nextInstanceSeq++}`,
+    cardId,
+    ...(upgradedSet.has(idx) ? { upgraded: true } : {}),
+  }));
+
+  const shuffled = shuffle(instances, options.seed >>> 0);
+  const initialDrawCount = 4 + (relicIds.includes('rel_06') ? 1 : 0);
+  if (relicIds.includes('rel_06')) {
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_06', detail: 'Draw +1 card on Turn 1' });
+  }
+
+  const initialSweat = Math.max(0, Math.min(maxSweat - 1, options.startingSweat ?? 0));
+
+  let state: CombatState = {
+    seed: options.seed >>> 0,
+    rngState: shuffled.nextState,
+    nextInstanceSeq,
+    trialId: trial.id,
+    archetype: options.archetype,
+    turn: 1,
+    phase: 'PLAYER_TURN',
+    energy: maxEnergy,
+    maxEnergy,
+    sweat: initialSweat,
+    maxSweat,
+    block,
+    drama,
+    contempt: 0,
+    sanctionsCount: 0,
+    juryScore: 0,
+    targetJuryScore,
+    witnessCredibility: maxWitnessCredibility,
+    maxWitnessCredibility,
+    witnessBroken: false,
+    intentIndex: 0,
+    evidenceStacks,
+    drawPile: shuffled.value,
+    hand: [],
+    discardPile: [],
+    exhaustPile: [],
+    relicIds: [...relicIds],
+    triggeredRelicsThisTrial,
+    triggeredRelicsThisTurn,
+    judgeName,
+    judgeRuleId,
+    judgeRuleSummary,
+    juryProfileId,
+    juryProfileName,
+    juryProfileSummary,
+    jurorSeats,
+    witnessTraitId,
+    witnessTraitName,
+    witnessTraitSummary,
+    witnessHitsThisTurn: 0,
+    witnessId,
+    witnessName,
+    witnessPortrait,
+    witnessQuote,
+    caseTitle,
+    prosecutorName,
+    witnessIntents,
+    bossTwistId,
+    bossTwistName,
+    bossTwistSummary,
+    bossTwistTriggered: false,
+    cardsPlayedThisTurn: 0,
+    lastPlayedCardType: null,
+    mistrialDealUsed: false,
+    activeLog,
+  };
+
+  state = drawCardsPure(state, initialDrawCount);
+  const drawnCount = state.hand.length;
+  events.push({ type: 'TURN_STARTED', turn: 1, drawnCount });
+  activeLog.push(`Turn 1 started against ${prosecutorName} (drew ${drawnCount}).`);
+
+  return { state: { ...state, activeLog }, events };
+}

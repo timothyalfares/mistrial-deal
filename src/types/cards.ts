@@ -1,0 +1,56 @@
+export type Archetype = 'INVESTIGATOR' | 'SHOWMAN' | 'STONEWALL' | 'CHAOS_GREMLIN';
+
+export type CardType = 'SETUP' | 'ATTACK' | 'DEFENSE' | 'PAYOFF' | 'SANCTION';
+
+export type CardRarity = 'COMMON' | 'UNCOMMON' | 'RARE';
+
+export interface CardEffects {
+  evidence?: number;
+  jury?: number;
+  witness?: number;
+  block?: number;
+  drama?: number;
+  contempt?: number;
+  sweat?: number;
+  draw?: number;
+  exhaust?: boolean;
+  refundEnergyOnGotcha?: number;
+  drawOnGotcha?: number;
+  bonusAtTotalCircus?: number;
+  juryPerSanction?: number;
+  witnessPerSanction?: number;
+  blockPerSanction?: number;
+  refundEnergyIfSanctioned?: number;
+  juryFromBlockRatio?: number;
+  unplayedEndOfTurnSweat?: number;
+}
+
+export interface CardDefinition {
+  id: string;
+  name: string;
+  archetype: Archetype;
+  cost: number;
+  type: CardType;
+  rarity?: CardRarity;
+  isGotchaPayoff?: boolean;
+  effects: CardEffects;
+}
+
+export interface SanctionCardDefinition {
+  id: string;
+  name: string;
+  cost: number;
+  type: 'SANCTION';
+  effects: CardEffects;
+}
+
+export interface CardInstance {
+  instanceId: string;
+  cardId: string;
+  upgraded?: boolean;
+}
+
+export interface StarterDeckDefinition {
+  startingRelicId: string;
+  cardIds: string[];
+}

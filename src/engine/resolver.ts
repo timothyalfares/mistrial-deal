@@ -1,0 +1,938 @@
+import type { RosterData } from './dataLoader';
+import { getInstanceCardDef, getTrialById } from './dataLoader';
+import {
+  applyRelicContemptReduction,
+  applyRelicEndOfTurnSweatReduction,
+  getEffectiveCardCost,
+  getRelicBlockBonus,
+  getRelicChaosJuryBonus,
+  getRelicDramaBonus,
+  getRelicGotchaJuryBonus,
+  getRelicWitnessBonusDamage,
+  getStartOfTurnRetainedBlock,
+} from './relics';
+import type { CombatEvent, CombatState, DispatchResult } from './state';
+import {
+  drawCardsPure,
+  getClosingArgumentsSweatBonus,
+  getShowmanTierBonus,
+  hasRelic,
+} from './state';
+
+function applyDramaDelta(
+  state: CombatState,
+  dramaDelta: number,
+  events: CombatEvent[],
+): CombatState {
+  if (dramaDelta === 0) return state;
+
+  const preDrama = state.drama;
+  const nextDrama = Math.max(0, Math.min(100, preDrama + dramaDelta));
+  let evidenceStacks = state.evidenceStacks;
+  let energy = state.energy;
+  let triggeredRelicsThisTurn = state.triggeredRelicsThisTurn;
+
+  if (preDrama < 100 && nextDrama === 100) {
+    events.push({ type: 'TOTAL_CIRCUS_TRIGGERED', drama: nextDrama });
+    if (hasRelic(state, 'rel_17')) {
+      evidenceStacks += 1;
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_17',
+        detail: '+1 Evidence on TOTAL CIRCUS',
+      });
+    }
+    if (hasRelic(state, 'rel_11') && !triggeredRelicsThisTurn.includes('rel_11')) {
+      energy += 1;
+      triggeredRelicsThisTurn = [...triggeredRelicsThisTurn, 'rel_11'];
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_11',
+        detail: '+1 Energy at TOTAL CIRCUS',
+      });
+    }
+  }
+
+  return {
+    ...state,
+    drama: nextDrama,
+    evidenceStacks,
+    energy,
+    triggeredRelicsThisTurn,
+  };
+}
+
+function applyContemptDelta(
+  state: CombatState,
+  rawContemptDelta: number,
+  applyCardRelicReduction: boolean,
+  events: CombatEvent[],
+): CombatState {
+  if (rawContemptDelta === 0) return state;
+
+  const contemptDelta = applyCardRelicReduction
+    ? applyRelicContemptReduction(state, rawContemptDelta)
+    : rawContemptDelta;
+  let contempt = Math.max(0, state.contempt + contemptDelta);
+  let energy = state.energy;
+  let sanctionsCount = state.sanctionsCount;
+  let nextInstanceSeq = state.nextInstanceSeq;
+  let discardPile = state.discardPile;
+  let juryScore = state.juryScore;
+  let sweat = state.sweat;
+  let triggeredRelicsThisTrial = state.triggeredRelicsThisTrial;
+
+  if (
+    contempt >= 50 &&
+    hasRelic(state, 'rel_03') &&
+    !triggeredRelicsThisTrial.includes('rel_03')
+  ) {
+    energy += 1;
+    triggeredRelicsThisTrial = [...triggeredRelicsThisTrial, 'rel_03'];
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_03',
+      detail: '+1 Energy at 50+ Contempt',
+    });
+  }
+
+  if (contempt >= 100) {
+    sanctionsCount += 1;
+    contempt = 0;
+    const sanctionInstanceId = `c_${nextInstanceSeq++}`;
+    discardPile = [...discardPile, { instanceId: sanctionInstanceId, cardId: 'snc_01' }];
+    events.push({
+      type: 'SANCTION_ISSUED',
+      sanctionsCount,
+      sanctionInstanceId,
+    });
+
+    if (hasRelic(state, 'rel_09')) {
+      const bonus = state.drama === 100 ? Math.floor(4 * 1.5) : 4;
+      juryScore += bonus;
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_09',
+        detail: `+${bonus} Jury on Sanction`,
+      });
+    }
+
+    if (hasRelic(state, 'rel_19') && !triggeredRelicsThisTrial.includes('rel_19')) {
+      sweat = Math.max(0, sweat - 4);
+      triggeredRelicsThisTrial = [...triggeredRelicsThisTrial, 'rel_19'];
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_19',
+        detail: 'Healed 4 Sweat on first Sanction',
+      });
+    }
+
+    if (state.judgeRuleId === 'CIRCUS_BENCH' && !state.witnessBroken) {
+      sweat += 5;
+      events.push({
+        type: 'JUDGE_RULE_TRIGGERED',
+        ruleId: 'CIRCUS_BENCH',
+        detail: `${state.judgeName ?? 'Justice Chaos'} slams +5 Sweat on Sanction!`,
+      });
+    }
+
+    if (state.juryProfileId === 'jury_chaos_lovers') {
+      const bonus = state.drama === 100 ? Math.floor(4 * 1.5) : 4;
+      juryScore += bonus;
+      events.push({
+        type: 'JURY_PROFILE_TRIGGERED',
+        profileId: 'jury_chaos_lovers',
+        detail: `${state.juryProfileName ?? 'Jury'} loved the chaos! +${bonus} Jury`,
+      });
+    }
+  }
+
+  return {
+    ...state,
+    contempt,
+    energy,
+    sanctionsCount,
+    nextInstanceSeq,
+    discardPile,
+    juryScore,
+    sweat,
+    triggeredRelicsThisTrial,
+  };
+}
+
+function applyWitnessCrackJuryBonus(state: CombatState, events: CombatEvent[]): CombatState {
+  let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
+  if (state.witnessTraitId === 'trait_smug') {
+    baseCrack += 5;
+  }
+  const crackBonus = state.drama === 100 ? Math.floor(baseCrack * 1.5) : baseCrack;
+  let contempt = state.contempt;
+  if (state.witnessTraitId === 'trait_loose_lips') {
+    contempt = Math.max(0, contempt - 15);
+    events.push({
+      type: 'WITNESS_TRAIT_TRIGGERED',
+      traitId: 'trait_loose_lips',
+      detail: 'Loose Lips! Cracked witness dropped Contempt by 15.',
+    });
+  }
+  if (state.witnessTraitId === 'trait_smug') {
+    events.push({
+      type: 'WITNESS_TRAIT_TRIGGERED',
+      traitId: 'trait_smug',
+      detail: 'Smug witness cracked hard! +5 extra Jury.',
+    });
+  }
+  let next: CombatState = {
+    ...state,
+    witnessBroken: true,
+    contempt,
+    juryScore: state.juryScore + crackBonus,
+  };
+  if (next.juryProfileId === 'jury_paralegals') {
+    events.push({
+      type: 'JURY_PROFILE_TRIGGERED',
+      profileId: 'jury_paralegals',
+      detail: `${next.juryProfileName ?? 'Jury'} noted the crack! +${crackBonus} Jury`,
+    });
+  }
+  events.push({ type: 'WITNESS_CRACKED', bonusJury: crackBonus });
+  return next;
+}
+
+function checkJurorFlips(state: CombatState, events: CombatEvent[]): CombatState {
+  if (state.jurorSeats.length === 0 || state.targetJuryScore <= 0) return state;
+
+  let current = state;
+  let flippedAny = true;
+  while (flippedAny) {
+    flippedAny = false;
+    const pct = (current.juryScore / current.targetJuryScore) * 100;
+    const nextSeat = current.jurorSeats.find((seat) => !seat.flipped && pct >= seat.threshold);
+    if (!nextSeat) break;
+
+    flippedAny = true;
+    const jurorSeats = current.jurorSeats.map((s) =>
+      s.seatIndex === nextSeat.seatIndex ? { ...s, flipped: true } : s,
+    );
+    current = { ...current, jurorSeats };
+
+    let detail = nextSeat.effectSummary;
+    switch (nextSeat.typeId) {
+      case 'juror_energizer':
+        current = { ...current, energy: current.energy + 1 };
+        detail = '+1 Energy!';
+        break;
+      case 'juror_evidence':
+        current = { ...current, evidenceStacks: current.evidenceStacks + 1 };
+        detail = '+1 Evidence!';
+        break;
+      case 'juror_drama':
+        current = applyDramaDelta(current, 15, events);
+        detail = '+15 Drama!';
+        break;
+      case 'juror_contempt':
+        current = { ...current, contempt: Math.max(0, current.contempt - 12) };
+        detail = '-12 Contempt!';
+        break;
+      case 'juror_skeptic': {
+        const nextWitness = Math.max(0, current.witnessCredibility - 8);
+        current = { ...current, witnessCredibility: nextWitness };
+        detail = '-8 Witness Credibility!';
+        if (nextWitness === 0 && !current.witnessBroken) {
+          current = applyWitnessCrackJuryBonus(current, events);
+          detail = '-8 Witness Credibility (CRACKED)!';
+        }
+        break;
+      }
+      case 'juror_shield':
+        current = { ...current, block: current.block + 6 };
+        detail = '+6 Block!';
+        break;
+    }
+
+    events.push({
+      type: 'JUROR_FLIPPED',
+      seatIndex: nextSeat.seatIndex,
+      jurorId: nextSeat.typeId,
+      name: nextSeat.name,
+      detail,
+    });
+  }
+
+  return current;
+}
+
+function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState {
+  if (
+    state.bossTwistTriggered ||
+    state.bossTwistId === null ||
+    state.targetJuryScore <= 0 ||
+    state.juryScore >= state.targetJuryScore
+  ) {
+    return state;
+  }
+
+  const halfway = Math.ceil(state.targetJuryScore * 0.5);
+  if (state.juryScore < halfway) return state;
+
+  const twistId = state.bossTwistId;
+  let current: CombatState = { ...state, bossTwistTriggered: true };
+  const twistName = current.bossTwistName ?? 'Courtroom Bombshell!';
+  const detail = current.bossTwistSummary ?? '';
+
+  switch (twistId) {
+    case 'twist_gag_order':
+      current = { ...current, drama: 0 };
+      current = applyContemptDelta(current, 25, false, events);
+      break;
+    case 'twist_surprise_witness': {
+      const nextMax = current.maxWitnessCredibility + 10;
+      current = {
+        ...current,
+        maxWitnessCredibility: nextMax,
+        witnessCredibility: nextMax,
+        witnessBroken: false,
+      };
+      break;
+    }
+    case 'twist_media_leak': {
+      const nextSanctions = current.sanctionsCount + 1;
+      const sanctionInstanceId = `c_${current.nextInstanceSeq}`;
+      current = {
+        ...current,
+        sanctionsCount: nextSanctions,
+        nextInstanceSeq: current.nextInstanceSeq + 1,
+        discardPile: [
+          ...current.discardPile,
+          { instanceId: sanctionInstanceId, cardId: 'snc_01' },
+        ],
+      };
+      events.push({
+        type: 'SANCTION_ISSUED',
+        sanctionsCount: nextSanctions,
+        sanctionInstanceId,
+      });
+      current = applyDramaDelta(current, 35, events);
+      break;
+    }
+    case 'twist_recount_motion': {
+      const extra = Math.max(10, Math.round(current.targetJuryScore * 0.12));
+      current = {
+        ...current,
+        evidenceStacks: 0,
+        targetJuryScore: current.targetJuryScore + extra,
+      };
+      break;
+    }
+    case 'twist_hostile_bench':
+      current = { ...current, block: 0, energy: current.energy + 1 };
+      current = applyContemptDelta(current, 30, false, events);
+      break;
+    case 'twist_jury_walkout':
+      current = { ...current, juryScore: Math.max(0, current.juryScore - 15) };
+      current = applyContemptDelta(current, 15, false, events);
+      break;
+    case 'twist_emergency_recess': {
+      const healed = Math.min(current.maxWitnessCredibility, current.witnessCredibility + 15);
+      current = {
+        ...current,
+        witnessCredibility: healed,
+        witnessBroken: false,
+        contempt: 0,
+        block: current.block + 6,
+      };
+      break;
+    }
+  }
+
+  events.push({
+    type: 'BOSS_TWIST_TRIGGERED',
+    twistId,
+    name: twistName,
+    detail,
+  });
+
+  return {
+    ...current,
+    activeLog: [...current.activeLog, `MID-FIGHT TWIST: ${twistName} ${detail}`],
+  };
+}
+
+function checkOutcome(state: CombatState, events: CombatEvent[]): CombatState {
+  if (state.juryScore >= state.targetJuryScore) {
+    events.push({ type: 'TRIAL_WON', juryScore: state.juryScore, turn: state.turn });
+    return { ...state, phase: 'VICTORY' };
+  }
+  if (state.sweat >= state.maxSweat) {
+    events.push({ type: 'TRIAL_LOST', sweat: state.sweat, turn: state.turn });
+    return { ...state, phase: 'DEFEAT' };
+  }
+  return state;
+}
+
+export function resolvePlayCard(
+  initialState: CombatState,
+  handIndex: number,
+  roster: RosterData,
+): DispatchResult {
+  // Step 1: Validate
+  if (initialState.phase !== 'PLAYER_TURN') {
+    return { state: initialState, events: [] };
+  }
+  const instance = initialState.hand[handIndex];
+  if (instance === undefined) {
+    return { state: initialState, events: [] };
+  }
+  const card = getInstanceCardDef(roster, instance);
+  const effectiveCost = getEffectiveCardCost(initialState, card);
+  if (initialState.energy < effectiveCost) {
+    return { state: initialState, events: [] };
+  }
+
+  const events: CombatEvent[] = [];
+  const effects = card.effects;
+
+  // Step 2: Pay cost & remove from hand
+  const handAfterPlay = initialState.hand.filter((_, idx) => idx !== handIndex);
+  const usedBrokenWatch =
+    card.cost === 2 &&
+    hasRelic(initialState, 'rel_13') &&
+    !initialState.triggeredRelicsThisTurn.includes('rel_13');
+  let state: CombatState = {
+    ...initialState,
+    energy: initialState.energy - effectiveCost,
+    hand: handAfterPlay,
+    triggeredRelicsThisTurn: usedBrokenWatch
+      ? [...initialState.triggeredRelicsThisTurn, 'rel_13']
+      : initialState.triggeredRelicsThisTurn,
+  };
+  if (usedBrokenWatch) {
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_13',
+      detail: `${card.name} discounted (-1 Energy)`,
+    });
+  }
+  events.push({
+    type: 'CARD_PLAYED',
+    instanceId: instance.instanceId,
+    cardId: card.id,
+    costPaid: effectiveCost,
+  });
+
+  // Step 3: Snapshot pre-state
+  const preEvidence = state.evidenceStacks;
+
+  // Step 4: Drama update
+  const dramaDelta = (effects.drama ?? 0) + getRelicDramaBonus(state, card);
+  state = applyDramaDelta(state, dramaDelta, events);
+
+  // Step 5: Block & Self-Sweat
+  const blockGain =
+    (effects.block ?? 0) +
+    (effects.blockPerSanction ?? 0) * state.sanctionsCount +
+    getRelicBlockBonus(state, card);
+  let block = state.block + blockGain;
+  let sweat = state.sweat;
+  if (effects.sweat !== undefined) {
+    if (effects.sweat > 0) {
+      sweat += effects.sweat;
+    } else if (effects.sweat < 0) {
+      sweat = Math.max(0, sweat + effects.sweat);
+    }
+  }
+  state = { ...state, block, sweat };
+
+  // Step 6: Contempt & Sanctions (plus Judge Stickler STRICT_PROCEDURE rule)
+  state = applyContemptDelta(state, effects.contempt ?? 0, true, events);
+  if (
+    state.judgeRuleId === 'STRICT_PROCEDURE' &&
+    state.lastPlayedCardType !== null &&
+    state.lastPlayedCardType === card.type
+  ) {
+    events.push({
+      type: 'JUDGE_RULE_TRIGGERED',
+      ruleId: 'STRICT_PROCEDURE',
+      detail: `${state.judgeName ?? 'Judge Stickler'}: repeated ${card.type} (+8 Contempt)!`,
+    });
+    state = applyContemptDelta(state, 8, false, events);
+  }
+  if (effects.refundEnergyIfSanctioned !== undefined && state.sanctionsCount > 0) {
+    state = { ...state, energy: state.energy + effects.refundEnergyIfSanctioned };
+  }
+
+  // Step 7: Evidence & GOTCHA! resolution
+  const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
+  const gotchaTriggered = isGotchaPayoff && preEvidence > 0;
+  let gotchaBonusJury = 0;
+
+  if (gotchaTriggered) {
+    const consumedEvidence = preEvidence;
+    const relicBonus = getRelicGotchaJuryBonus(state);
+    const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
+    gotchaBonusJury = consumedEvidence * 3 + relicBonus + juryGotchaBonus;
+    state = {
+      ...state,
+      evidenceStacks: Math.max(0, state.evidenceStacks - consumedEvidence),
+      energy: state.energy + (effects.refundEnergyOnGotcha ?? 0),
+    };
+    if (relicBonus > 0) {
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_04',
+        detail: `+${relicBonus} Jury on GOTCHA!`,
+      });
+    }
+    if (juryGotchaBonus > 0) {
+      events.push({
+        type: 'JURY_PROFILE_TRIGGERED',
+        profileId: 'jury_true_crime',
+        detail: `${state.juryProfileName ?? 'Jury'} gasped! +${juryGotchaBonus} Jury on GOTCHA!`,
+      });
+    }
+    events.push({
+      type: 'GOTCHA_TRIGGERED',
+      cardId: card.id,
+      consumedEvidence,
+      bonusJury: gotchaBonusJury,
+    });
+  }
+
+  if (effects.evidence !== undefined && effects.evidence !== 0) {
+    let evidenceDelta = effects.evidence;
+    let triggeredRelicsThisTurn = state.triggeredRelicsThisTurn;
+    if (
+      evidenceDelta > 0 &&
+      hasRelic(state, 'rel_08') &&
+      !triggeredRelicsThisTurn.includes('rel_08')
+    ) {
+      evidenceDelta += 1;
+      triggeredRelicsThisTurn = [...triggeredRelicsThisTurn, 'rel_08'];
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_08',
+        detail: '+1 extra Evidence on first setup',
+      });
+    }
+    state = {
+      ...state,
+      evidenceStacks: Math.max(0, state.evidenceStacks + evidenceDelta),
+      triggeredRelicsThisTurn,
+    };
+  }
+
+  // Step 8: Witness Credibility & Witness Crack
+  let witnessDelta =
+    (effects.witness ?? 0) + (effects.witnessPerSanction ?? 0) * state.sanctionsCount;
+  const redMarkerBonus = getRelicWitnessBonusDamage(state, witnessDelta);
+  if (redMarkerBonus !== 0) {
+    witnessDelta += redMarkerBonus;
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_14',
+      detail: '+2 extra Witness damage',
+    });
+  }
+  if (witnessDelta !== 0) {
+    let effectiveWitnessDelta = witnessDelta;
+    const isHit = effectiveWitnessDelta < 0;
+    if (isHit && state.witnessTraitId === 'trait_coached' && state.witnessHitsThisTurn === 0) {
+      effectiveWitnessDelta = Math.min(0, effectiveWitnessDelta + 2);
+      events.push({
+        type: 'WITNESS_TRAIT_TRIGGERED',
+        traitId: 'trait_coached',
+        detail: 'Well-Coached! Shrugged off 2 poise damage.',
+      });
+    }
+    const nextWitness = Math.max(
+      0,
+      Math.min(state.maxWitnessCredibility, state.witnessCredibility + effectiveWitnessDelta),
+    );
+    state = {
+      ...state,
+      witnessCredibility: nextWitness,
+      witnessHitsThisTurn: isHit ? state.witnessHitsThisTurn + 1 : state.witnessHitsThisTurn,
+    };
+    if (isHit && state.witnessTraitId === 'trait_over_actor') {
+      state = applyDramaDelta(state, 5, events);
+      events.push({
+        type: 'WITNESS_TRAIT_TRIGGERED',
+        traitId: 'trait_over_actor',
+        detail: 'Over-Actor! Gasped dramatically (+5 Drama).',
+      });
+    }
+    if (nextWitness === 0 && !state.witnessBroken) {
+      state = applyWitnessCrackJuryBonus(state, events);
+    }
+  }
+
+  // Step 9: Jury Score
+  const isShowman = 'archetype' in card && card.archetype === 'SHOWMAN';
+  const isStonewall = 'archetype' in card && card.archetype === 'STONEWALL';
+  const isChaosGremlin = 'archetype' in card && card.archetype === 'CHAOS_GREMLIN';
+  const baseShowmanTierBonus =
+    isShowman && (effects.jury ?? 0) > 0 ? getShowmanTierBonus(state.drama) : 0;
+  const tabloidBonus =
+    state.juryProfileId === 'jury_tabloid' && baseShowmanTierBonus > 0
+      ? baseShowmanTierBonus
+      : 0;
+  if (tabloidBonus > 0) {
+    events.push({
+      type: 'JURY_PROFILE_TRIGGERED',
+      profileId: 'jury_tabloid',
+      detail: `${state.juryProfileName ?? 'Jury'} ate it up! +${tabloidBonus} Drama bonus`,
+    });
+  }
+  const showmanTierBonus = baseShowmanTierBonus + tabloidBonus;
+
+  let juryArchetypeBonus = 0;
+  if (state.juryProfileId === 'jury_paralegals' && isStonewall) {
+    juryArchetypeBonus += 2;
+    events.push({
+      type: 'JURY_PROFILE_TRIGGERED',
+      profileId: 'jury_paralegals',
+      detail: `${state.juryProfileName ?? 'Jury'} respect procedure! +2 Jury`,
+    });
+  }
+  if (state.juryProfileId === 'jury_chaos_lovers' && isChaosGremlin) {
+    juryArchetypeBonus += 3;
+    events.push({
+      type: 'JURY_PROFILE_TRIGGERED',
+      profileId: 'jury_chaos_lovers',
+      detail: `${state.juryProfileName ?? 'Jury'} cheered the stunt! +3 Jury`,
+    });
+  }
+  const impatientBonus =
+    state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0;
+  if (impatientBonus > 0) {
+    events.push({
+      type: 'JURY_PROFILE_TRIGGERED',
+      profileId: 'jury_impatient',
+      detail: `${state.juryProfileName ?? 'Jury'} love fast moves! +2 Jury`,
+    });
+  }
+  const fastDocketBonus =
+    state.judgeRuleId === 'FAST_DOCKET' && state.turn > 4 ? 2 : 0;
+  if (fastDocketBonus > 0) {
+    events.push({
+      type: 'JUDGE_RULE_TRIGGERED',
+      ruleId: 'FAST_DOCKET',
+      detail: `${state.judgeName ?? 'Judge Rush'} speeds the docket! +2 Jury`,
+    });
+  }
+
+  const blockRatioJury =
+    effects.juryFromBlockRatio !== undefined
+      ? Math.floor(state.block * effects.juryFromBlockRatio)
+      : 0;
+  const totalCircusCardBonus =
+    state.drama === 100 && effects.bonusAtTotalCircus !== undefined
+      ? effects.bonusAtTotalCircus
+      : 0;
+  const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
+  if (chaosRelicBonus > 0) {
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_18',
+      detail: `+${chaosRelicBonus} Jury on Chaos Gremlin card`,
+    });
+  }
+
+  const rawJury =
+    (effects.jury ?? 0) +
+    (effects.juryPerSanction ?? 0) * state.sanctionsCount +
+    blockRatioJury +
+    (gotchaTriggered ? gotchaBonusJury : 0) +
+    showmanTierBonus +
+    juryArchetypeBonus +
+    impatientBonus +
+    fastDocketBonus +
+    totalCircusCardBonus +
+    chaosRelicBonus;
+
+  if (rawJury !== 0) {
+    let finalJury = rawJury > 0 && state.drama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
+    if (finalJury > 0 && state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0) {
+      finalJury = Math.floor(finalJury * 1.25);
+      events.push({
+        type: 'JUDGE_RULE_TRIGGERED',
+        ruleId: 'WAKE_UP_JURY',
+        detail: `${state.judgeName ?? 'Judge Snooze'} woke up! +25% Jury!`,
+      });
+    }
+    if (finalJury > 0 && state.turn >= 8) {
+      finalJury = Math.floor(finalJury * 1.25);
+    }
+    state = { ...state, juryScore: state.juryScore + finalJury };
+  }
+
+  // Flip any individual juror seats crossed by Jury gains on this play
+  state = checkJurorFlips(state, events);
+
+  // Trigger Boss mid-fight twist once at 50% Jury
+  state = checkBossTwist(state, events);
+
+  // Step 10: Card Draw
+  const drawCount = (effects.draw ?? 0) + (gotchaTriggered ? (effects.drawOnGotcha ?? 0) : 0);
+  if (drawCount > 0) {
+    state = drawCardsPure(state, drawCount);
+  }
+
+  // Step 11: Card Destination
+  if (effects.exhaust === true) {
+    state = { ...state, exhaustPile: [...state.exhaustPile, instance] };
+  } else {
+    state = { ...state, discardPile: [...state.discardPile, instance] };
+  }
+
+  // Step 12: Victory / Defeat Check (Victory-First)
+  state = {
+    ...state,
+    cardsPlayedThisTurn: state.cardsPlayedThisTurn + 1,
+    lastPlayedCardType: card.type,
+    activeLog: [...state.activeLog, `Played ${card.name}.`],
+  };
+  state = checkOutcome(state, events);
+
+  return { state, events };
+}
+
+export function canCutMistrialDeal(state: CombatState): boolean {
+  return (
+    state.phase === 'PLAYER_TURN' &&
+    !state.mistrialDealUsed &&
+    state.energy >= 2 &&
+    state.sweat >= Math.ceil(state.maxSweat * 0.6)
+  );
+}
+
+export function resolveCutMistrialDeal(initialState: CombatState): DispatchResult {
+  if (!canCutMistrialDeal(initialState)) {
+    return { state: initialState, events: [] };
+  }
+
+  const events: CombatEvent[] = [];
+  const nextSweat = Math.floor(initialState.sweat * 0.5);
+  const sweatSaved = initialState.sweat - nextSweat;
+  const penalty = Math.max(15, Math.round(initialState.targetJuryScore * 0.25));
+  const newTargetJuryScore = initialState.targetJuryScore + penalty;
+  const nextSanctions = initialState.sanctionsCount + 1;
+  const sanctionInstanceId = `c_${initialState.nextInstanceSeq}`;
+
+  let state: CombatState = {
+    ...initialState,
+    energy: initialState.energy - 2,
+    sweat: nextSweat,
+    drama: 0,
+    contempt: 0,
+    sanctionsCount: nextSanctions,
+    nextInstanceSeq: initialState.nextInstanceSeq + 1,
+    targetJuryScore: newTargetJuryScore,
+    mistrialDealUsed: true,
+    discardPile: [...initialState.discardPile, { instanceId: sanctionInstanceId, cardId: 'snc_01' }],
+  };
+
+  events.push({ type: 'SANCTION_ISSUED', sanctionsCount: nextSanctions, sanctionInstanceId });
+  events.push({ type: 'MISTRIAL_DEAL_CUT', sweatSaved, newTargetJuryScore });
+
+  if (hasRelic(state, 'rel_09')) {
+    state = { ...state, juryScore: state.juryScore + 4 };
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_09', detail: '+4 Jury on Sanction' });
+  }
+  if (hasRelic(state, 'rel_19') && !state.triggeredRelicsThisTrial.includes('rel_19')) {
+    state = {
+      ...state,
+      sweat: Math.max(0, state.sweat - 4),
+      triggeredRelicsThisTrial: [...state.triggeredRelicsThisTrial, 'rel_19'],
+    };
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_19',
+      detail: 'Healed 4 Sweat on first Sanction',
+    });
+  }
+
+  state = {
+    ...state,
+    activeLog: [
+      ...state.activeLog,
+      `MISTRIAL DEAL! Halved Sweat (-${sweatSaved}), cooled Drama, +1 Sanction, Target +15 Jury.`,
+    ],
+  };
+  state = checkOutcome(state, events);
+  return { state, events };
+}
+
+export function resolveEndTurn(initialState: CombatState, roster: RosterData): DispatchResult {
+  if (initialState.phase !== 'PLAYER_TURN') {
+    return { state: initialState, events: [] };
+  }
+
+  const events: CombatEvent[] = [];
+  let state: CombatState = { ...initialState, phase: 'ENEMY_TURN' };
+  const trial = getTrialById(roster, state.trialId);
+
+  // Step 1: Unplayed hand penalties (e.g. Contempt Fine snc_01)
+  let sweat = state.sweat;
+  for (const instance of state.hand) {
+    const card = getInstanceCardDef(roster, instance);
+    const baseSting = card.effects.unplayedEndOfTurnSweat;
+    if (baseSting !== undefined && baseSting > 0) {
+      let sting = state.drama === 100 ? Math.ceil(baseSting * 1.5) : baseSting;
+      sting = applyRelicEndOfTurnSweatReduction(state, sting);
+      sweat += sting;
+      events.push({ type: 'UNPLAYED_SANCTION_STING', cardId: card.id, sweatTaken: sting });
+    }
+  }
+
+  // Step 2: Discard remaining hand
+  state = {
+    ...state,
+    sweat,
+    discardPile: [...state.discardPile, ...state.hand],
+    hand: [],
+  };
+
+  // Step 3: Check Defeat before enemy action
+  if (state.sweat >= state.maxSweat) {
+    events.push({ type: 'TRIAL_LOST', sweat: state.sweat, turn: state.turn });
+    return {
+      state: {
+        ...state,
+        phase: 'DEFEAT',
+        activeLog: [...state.activeLog, 'Overwhelmed by unplayed Sanction fines!'],
+      },
+      events,
+    };
+  }
+
+  // Step 4: Resolve telegraphed enemy intent
+  const activeIntents =
+    state.witnessIntents.length > 0 ? state.witnessIntents : trial.intents;
+  const intent = activeIntents[state.intentIndex % activeIntents.length];
+  if (intent === undefined) {
+    throw new Error(`Trial "${trial.id}" has no intents`);
+  }
+
+  let incoming = intent.sweat ?? 0;
+  let enemyContemptDelta = intent.contempt ?? 0;
+  if (state.witnessTraitId === 'trait_hot_headed') {
+    incoming = Math.max(0, incoming - 2);
+    enemyContemptDelta += 6;
+    events.push({
+      type: 'WITNESS_TRAIT_TRIGGERED',
+      traitId: 'trait_hot_headed',
+      detail: 'Hot-Headed! -2 Sweat, +6 Contempt.',
+    });
+  }
+  incoming += getClosingArgumentsSweatBonus(state.turn);
+  if (state.witnessBroken) {
+    incoming = Math.floor(incoming * 0.5);
+  }
+  if (state.drama === 100) {
+    incoming = Math.ceil(incoming * 1.5);
+  }
+  const blocked = Math.min(state.block, incoming);
+  let block = state.block - blocked;
+  let unblocked = incoming - blocked;
+  unblocked = applyRelicEndOfTurnSweatReduction(state, unblocked);
+
+  state = {
+    ...state,
+    block,
+    sweat: state.sweat + unblocked,
+  };
+
+  const enemyDramaDelta = intent.drama ?? 0;
+  state = applyDramaDelta(state, enemyDramaDelta, events);
+  state = applyContemptDelta(state, enemyContemptDelta, false, events);
+
+  events.push({
+    type: 'ENEMY_ACTION_RESOLVED',
+    intentName: intent.name,
+    sweatBlocked: blocked,
+    sweatTaken: unblocked,
+    dramaDelta: enemyDramaDelta,
+    contemptDelta: enemyContemptDelta,
+  });
+
+  // Step 5: Post-enemy cleanup
+  state = checkJurorFlips(state, events);
+  state = checkBossTwist(state, events);
+  if (state.witnessBroken) {
+    state = {
+      ...state,
+      witnessBroken: false,
+      witnessCredibility: state.maxWitnessCredibility,
+    };
+    events.push({
+      type: 'WITNESS_RECOVERED',
+      witnessCredibility: state.maxWitnessCredibility,
+    });
+  }
+
+  const nextDrama =
+    state.judgeRuleId === 'NO_COOLING' ? state.drama : Math.max(0, state.drama - 5);
+  if (state.judgeRuleId === 'NO_COOLING' && state.drama > 0) {
+    events.push({
+      type: 'JUDGE_RULE_TRIGGERED',
+      ruleId: 'NO_COOLING',
+      detail: `${state.judgeName ?? 'Judge Velvet'} kept Drama hot at ${nextDrama}!`,
+    });
+  }
+  const nextIntentIndex = (state.intentIndex + 1) % activeIntents.length;
+  state = {
+    ...state,
+    drama: nextDrama,
+    intentIndex: nextIntentIndex,
+    activeLog: [
+      ...state.activeLog,
+      `${state.prosecutorName ?? trial.prosecutorName} used ${intent.name} (blocked ${blocked}, took ${unblocked} Sweat).`,
+    ],
+  };
+
+  // Step 6: Victory / Defeat Check (Victory-First)
+  state = checkOutcome(state, events);
+  if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') {
+    return { state, events };
+  }
+
+  // Step 7: Start next player turn
+  const retainedBlock = getStartOfTurnRetainedBlock(state, state.block);
+  if (retainedBlock > 0) {
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_16',
+      detail: `Retained ${retainedBlock} Block`,
+    });
+  }
+
+  let nextEnergy = state.maxEnergy;
+  let triggeredRelicsThisTurn: string[] = [];
+  if (state.drama === 100 && hasRelic(state, 'rel_11')) {
+    nextEnergy += 1;
+    triggeredRelicsThisTurn = ['rel_11'];
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_11',
+      detail: '+1 Energy at TOTAL CIRCUS',
+    });
+  }
+
+  const nextTurn = state.turn + 1;
+  state = {
+    ...state,
+    turn: nextTurn,
+    phase: 'PLAYER_TURN',
+    block: retainedBlock,
+    energy: nextEnergy,
+    triggeredRelicsThisTurn,
+    witnessHitsThisTurn: 0,
+    cardsPlayedThisTurn: 0,
+    lastPlayedCardType: null,
+  };
+  state = drawCardsPure(state, 4);
+  events.push({ type: 'TURN_STARTED', turn: nextTurn, drawnCount: state.hand.length });
+
+  return { state, events };
+}

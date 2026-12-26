@@ -1,0 +1,313 @@
+import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import type { RosterData } from '../engine/dataLoader';
+import { getCardById } from '../engine/dataLoader';
+import type { Archetype } from '../types/cards';
+import { ArchetypeIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
+import { useIsMobile } from './useIsMobile';
+
+interface ArchetypeSelectProps {
+  roster: RosterData;
+  savedRunLabel?: string | null;
+  muted?: boolean;
+  onToggleMute?: () => void;
+  onBack?: () => void;
+  onResumeRun?: () => void;
+  onDiscardSave?: () => void;
+  onSelectArchetype: (archetype: Archetype) => void;
+}
+
+const ARCHETYPE_INFO: Record<
+  Archetype,
+  { name: string; pitch: string; tag: string; shortTag: string; image: string }
+> = {
+  INVESTIGATOR: {
+    name: 'The Investigator',
+    pitch: 'Build Evidence across turns and slam down high-multiplier GOTCHA! payoffs.',
+    tag: 'Setup → Payoff',
+    shortTag: 'Combos',
+    image: '/assets/card_investigator.jpg',
+  },
+  SHOWMAN: {
+    name: 'The Showman',
+    pitch: 'Crank Drama toward TOTAL CIRCUS for ×1.5 Jury swings—before Sweat catches up.',
+    tag: 'Push Your Luck',
+    shortTag: 'Drama',
+    image: '/assets/card_showman.jpg',
+  },
+  STONEWALL: {
+    name: 'The Stonewall',
+    pitch: 'Block incoming Sweat with objections, then convert your Block into Jury score.',
+    tag: 'Defense → Jury',
+    shortTag: 'Defense',
+    image: '/assets/card_stonewall.jpg',
+  },
+  CHAOS_GREMLIN: {
+    name: 'The Chaos Gremlin',
+    pitch: 'Antagonize the bench into Sanctions and scale every payoff off your Sanction count.',
+    tag: 'Sanction Scaling',
+    shortTag: 'Sanctions',
+    image: '/assets/card_chaos.jpg',
+  },
+};
+
+function summarizeStarterDeck(roster: RosterData, archetype: Archetype): string {
+  const cardIds = roster.starterDecks[archetype].cardIds;
+  const counts = new Map<string, number>();
+  for (const id of cardIds) {
+    const card = getCardById(roster, id);
+    counts.set(card.type, (counts.get(card.type) ?? 0) + 1);
+  }
+  const parts: string[] = [];
+  const labelMap: Array<[string, string]> = [
+    ['PAYOFF', 'Payoff'],
+    ['ATTACK', 'Atk'],
+    ['SETUP', 'Setup'],
+    ['DEFENSE', 'Def'],
+  ];
+  for (const [key, label] of labelMap) {
+    const n = counts.get(key) ?? 0;
+    if (n > 0) parts.push(`${n} ${label}`);
+  }
+  return `${cardIds.length} cards · ${parts.join(' · ')}`;
+}
+
+export function ArchetypeSelect({
+  roster,
+  savedRunLabel,
+  muted = false,
+  onToggleMute,
+  onBack,
+  onResumeRun,
+  onDiscardSave,
+  onSelectArchetype,
+}: ArchetypeSelectProps) {
+  const isMobile = useIsMobile(640);
+  const [selectedArch, setSelectedArch] = useState<Archetype>(
+    roster.archetypes[0] ?? 'INVESTIGATOR',
+  );
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const selectedInfo = ARCHETYPE_INFO[selectedArch];
+  const selectedRelic = roster.relics.find(
+    (r) => r.id === roster.starterDecks[selectedArch].startingRelicId,
+  );
+  const deckSummaries = useMemo(() => {
+    const map = new Map<Archetype, string>();
+    for (const arch of roster.archetypes) {
+      map.set(arch, summarizeStarterDeck(roster, arch));
+    }
+    return map;
+  }, [roster]);
+
+  function handleCardClick(arch: Archetype) {
+    if (isMobile) {
+      setSelectedArch(arch);
+      return;
+    }
+    onSelectArchetype(arch);
+  }
+
+  function handleCardKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (!isMobile) return;
+    const count = roster.archetypes.length;
+    if (count === 0) return;
+
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextArch = roster.archetypes[nextIndex];
+    if (!nextArch) return;
+    setSelectedArch(nextArch);
+    const parent = event.currentTarget.parentElement;
+    const nextButton = parent?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[nextIndex];
+    nextButton?.focus();
+  }
+
+  function handleConfirmDiscard() {
+    setConfirmDiscard(false);
+    onDiscardSave?.();
+  }
+
+  return (
+    <div className="run-screen run-screen--select">
+      <div className="run-container run-container--select">
+        <header className="select-header">
+          <div className="select-header__left">
+            {onBack ? (
+              <button type="button" className="btn btn--sm select-back-btn" onClick={onBack}>
+                ← Title
+              </button>
+            ) : (
+              <div className="brand-lockup brand-lockup--compact">
+                <div className="brand-seal">
+                  <GavelIcon size={16} />
+                </div>
+                <span className="brand-title brand-title--compact">Mistrial Deal</span>
+              </div>
+            )}
+          </div>
+
+          <div className="select-header__right">
+            <span className="tag tag--gold select-docket-tag">
+              <GavelIcon size={12} />
+              <span>Docket Open · 5 Trials</span>
+            </span>
+            {onToggleMute && (
+              <button
+                type="button"
+                className="btn btn--sm select-mute-btn"
+                onClick={onToggleMute}
+                aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+                aria-pressed={muted}
+              >
+                {muted ? <VolumeOffIcon size={15} /> : <VolumeIcon size={15} />}
+                <span className="select-mute-label">{muted ? 'Muted' : 'Audio'}</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        <main className="run-main run-main--select">
+          {savedRunLabel && onResumeRun && (
+            <div className="callout-banner" role="region" aria-label="Saved run">
+              <div>
+                <div className="callout-banner__kicker">Active Case File</div>
+                <strong className="callout-banner__text">{savedRunLabel}</strong>
+              </div>
+              <div className="run-header-actions">
+                {confirmDiscard && onDiscardSave ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn--crimson btn--sm"
+                      onClick={handleConfirmDiscard}
+                    >
+                      Confirm Discard
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => setConfirmDiscard(false)}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn--gold btn--sm" onClick={onResumeRun}>
+                      Continue Case
+                    </button>
+                    {onDiscardSave && (
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => setConfirmDiscard(true)}
+                      >
+                        Discard
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="run-intro run-intro--select">
+            <h1 className="run-heading">Choose Your Public Defender</h1>
+            <p className="run-lead">
+              Survive 2 Misdemeanors, beat 2 Felonies, and overturn the Supreme Showdown.
+            </p>
+          </div>
+
+          <div
+            className="archetype-grid"
+            role={isMobile ? 'radiogroup' : undefined}
+            aria-label={isMobile ? 'Choose Your Public Defender' : undefined}
+          >
+            {roster.archetypes.map((arch, index) => {
+              const info = ARCHETYPE_INFO[arch];
+              const starter = roster.starterDecks[arch];
+              const relic = roster.relics.find((r) => r.id === starter.startingRelicId);
+              const isSelected = isMobile && selectedArch === arch;
+              const deckSummary = deckSummaries.get(arch) ?? '';
+
+              return (
+                <button
+                  key={arch}
+                  type="button"
+                  role={isMobile ? 'radio' : undefined}
+                  aria-checked={isMobile ? isSelected : undefined}
+                  tabIndex={isMobile ? (isSelected ? 0 : -1) : undefined}
+                  className={`dossier-card dossier-card--${arch} ${
+                    isSelected ? 'dossier-card--selected' : ''
+                  }`}
+                  style={{ '--deal-delay': `${index * 55}ms` } as CSSProperties}
+                  onClick={() => handleCardClick(arch)}
+                  onKeyDown={(e) => handleCardKeyDown(e, index)}
+                >
+                  <div className="dossier-card__stripe" />
+                  <div className="dossier-card__art">
+                    <img src={info.image} alt="" className="dossier-card__art-img" />
+                    <div className="dossier-card__art-scrim" aria-hidden="true" />
+                    <div className="dossier-card__icon">
+                      <ArchetypeIcon archetype={arch} size={17} />
+                    </div>
+                    <span className="dossier-card__tag">{isMobile ? info.shortTag : info.tag}</span>
+                  </div>
+
+                  <div className="dossier-card__body">
+                    <h2 className="dossier-card__name">{info.name}</h2>
+                    <p className="dossier-card__pitch">{info.pitch}</p>
+                    <div className="dossier-card__deck tnum">{deckSummary}</div>
+                    <div className="dossier-card__relic">
+                      <span className="dossier-card__relic-label">Starter Relic</span>
+                      <strong>{relic?.name ?? starter.startingRelicId}</strong>
+                      <div className="dossier-card__relic-effect">{relic?.effect}</div>
+                    </div>
+                  </div>
+
+                  <div className="dossier-card__cta">
+                    <span>Take the Case</span>
+                    <span aria-hidden="true">→</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </main>
+
+        {/* Mobile-only Sticky Thumb-Zone Launch Dock */}
+        <footer className={`m-defender-dock m-defender-dock--${selectedArch}`}>
+          <div className="m-defender-dock__info">
+            <div className="m-defender-dock__icon">
+              <ArchetypeIcon archetype={selectedArch} size={18} />
+            </div>
+            <div className="m-defender-dock__text">
+              <div className="m-defender-dock__name">{selectedInfo.name}</div>
+              {selectedRelic && (
+                <div className="m-defender-dock__relic">{selectedRelic.name}</div>
+              )}
+              <div className="m-defender-dock__deck tnum">
+                {deckSummaries.get(selectedArch) ?? ''}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="m-defender-dock__cta"
+            onClick={() => onSelectArchetype(selectedArch)}
+          >
+            <span>Take the Case</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}

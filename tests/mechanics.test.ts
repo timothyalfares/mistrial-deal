@@ -1,0 +1,226 @@
+import { describe, expect, it } from 'vitest';
+import { loadRosterData } from '../src/engine/dataLoader';
+import { assertCombatInvariants } from '../src/engine/invariants';
+import { dispatch } from '../src/engine/reducer';
+import type { CombatState } from '../src/engine/state';
+import { createCombatState, getDramaTier } from '../src/engine/state';
+
+const roster = loadRosterData();
+
+function setupCombat(overrides: Partial<CombatState> & { handIds?: string[] } = {}): CombatState {
+  const { handIds, ...stateOverrides } = overrides;
+  const init = createCombatState(roster, {
+    seed: 1,
+    archetype: stateOverrides.archetype ?? 'INVESTIGATOR',
+    trialId: stateOverrides.trialId ?? 'trial_01',
+    deckCardIds: handIds ?? ['inv_01'],
+    relicIds: stateOverrides.relicIds ?? [],
+  });
+
+  const hand = (handIds ?? ['inv_01']).map((cardId, idx) => ({
+    instanceId: `t_${idx + 1}`,
+    cardId,
+  }));
+
+  return {
+    ...init.state,
+    hand,
+    drawPile: [],
+    discardPile: [],
+    exhaustPile: [],
+    nextInstanceSeq: hand.length + 1,
+    evidenceStacks: 0,
+    drama: 0,
+    contempt: 0,
+    block: 0,
+    sweat: 0,
+    juryScore: 0,
+    energy: 5,
+    maxEnergy: 5,
+    sanctionsCount: 0,
+    relicIds: [],
+    ...stateOverrides,
+  };
+}
+
+describe('Core combat mechanics', () => {
+  it('draws 4 cards per turn by default (Turn 1 and Turn 2)', () => {
+    const init = createCombatState(roster, {
+      seed: 55,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      relicIds: [],
+    });
+    expect(init.state.hand).toHaveLength(4);
+    const turn2 = dispatch(init.state, { type: 'END_TURN' }, roster);
+    expect(turn2.state.hand).toHaveLength(4);
+  });
+
+  it('computes all 5 Drama tiers accurately', () => {
+    expect(getDramaTier(0)).toBe('ORDERLY');
+    expect(getDramaTier(24)).toBe('ORDERLY');
+    expect(getDramaTier(25)).toBe('HEATED');
+    expect(getDramaTier(49)).toBe('HEATED');
+    expect(getDramaTier(50)).toBe('UNHINGED');
+    expect(getDramaTier(74)).toBe('UNHINGED');
+    expect(getDramaTier(75)).toBe('EXPLOSIVE');
+    expect(getDramaTier(99)).toBe('EXPLOSIVE');
+    expect(getDramaTier(100)).toBe('TOTAL_CIRCUS');
+  });
+
+  it('triggers TOTAL_CIRCUS at Drama 100, amplifies Jury & Sweat by +50%, and cools -5 at end of turn', () => {
+    const start = setupCombat({
+      archetype: 'SHOWMAN',
+      drama: 80,
+      handIds: ['sho_01'], // jury 6, drama 20 -> hits 100 TOTAL_CIRCUS
+    });
+    const played = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(played.state.drama).toBe(100);
+    const sho01 = roster.cards.find((c) => c.id === 'sho_01');
+    const baseJury = sho01?.effects.jury ?? 0;
+    // Showman tier bonus at 100 is +4 -> rawJury = baseJury + 4 -> floor(rawJury * 1.5)
+    expect(played.state.juryScore).toBe(Math.floor((baseJury + 4) * 1.5));
+    expect(played.events.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')).toBe(true);
+
+    const ended = dispatch(played.state, { type: 'END_TURN' }, roster);
+    const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
+    expect(ended.state.sweat).toBe(Math.ceil(baseSweat * 1.5));
+    // Natural cooldown: 100 - 5 = 95
+    expect(ended.state.drama).toBe(95);
+  });
+
+  it('cracks Witness at 0 Credibility (+10 Jury, halves next Sweat attack, then recovers)', () => {
+    const start = setupCombat({
+      witnessCredibility: 5,
+      maxWitnessCredibility: 20,
+      handIds: ['inv_05'], // witness -5, contempt 8
+    });
+    const played = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(played.state.witnessCredibility).toBe(0);
+    expect(played.state.witnessBroken).toBe(true);
+    expect(played.state.juryScore).toBe(10);
+    expect(played.events.some((e) => e.type === 'WITNESS_CRACKED')).toBe(true);
+
+    const ended = dispatch(played.state, { type: 'END_TURN' }, roster);
+    const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
+    expect(ended.state.sweat).toBe(Math.floor(baseSweat * 0.5));
+    expect(ended.state.witnessBroken).toBe(false);
+    expect(ended.state.witnessCredibility).toBe(20);
+    expect(ended.events.some((e) => e.type === 'WITNESS_RECOVERED')).toBe(true);
+  });
+
+  it('GOTCHA! consumes all Evidence stacks and refunds resources only when preEvidence > 0', () => {
+    // Without evidence: no GOTCHA!
+    const noEv = setupCombat({
+      evidenceStacks: 0,
+      energy: 2,
+      handIds: ['inv_06'], // cost 1, jury 10, witness -8, refundEnergyOnGotcha 1
+    });
+    const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resNoEv.state.juryScore).toBe(10);
+    expect(resNoEv.state.energy).toBe(1);
+    expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
+
+    // With 3 evidence: consumes all 3 -> +9 bonus Jury, +1 energy refund
+    const withEv = setupCombat({
+      evidenceStacks: 3,
+      energy: 2,
+      handIds: ['inv_06'],
+    });
+    const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resWithEv.state.evidenceStacks).toBe(0);
+    expect(resWithEv.state.juryScore).toBe(19); // 10 + 3*3
+    expect(resWithEv.state.energy).toBe(2); // 2 - 1 + 1 refund
+    expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
+  });
+
+  it('Subpoena Surprise (inv_09) does NOT self-trigger GOTCHA! from 0 Evidence, and leaves 1 Evidence after', () => {
+    const start = setupCombat({
+      evidenceStacks: 0,
+      handIds: ['inv_09'], // evidence 1, jury 10, drawOnGotcha 2
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
+    expect(res.state.evidenceStacks).toBe(1);
+    expect(res.state.juryScore).toBe(10);
+  });
+
+  it('Contempt >= 100 resets cleanly to 0, increments sanctionsCount, and adds snc_01 to discard', () => {
+    const start = setupCombat({
+      archetype: 'CHAOS_GREMLIN',
+      contempt: 80,
+      handIds: ['cha_01'], // contempt 30 -> 110 -> resets to 0
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.contempt).toBe(0);
+    expect(res.state.sanctionsCount).toBe(1);
+    expect(res.state.discardPile.some((c) => c.cardId === 'snc_01')).toBe(true);
+    expect(res.events.some((e) => e.type === 'SANCTION_ISSUED')).toBe(true);
+    assertCombatInvariants(res.state, 1);
+  });
+
+  it('Contempt Fine (snc_01) stings +3 unblocked Sweat when unplayed, or exhausts when played', () => {
+    const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
+    const unplayed = setupCombat({
+      block: baseSweat + 3,
+      sweat: 0,
+      handIds: ['snc_01'],
+    });
+    const endRes = dispatch(unplayed, { type: 'END_TURN' }, roster);
+    expect(endRes.state.sweat).toBe(3); // unblocked sting; enemy attack fully blocked
+    expect(endRes.events.some((e) => e.type === 'UNPLAYED_SANCTION_STING')).toBe(true);
+
+    const played = setupCombat({
+      energy: 1,
+      sweat: 0,
+      handIds: ['snc_01'],
+    });
+    const playRes = dispatch(played, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(playRes.state.sweat).toBe(2);
+    expect(playRes.state.exhaustPile.some((c) => c.cardId === 'snc_01')).toBe(true);
+  });
+
+  it('Burn the Docket (cha_09) refunds 2 Energy if sanctioned anytime this trial', () => {
+    const start = setupCombat({
+      energy: 2,
+      sanctionsCount: 1,
+      contempt: 0,
+      handIds: ['cha_09'], // cost 2, jury 12, contempt 50, refundEnergyIfSanctioned 2
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.energy).toBe(2); // 2 - 2 + 2
+    expect(res.state.juryScore).toBe(12);
+    expect(res.state.contempt).toBe(50);
+  });
+
+  it('Stonewall Stare (sto_09) converts half of current Block (after gaining its Block) into Jury score', () => {
+    const sto09 = roster.cards.find((c) => c.id === 'sto_09');
+    const cardBlock = sto09?.effects.block ?? 0;
+    const expectedBlock = 5 + cardBlock;
+    const start = setupCombat({
+      archetype: 'STONEWALL',
+      block: 5,
+      drama: 20,
+      handIds: ['sto_09'],
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.block).toBe(expectedBlock);
+    expect(res.state.drama).toBe(5);
+    const ratio = sto09?.effects.juryFromBlockRatio ?? 0;
+    expect(res.state.juryScore).toBe(Math.floor(expectedBlock * ratio));
+  });
+
+  it('Victory takes precedence over Defeat on simultaneous threshold hit', () => {
+    const start = setupCombat({
+      juryScore: 54,
+      targetJuryScore: 55,
+      sweat: 39,
+      maxSweat: 40,
+      handIds: ['sho_08'], // jury +5 -> 59, sweat +2 -> 41
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.phase).toBe('VICTORY');
+    expect(res.events.some((e) => e.type === 'TRIAL_WON')).toBe(true);
+    expect(res.events.some((e) => e.type === 'TRIAL_LOST')).toBe(false);
+  });
+});

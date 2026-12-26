@@ -1,0 +1,703 @@
+/* Mistrial Deal — Option A Hybrid Playing Cards (Dark Ink Frame + Aged Parchment Stock) */
+
+.md-card {
+  --card-accent: #c8860f;
+  --card-accent-deep: #8b5908;
+  --card-tint: rgba(200, 134, 15, 0.14);
+  --card-paper-top: var(--card-parchment);
+  --card-paper-bottom: var(--card-parchment-deep);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 5px;
+  background: var(--card-frame);
+  color: var(--card-ink);
+  border: 2px solid var(--card-frame-edge);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 4px 0 var(--card-frame-bevel),
+    0 16px 30px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(255, 236, 199, 0.11);
+  overflow: hidden;
+  text-align: left;
+  transition:
+    transform 220ms var(--ease-spring),
+    box-shadow 220ms var(--ease-spring),
+    opacity 160ms ease,
+    filter 160ms ease;
+  user-select: none;
+}
+
+.md-card--INVESTIGATOR {
+  --card-accent: #c8860f;
+  --card-accent-deep: #8a5807;
+  --card-tint: rgba(200, 134, 15, 0.15);
+}
+
+.md-card--SHOWMAN {
+  --card-accent: #d84b1e;
+  --card-accent-deep: #962f10;
+  --card-tint: rgba(216, 75, 30, 0.15);
+}
+
+.md-card--STONEWALL {
+  --card-accent: #2d6f9f;
+  --card-accent-deep: #1d4a6e;
+  --card-tint: rgba(45, 111, 159, 0.15);
+}
+
+.md-card--CHAOS_GREMLIN {
+  --card-accent: #7f39cf;
+  --card-accent-deep: #53208f;
+  --card-tint: rgba(127, 57, 207, 0.15);
+}
+
+.md-card--SANCTION {
+  --card-accent: #c42433;
+  --card-accent-deep: #801520;
+  --card-tint: rgba(196, 36, 51, 0.16);
+  --card-paper-top: #f2dcd8;
+  --card-paper-bottom: #e3c0ba;
+  border-color: #5c1119;
+}
+
+/* Inner Printed Cardstock Shell */
+.md-card__shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.5px solid var(--card-accent-deep);
+  background: linear-gradient(180deg, var(--card-paper-top) 0%, var(--card-paper-bottom) 100%);
+}
+
+/* Top Banner: Always-visible Cost Seal + Title + Role */
+.md-card__banner {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: linear-gradient(180deg, var(--card-accent) 0%, var(--card-accent-deep) 100%);
+  color: #fffaf0;
+  border-bottom: 2px solid #161310;
+  flex-shrink: 0;
+  height: 38px;
+}
+
+.md-card__cost {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3d332a 0%, #14110f 78%);
+  color: #f6e7c2;
+  border: 1.5px solid #d4a648;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.md-card__cost--reduced {
+  background: radial-gradient(circle at 35% 30%, #24a870 0%, #0e6340 80%);
+  border-color: #d2f8e6;
+  color: #fff;
+}
+
+.md-card__cost--unaffordable {
+  background: radial-gradient(circle at 35% 30%, #d43242 0%, #7d1520 80%);
+  border-color: #ffc8ce;
+  color: #fff;
+}
+
+.md-card__name {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fffaf0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.md-card__role {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(16, 12, 10, 0.34);
+  padding: 2px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Framed Halftone Art Window — Fixed height so hands align cleanly */
+.md-card__art {
+  position: relative;
+  margin: 5px 5px 0;
+  flex: 0 0 84px;
+  height: 84px;
+  border-radius: 5px;
+  background: #231e19;
+  border: 2px solid #161310;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 230, 0.28),
+    0 2px 0 rgba(22, 19, 16, 0.24);
+  overflow: hidden;
+}
+
+.md-card__art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 260ms var(--ease-spring);
+}
+
+.md-card--interactive:hover:not(:disabled) .md-card__art-img {
+  transform: scale(1.06);
+}
+
+.md-card__art-vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 16px rgba(16, 12, 9, 0.36);
+  pointer-events: none;
+}
+
+.md-card__art-role {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgba(20, 17, 14, 0.82);
+  color: #f6ecd7;
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  border: 1px solid rgba(255, 243, 209, 0.18);
+}
+
+.md-card__alert {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1.5px solid #fff3d1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+}
+
+.md-card__alert--gotcha {
+  background: var(--accent-crimson);
+  color: #fff;
+}
+
+.md-card__alert--circus {
+  background: var(--accent-drama);
+  color: #fff;
+}
+
+.md-card__alert--sanction {
+  background: var(--accent-chaos);
+  color: #fff;
+}
+
+.md-card__alert--crack {
+  background: #14161e;
+  color: #8bd3f5;
+  border-color: #8bd3f5;
+}
+
+.md-card__alert--curse {
+  background: #191612;
+  color: #ff9aa3;
+  border-color: #d62839;
+}
+
+/* Warm Parchment Rules Box — Clean Color-Coded Rows */
+.md-card__body {
+  padding: 8px 7px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-height: 54px;
+}
+
+.md-card__effects {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+}
+
+.md-fx {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.18;
+  color: #1c1813;
+}
+
+.md-fx__num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-fx__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6f6659;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.md-fx--jury .md-fx__dot {
+  background: #159460;
+}
+.md-fx--jury .md-fx__num {
+  color: #0d5e3c;
+}
+
+.md-fx--block .md-fx__dot {
+  background: #2b71ad;
+}
+.md-fx--block .md-fx__num {
+  color: #174978;
+}
+
+.md-fx--evidence .md-fx__dot {
+  background: #c8860f;
+}
+.md-fx--evidence .md-fx__num {
+  color: #7d4f02;
+}
+
+.md-fx--drama .md-fx__dot {
+  background: #de531e;
+}
+.md-fx--drama .md-fx__num {
+  color: #9e3109;
+}
+
+.md-fx--contempt .md-fx__dot {
+  background: #8437d4;
+}
+.md-fx--contempt .md-fx__num {
+  color: #541d91;
+}
+
+.md-fx--danger .md-fx__dot {
+  background: #cf2635;
+}
+.md-fx--danger .md-fx__num {
+  color: #8f1621;
+}
+
+.md-fx--witness .md-fx__dot {
+  background: #3d5a73;
+}
+.md-fx--witness .md-fx__num {
+  color: #1f3347;
+}
+
+.md-fx--boosted {
+  font-weight: 700;
+  background: rgba(25, 22, 18, 0.06);
+  padding: 1.5px 4px;
+  border-radius: 4px;
+  margin: 0 -2px;
+}
+
+.md-fx--circus {
+  background: rgba(222, 83, 30, 0.16);
+}
+
+.md-fx__boost-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.md-fx__delta {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(25, 22, 18, 0.1);
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  color: #3a332a;
+  white-space: nowrap;
+}
+
+/* Footer Strip: Archetype Stamp + Hotkey + Subtle SVG Emblem */
+.md-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 7px;
+  margin-top: auto;
+  background: rgba(25, 22, 18, 0.08);
+  border-top: 1px solid rgba(25, 22, 18, 0.14);
+  flex-shrink: 0;
+}
+
+.md-card__arch {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #4f463a;
+  white-space: nowrap;
+}
+
+.md-card__footer-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.md-card__hotkey {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid rgba(25, 22, 18, 0.25);
+  background: rgba(255, 250, 240, 0.65);
+  color: #3b342b;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.md-card__stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--card-accent-deep);
+  opacity: 0.85;
+}
+
+/* Interactive States */
+.md-card--interactive {
+  cursor: pointer;
+}
+
+.md-card--interactive:hover:not(:disabled) {
+  transform: translateY(-6px);
+  box-shadow:
+    0 4px 0 var(--card-frame-bevel),
+    0 0 0 2px var(--card-accent),
+    var(--shadow-card-hover);
+}
+
+.md-card--interactive:active:not(:disabled) {
+  transform: translateY(-2px) scale(0.99);
+}
+
+.md-card--disabled {
+  opacity: 0.48;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+}
+
+.md-card--gotcha-ready {
+  border-color: #e2b03a;
+  box-shadow:
+    0 4px 0 #5b3b06,
+    0 0 0 1.5px var(--accent-crimson),
+    0 0 22px rgba(232, 170, 36, 0.44),
+    0 16px 30px rgba(0, 0, 0, 0.6);
+}
+
+.md-card--gotcha-ready:hover:not(:disabled) {
+  box-shadow:
+    0 4px 0 #5b3b06,
+    0 0 0 2px var(--accent-gold),
+    0 0 28px rgba(232, 170, 36, 0.56),
+    var(--shadow-card-hover);
+}
+
+/* Compact Mode (Modals / Deck Viewer / Shredder) */
+.md-card--compact {
+  padding: 4px;
+}
+
+.md-card--compact .md-card__banner {
+  height: auto;
+  min-height: 30px;
+  padding: 4px 6px;
+}
+
+.md-card--compact .md-card__cost {
+  width: 21px;
+  height: 21px;
+  font-size: 0.7rem;
+}
+
+.md-card--compact .md-card__name {
+  font-size: 0.67rem;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.md-card--compact .md-card__body {
+  padding: 6px 7px;
+  min-height: 44px;
+}
+
+/* Mobile Clean Card Mode */
+.md-card--mobile {
+  height: 100%;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.md-card--mobile .md-card__banner {
+  padding: 4px 5px;
+  height: 30px;
+  gap: 4px;
+}
+
+.md-card--mobile .md-card__cost {
+  width: 20px;
+  height: 20px;
+  font-size: 0.68rem;
+}
+
+.md-card--mobile .md-card__name {
+  font-size: 0.7rem;
+}
+
+.md-card--mobile .md-card__art {
+  flex: 0 0 64px;
+  height: 64px;
+  margin: 4px 4px 0;
+}
+
+.md-card--mobile .md-card__body {
+  padding: 5px 6px 4px;
+  min-height: 40px;
+}
+
+.md-card--mobile .md-fx {
+  font-size: 0.61rem;
+}
+
+/* Mobile Native Fanned Playing Card */
+.md-card--mobile-fan {
+  height: 100%;
+  padding: 4px;
+  border-radius: 11px;
+  box-shadow:
+    0 3px 0 #090807,
+    0 12px 24px rgba(0, 0, 0, 0.56);
+}
+
+.md-card--mobile-fan .md-card__shell {
+  border-radius: 7px;
+}
+
+.md-card--mobile-fan .md-card__banner {
+  padding: 4px 5px;
+  height: 30px;
+  gap: 4px;
+}
+
+.md-card--mobile-fan .md-card__cost {
+  width: 21px;
+  height: 21px;
+  font-size: 0.7rem;
+  border-width: 1.5px;
+}
+
+.md-card--mobile-fan .md-card__name {
+  font-size: 0.68rem;
+  line-height: 1.05;
+}
+
+.md-card--mobile-fan .md-card__art {
+  flex: 0 0 66px;
+  height: 66px;
+  margin: 4px 4px 0;
+  border-width: 1.5px;
+  border-radius: 4px;
+}
+
+.md-card--mobile-fan .md-card__alert {
+  bottom: 3px;
+  right: 3px;
+  font-size: 0.44rem;
+  padding: 1.5px 4px;
+}
+
+.md-card--mobile-fan .md-card__body {
+  padding: 4px 5px 3px;
+  min-height: 36px;
+}
+
+.md-card--mobile-fan .md-card__effects {
+  gap: 2px;
+}
+
+.md-card--mobile-fan .md-fx {
+  font-size: 0.57rem;
+  line-height: 1.14;
+  gap: 4px;
+}
+
+.md-card--mobile-fan .md-fx__dot {
+  width: 5px;
+  height: 5px;
+}
+
+.md-card--mobile-fan .md-card__footer {
+  padding: 2px 5px;
+}
+
+.md-card--mobile-fan .md-card__arch {
+  font-size: 0.43rem;
+}
+
+.md-card--mobile-fan.md-card--gotcha-ready {
+  border-color: #e2b03a;
+  box-shadow:
+    0 3px 0 #5b3b06,
+    0 0 0 1.5px var(--accent-crimson),
+    0 0 20px rgba(232, 170, 36, 0.5),
+    0 12px 26px rgba(0, 0, 0, 0.58);
+}
+
+.md-card--mobile-fan.md-card--focused {
+  box-shadow:
+    0 4px 0 #090807,
+    0 0 0 2px var(--card-accent),
+    0 24px 48px rgba(0, 0, 0, 0.75);
+}
+
+.md-card--selected {
+  box-shadow:
+    0 4px 0 #090807,
+    0 0 0 2.5px var(--accent-gold),
+    0 16px 34px rgba(0, 0, 0, 0.62);
+  transform: translateY(-4px);
+}
+
+@media (max-height: 700px) {
+  .md-card--mobile-fan .md-card__banner {
+    height: 26px;
+    padding: 3px 4px;
+  }
+  .md-card--mobile-fan .md-card__art {
+    flex: 0 0 48px;
+    height: 48px;
+  }
+  .md-card--mobile-fan .md-card__name {
+    font-size: 0.62rem;
+  }
+  .md-card--mobile-fan .md-fx {
+    font-size: 0.53rem;
+  }
+  .md-card--mobile-fan .md-card__footer {
+    display: none;
+  }
+}
+
+/* Compact Landscape Phones (e.g. 844×390, 667×375) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .combat-hand .md-card {
+    padding: 3px;
+  }
+  .combat-hand .md-card__banner {
+    padding: 3px 5px;
+    height: 24px;
+    gap: 3px;
+  }
+  .combat-hand .md-card__cost {
+    width: 18px;
+    height: 18px;
+    font-size: 0.64rem;
+    border-width: 1px;
+  }
+  .combat-hand .md-card__name {
+    font-size: 0.62rem;
+    -webkit-line-clamp: 1;
+  }
+  .combat-hand .md-card__role {
+    display: none;
+  }
+  .combat-hand .md-card__art {
+    flex: 0 0 40px;
+    height: 40px;
+    margin: 3px 3px 0;
+    border-width: 1.5px;
+  }
+  .combat-hand .md-card__alert {
+    font-size: 0.42rem;
+    padding: 1px 3px;
+    bottom: 2px;
+    right: 2px;
+  }
+  .combat-hand .md-card__body {
+    padding: 3px 4px;
+    min-height: 28px;
+  }
+  .combat-hand .md-card__effects {
+    gap: 1.5px;
+  }
+  .combat-hand .md-fx {
+    font-size: 0.52rem;
+    line-height: 1.1;
+    gap: 3.5px;
+  }
+  .combat-hand .md-fx__dot {
+    width: 4.5px;
+    height: 4.5px;
+  }
+  .combat-hand .md-fx__delta {
+    font-size: 0.46rem;
+    padding: 0 3px;
+  }
+  .combat-hand .md-card__footer {
+    display: none;
+  }
+}
