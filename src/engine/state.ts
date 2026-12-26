@@ -256,8 +256,8 @@ export function createCombatState(
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_10', detail: '+25 starting Drama' });
   }
   if (relicIds.includes('rel_12')) {
-    block += 4;
-    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+4 starting Block' });
+    block += 5;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+5 starting Block' });
   }
   const judgeRuleId =
     options.judgeRuleId !== undefined ? options.judgeRuleId : (trial.judgeRuleId ?? null);

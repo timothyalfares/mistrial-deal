@@ -26,7 +26,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const preview = previewCardOutcome(state, card);
     const res = dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    expect(res.state.juryScore).toBe(Math.floor(10 * 1.25));
+    expect(res.state.juryScore).toBe(Math.floor(12 * 1.25));
     expect(preview.finalJury).toBe(res.state.juryScore);
     expect(res.events.some((e) => e.type === 'JUDGE_RULE_TRIGGERED' && e.ruleId === 'WAKE_UP_JURY')).toBe(true);
   });

@@ -24,7 +24,7 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const leadPlus = upgradeCardDefinition(getCardById(roster, 'inv_05'));
     expect(leadPlus.name).toBe('Lead the Witness+');
-    expect(leadPlus.effects.witness).toBe(-8); // -5 -> -8
+    expect(leadPlus.effects.witness).toBe(-9); // -6 -> -9
 
     const paperPlus = upgradeCardDefinition(getCardById(roster, 'inv_02'));
     expect(paperPlus.name).toBe('Paper Trail+');

@@ -89,8 +89,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 10 + (1*3) + 4 = 17
-    expect(res.state.juryScore).toBe(17);
+    // base 12 + (1*3) + 4 = 19
+    expect(res.state.juryScore).toBe(19);
   });
 
   it('rel_05 Stress Ball: reduce end-of-turn Sweat taken by 1', () => {
@@ -147,14 +147,14 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.energy).toBe(2); // 2 - 1 + 1
   });
 
-  it('rel_12 Lucky Tie Pin: start trial with +4 Block', () => {
+  it('rel_12 Lucky Tie Pin: start trial with +5 Block', () => {
     const init = createCombatState(roster, {
       seed: 1,
       archetype: 'STONEWALL',
       trialId: 'trial_01',
       relicIds: ['rel_12'],
     });
-    expect(init.state.block).toBe(4);
+    expect(init.state.block).toBe(5);
   });
 
   it('rel_13 Broken Watch: Motion to Delay (sto_03) costs 1 less Energy', () => {
@@ -169,7 +169,7 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_14 Red Marker: +2 extra Witness damage', () => {
     const start = makeState(['inv_05'], { relicIds: ['rel_14'], witnessCredibility: 20 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.witnessCredibility).toBe(13); // 20 - (5 + 2)
+    expect(res.state.witnessCredibility).toBe(12); // 20 - (6 + 2)
   });
 
   it("rel_15 Bailiff's Donut: reduce incoming Contempt by 3 on every card", () => {

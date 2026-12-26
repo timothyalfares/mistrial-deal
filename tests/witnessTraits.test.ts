@@ -60,19 +60,19 @@ describe('Batch 3 — Witness Traits', () => {
       judgeRuleId: null,
       witnessCredibility: 20,
       hand: [
-        { instanceId: 'c1', cardId: 'inv_05' }, // -5 witness -> reduced to -3
-        { instanceId: 'c2', cardId: 'inv_05' }, // -5 full on 2nd hit
+        { instanceId: 'c1', cardId: 'inv_05' }, // -6 witness -> reduced to -4
+        { instanceId: 'c2', cardId: 'inv_05' }, // -6 full on 2nd hit
       ],
     };
     const card = getCardById(roster, 'inv_05');
-    expect(previewCardOutcome(start, card).witnessDelta).toBe(-3);
+    expect(previewCardOutcome(start, card).witnessDelta).toBe(-4);
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r1.state.witnessCredibility).toBe(17);
+    expect(r1.state.witnessCredibility).toBe(16);
     expect(r1.state.witnessHitsThisTurn).toBe(1);
 
-    expect(previewCardOutcome(r1.state, card).witnessDelta).toBe(-5);
+    expect(previewCardOutcome(r1.state, card).witnessDelta).toBe(-6);
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r2.state.witnessCredibility).toBe(12);
+    expect(r2.state.witnessCredibility).toBe(10);
 
     const nextTurn = dispatch(r2.state, { type: 'END_TURN' }, roster);
     expect(nextTurn.state.witnessHitsThisTurn).toBe(0);
@@ -91,7 +91,7 @@ describe('Batch 3 — Witness Traits', () => {
       ...init.state,
       judgeRuleId: null,
       contempt: 30,
-      witnessCredibility: 5,
+      witnessCredibility: 6,
       hand: [{ instanceId: 'l1', cardId: 'inv_05' }], // +8 contempt -> 38, then -15 -> 23
     };
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
