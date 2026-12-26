@@ -26,7 +26,9 @@ export interface CardPreview {
   evidenceDelta: number;
   witnessDelta: number;
   dramaDelta: number;
+  baseContempt: number;
   contemptDelta: number;
+  firstCardBonusApplied: boolean;
   willTriggerGotcha: boolean;
   willTriggerTotalCircus: boolean;
   willTriggerSanction: boolean;
@@ -45,6 +47,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const projectedBlock = state.block + finalBlock;
 
   const rawContempt = fx.contempt ?? 0;
+  const baseContempt = rawContempt;
   let contemptDelta =
     rawContempt !== 0 ? applyRelicContemptReduction(state, rawContempt) : 0;
   if (
@@ -121,6 +124,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     nextDrama === 100 && fx.bonusAtTotalCircus !== undefined ? fx.bonusAtTotalCircus : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
 
+  const firstCardBonusApplied = impatientBonus > 0;
   const baseJury = fx.jury ?? 0;
   const rawJury =
     baseJury +
@@ -151,7 +155,9 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     evidenceDelta,
     witnessDelta,
     dramaDelta,
+    baseContempt,
     contemptDelta,
+    firstCardBonusApplied,
     willTriggerGotcha,
     willTriggerTotalCircus,
     willTriggerSanction,

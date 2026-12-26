@@ -95,4 +95,51 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     expect(preview.dramaDelta).toBe(pressureIntent.drama ?? 0);
     expect(preview.contemptDelta).toBe(pressureIntent.contempt ?? 0);
   });
+
+  it('tracks baseContempt vs Donut-adjusted contemptDelta and firstCardBonusApplied', () => {
+    const init = createCombatState(roster, {
+      seed: 15,
+      archetype: 'CHAOS_GREMLIN',
+      trialId: 'trial_01',
+      deckCardIds: ['cha_01'],
+      relicIds: ['rel_15'],
+      mediaHeadlineId: 'news_vip_watching',
+    });
+    const card = getCardById(roster, 'cha_01'); // +30 Contempt, 0 base Jury
+    const preview = previewCardOutcome(init.state, card);
+    expect(preview.baseContempt).toBe(30);
+    expect(preview.contemptDelta).toBe(27);
+    expect(preview.firstCardBonusApplied).toBe(true);
+    expect(preview.finalJury).toBe(1);
+  });
+
+  it('fires universal Jury Tipping Point (-3 Sweat) once at 55% Jury when jurorSeats is empty', () => {
+    const init = createCombatState(roster, {
+      seed: 16,
+      archetype: 'SHOWMAN',
+      trialId: 'trial_01',
+      deckCardIds: ['sho_01', 'sho_01'],
+      relicIds: [],
+    });
+    const armed = {
+      ...init.state,
+      judgeRuleId: null,
+      targetJuryScore: 100,
+      juryScore: 48,
+      sweat: 10,
+      hand: [
+        { instanceId: 'tp1', cardId: 'sho_01' },
+        { instanceId: 'tp2', cardId: 'sho_01' },
+      ],
+    };
+    const r1 = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(r1.state.juryTippingPointTriggered).toBe(true);
+    expect(r1.state.sweat).toBe(7); // 10 - 3
+    expect(r1.events.some((e) => e.type === 'JURY_TIPPING_POINT')).toBe(true);
+
+    // Second card must NOT fire Tipping Point again
+    const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(r2.state.sweat).toBe(7);
+    expect(r2.events.some((e) => e.type === 'JURY_TIPPING_POINT')).toBe(false);
+  });
 });

@@ -59,6 +59,7 @@ export interface CombatState {
   juryProfileName: string | null;
   juryProfileSummary: string | null;
   jurorSeats: JurorSeatState[];
+  juryTippingPointTriggered: boolean;
   witnessTraitId: WitnessTraitId | null;
   witnessTraitName: string | null;
   witnessTraitSummary: string | null;
@@ -111,6 +112,7 @@ export type CombatEvent =
   | { type: 'JUDGE_RULE_TRIGGERED'; ruleId: JudgeRuleId; detail: string }
   | { type: 'JURY_PROFILE_TRIGGERED'; profileId: JuryProfileId; detail: string }
   | { type: 'JUROR_FLIPPED'; seatIndex: number; jurorId: JurorTypeId; name: string; detail: string }
+  | { type: 'JURY_TIPPING_POINT'; sweatHealed: number }
   | { type: 'WITNESS_TRAIT_TRIGGERED'; traitId: WitnessTraitId; detail: string }
   | { type: 'BOSS_TWIST_TRIGGERED'; twistId: BossTwistId; name: string; detail: string }
   | {
@@ -445,6 +447,7 @@ export function createCombatState(
     juryProfileName,
     juryProfileSummary,
     jurorSeats,
+    juryTippingPointTriggered: false,
     witnessTraitId,
     witnessTraitName,
     witnessTraitSummary,

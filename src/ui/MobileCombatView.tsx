@@ -126,7 +126,7 @@ export function MobileCombatView({
   const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
   const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
   const pipTotal = Math.max(state.maxEnergy, state.energy);
-  const dealThreshold = Math.ceil(state.maxSweat * 0.6);
+  const dealThreshold = Math.ceil(state.maxSweat * 0.5);
   const dramaBadge = getDramaTierBadge(state.drama);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
   const unplayedFineCount = state.hand.filter((inst) => inst.cardId === 'snc_01').length;

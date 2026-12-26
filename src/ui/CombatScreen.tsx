@@ -78,6 +78,7 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
     'MISTRIAL_DEAL_CUT',
     'JUDGE_RULE_TRIGGERED',
     'JUROR_FLIPPED',
+    'JURY_TIPPING_POINT',
     'WITNESS_TRAIT_TRIGGERED',
     'JURY_PROFILE_TRIGGERED',
     'SANCTION_ISSUED',
@@ -376,7 +377,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   const fineStingTotal = unplayedFineCount * 3;
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
-  const dealThreshold = Math.ceil(state.maxSweat * 0.6);
+  const dealThreshold = Math.ceil(state.maxSweat * 0.5);
   const dramaBadge = getDramaTierBadge(state.drama);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
   const hasGotchaPayoffInHand = state.hand.some((inst) => {

@@ -97,7 +97,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
 
     const panicState = {
       ...init.state,
-      sweat: 30, // >= 60% of 50 (30)
+      sweat: 25, // >= 50% of 50 (25)
       drama: 90,
       contempt: 45,
       energy: 2,
@@ -113,7 +113,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
 
     const dealt = dispatch(panicState, { type: 'CUT_MISTRIAL_DEAL' }, roster);
     expect(dealt.state.energy).toBe(0);
-    expect(dealt.state.sweat).toBe(15);
+    expect(dealt.state.sweat).toBe(12);
     expect(dealt.state.drama).toBe(0);
     expect(dealt.state.contempt).toBe(0);
     expect(dealt.state.sanctionsCount).toBe(1);

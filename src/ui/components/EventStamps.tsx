@@ -89,6 +89,17 @@ export function extractStampsFromEvents(
           tone: 'gotcha',
         });
         break;
+      case 'JURY_TIPPING_POINT':
+        stamps.push({
+          id,
+          label: 'TIPPING POINT!',
+          detail:
+            event.sweatHealed > 0
+              ? `Juror #3 won over · −${event.sweatHealed} Sweat`
+              : 'Juror #3 won over · Steady nerves!',
+          tone: 'gotcha',
+        });
+        break;
       case 'WITNESS_TRAIT_TRIGGERED':
         stamps.push({
           id,

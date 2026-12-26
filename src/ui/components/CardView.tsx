@@ -95,6 +95,8 @@ export function CardView({
     preview !== undefined && preview.finalJury !== preview.baseJury && preview.finalJury > 0;
   const hasBoostedBlock =
     preview !== undefined && preview.finalBlock !== preview.baseBlock && preview.finalBlock > 0;
+  const hasAdjustedContempt =
+    preview !== undefined && preview.contemptDelta !== preview.baseContempt;
 
   const roleLabel = mobileFan
     ? getShortRoleLabel(card, isGotchaPayoff)
@@ -107,6 +109,7 @@ export function CardView({
   const effectItems = formatCardEffectItems(card).filter((item) => {
     if (hasBoostedJury && item.metric === 'jury') return false;
     if (hasBoostedBlock && item.metric === 'block') return false;
+    if (hasAdjustedContempt && item.metric === 'contempt') return false;
     if ((mobileClean || (mobileFan && !focused)) && item.metric === 'gotcha') return false;
     return true;
   });
@@ -177,6 +180,7 @@ export function CardView({
               <span className="md-fx__boost-row">
                 <span>
                   <strong className="md-fx__num">+{preview.finalJury}</strong> Jury
+                  {preview.firstCardBonusApplied && preview.baseJury === 0 ? ' (1st)' : ''}
                 </span>
                 {preview.baseJury > 0 && (
                   <span className="md-fx__delta tnum">
@@ -197,6 +201,29 @@ export function CardView({
                 {preview.baseBlock > 0 && (
                   <span className="md-fx__delta tnum">
                     {preview.baseBlock}→{preview.finalBlock}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
+          {preview && hasAdjustedContempt && preview.contemptDelta !== 0 && (
+            <div
+              className={`md-fx ${
+                preview.contemptDelta > 0 ? 'md-fx--contempt' : 'md-fx--jury'
+              } md-fx--boosted`}
+            >
+              <span className="md-fx__dot" />
+              <span className="md-fx__boost-row">
+                <span>
+                  <strong className="md-fx__num">
+                    {preview.contemptDelta > 0 ? `+${preview.contemptDelta}` : preview.contemptDelta}
+                  </strong>{' '}
+                  Contempt
+                </span>
+                {preview.baseContempt > 0 && (
+                  <span className="md-fx__delta tnum">
+                    {preview.baseContempt}→{preview.contemptDelta}
                   </span>
                 )}
               </span>

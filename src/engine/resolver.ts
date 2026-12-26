@@ -201,7 +201,24 @@ function applyWitnessCrackJuryBonus(state: CombatState, events: CombatEvent[]): 
 }
 
 function checkJurorFlips(state: CombatState, events: CombatEvent[]): CombatState {
-  if (state.jurorSeats.length === 0 || state.targetJuryScore <= 0) return state;
+  if (state.targetJuryScore <= 0) return state;
+
+  // When individual juror seat perks are feature-flagged off, keep one crisp universal
+  // tipping-point moment when winning over Juror #3 (55% Jury): cool up to 3 Sweat.
+  if (state.jurorSeats.length === 0) {
+    if (state.juryTippingPointTriggered || state.juryScore >= state.targetJuryScore) {
+      return state;
+    }
+    const pct = (state.juryScore / state.targetJuryScore) * 100;
+    if (pct < 55) return state;
+    const sweatHealed = Math.min(state.sweat, 3);
+    events.push({ type: 'JURY_TIPPING_POINT', sweatHealed });
+    return {
+      ...state,
+      sweat: state.sweat - sweatHealed,
+      juryTippingPointTriggered: true,
+    };
+  }
 
   let current = state;
   let flippedAny = true;
@@ -719,7 +736,7 @@ export function canCutMistrialDeal(state: CombatState): boolean {
     state.phase === 'PLAYER_TURN' &&
     !state.mistrialDealUsed &&
     state.energy >= 2 &&
-    state.sweat >= Math.ceil(state.maxSweat * 0.6)
+    state.sweat >= Math.ceil(state.maxSweat * 0.5)
   );
 }
 

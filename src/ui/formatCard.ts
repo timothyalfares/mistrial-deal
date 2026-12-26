@@ -13,7 +13,7 @@ export type EffectTone =
 export interface FormattedEffect {
   text: string;
   tone: EffectTone;
-  metric?: 'jury' | 'block' | 'gotcha';
+  metric?: 'jury' | 'block' | 'contempt' | 'gotcha';
 }
 
 export function getCardArchetypeLabel(card: AnyCardDefinition): string {
@@ -106,6 +106,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     items.push({
       text: `${fx.contempt > 0 ? '+' : ''}${fx.contempt} Contempt`,
       tone: fx.contempt > 0 ? 'contempt' : 'jury',
+      metric: 'contempt',
     });
   }
   if (fx.sweat !== undefined && fx.sweat !== 0) {
