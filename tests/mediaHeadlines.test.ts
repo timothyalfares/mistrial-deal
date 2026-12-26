@@ -102,7 +102,7 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       relicIds: [],
       mediaHeadlineId: 'news_vip_watching',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(96 * 1.1));
+    expect(init.state.targetJuryScore).toBe(Math.round(90 * 1.1));
 
     const start = {
       ...init.state,

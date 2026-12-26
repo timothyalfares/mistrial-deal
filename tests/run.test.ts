@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getCardById, loadRosterData } from '../src/engine/dataLoader';
+import { FEATURES } from '../src/engine/features';
 import {
   assertRunInvariants,
   createRunState,
@@ -202,14 +203,16 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(entered.state.activeCombat?.judgeRuleSummary).toBe(m1?.judgeRuleSummary);
     expect(entered.state.activeCombat?.juryProfileId).toBe(m1?.juryProfileId);
     expect(entered.state.activeCombat?.juryProfileName).toBe(m1?.juryProfileName);
-    expect(entered.state.activeCombat?.jurorSeats.map((s) => s.typeId)).toEqual(m1?.jurorSeatIds);
+    expect(entered.state.activeCombat?.jurorSeats.map((s) => s.typeId)).toEqual(
+      FEATURES.jurorSeatPerks ? m1?.jurorSeatIds : [],
+    );
     expect(entered.state.activeCombat?.witnessTraitId).toBe(m1?.witnessTraitId);
     expect(entered.state.activeCombat?.witnessTraitName).toBe(m1?.witnessTraitName);
     expect(entered.state.activeCombat?.maxWitnessCredibility).toBe(
       Math.round(32 * (m1?.witnessMaxMultiplier ?? 1)),
     );
     expect(entered.state.activeCombat?.targetJuryScore).toBe(
-      Math.round(96 * (m1?.juryTargetMultiplier ?? 1)),
+      Math.round(90 * (m1?.juryTargetMultiplier ?? 1)),
     );
     // Boss node always rolls a halfway Boss Twist and propagates it to combat
     const b1 = init.state.mapNodes.find((n) => n.id === 'node_b1');

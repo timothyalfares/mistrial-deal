@@ -15,6 +15,7 @@ import type {
 } from '../types/trials';
 import type { RosterData } from './dataLoader';
 import { getCardById, getCourthouseEventById } from './dataLoader';
+import { FEATURES } from './features';
 import { dispatch } from './reducer';
 import { nextFloat, shuffle } from './rng';
 import type { CombatAction, CombatEvent, CombatState } from './state';
@@ -1055,7 +1056,9 @@ export function dispatchRun(
           ...(node.juryTargetMultiplier !== undefined
             ? { juryTargetMultiplier: node.juryTargetMultiplier }
             : {}),
-          ...(node.jurorSeatIds !== undefined ? { jurorSeatIds: node.jurorSeatIds } : {}),
+          ...(FEATURES.jurorSeatPerks && node.jurorSeatIds !== undefined
+            ? { jurorSeatIds: node.jurorSeatIds }
+            : {}),
           ...(node.witnessTraitId !== undefined ? { witnessTraitId: node.witnessTraitId } : {}),
           ...(node.witnessTraitName !== undefined
             ? { witnessTraitName: node.witnessTraitName }

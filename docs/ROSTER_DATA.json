@@ -74,7 +74,7 @@
     { "id": "sho_01", "name": "Grandstanding", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 10, "drama": 20 } },
     { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 15, "draw": 1 } },
     { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 14, "drama": 30, "contempt": 10 } },
-    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 11, "drama": 15 } },
+    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 12, "drama": 15 } },
     { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 8, "drama": 20, "contempt": 15 } },
     { "id": "sho_06", "name": "Objection: Vibes", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 12, "contempt": 12, "block": 5 } },
     { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 19, "drama": 35, "bonusAtTotalCircus": 12 } },
@@ -83,7 +83,7 @@
 
     { "id": "sto_01", "name": "Objection!", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6 } },
     { "id": "sto_02", "name": "Request Sidebar", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "drama": -10 } },
-    { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 14, "draw": 1 } },
+    { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 12, "draw": 1 } },
     { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 5, "witness": -3, "jury": 5 } },
     { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "contempt": 9 } },
     { "id": "sto_06", "name": "Recess Coffee", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweat": -6, "block": 4, "exhaust": true } },
@@ -707,7 +707,7 @@
       "judgeName": "Judge Snooze",
       "judgeRuleId": "WAKE_UP_JURY",
       "judgeRuleSummary": "Every 3rd turn, Jury gains are +25%.",
-      "targetJuryScore": 96,
+      "targetJuryScore": 90,
       "maxWitnessCredibility": 32,
       "intents": [
         { "name": "Time-Stamped Ticket", "sweat": 15 },
@@ -724,7 +724,7 @@
       "judgeName": "Judge Stickler",
       "judgeRuleId": "STRICT_PROCEDURE",
       "judgeRuleSummary": "Playing 2 cards of the same type in a row adds +8 Contempt.",
-      "targetJuryScore": 110,
+      "targetJuryScore": 98,
       "maxWitnessCredibility": 45,
       "intents": [
         { "name": "Forensic Audit Slam", "sweat": 17 },
@@ -742,7 +742,7 @@
       "judgeName": "Justice Chaos",
       "judgeRuleId": "CIRCUS_BENCH",
       "judgeRuleSummary": "Starts at 50 Drama. Each Sanction deals +5 Sweat unless witness is CRACKED.",
-      "targetJuryScore": 124,
+      "targetJuryScore": 114,
       "maxWitnessCredibility": 55,
       "intents": [
         { "name": "Ironclad Indictment", "sweat": 17, "contempt": 15 },

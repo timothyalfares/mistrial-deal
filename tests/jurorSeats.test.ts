@@ -113,7 +113,7 @@ describe('Batch 2B — Individual Juror Seats', () => {
     const armed = {
       ...init.state,
       judgeRuleId: null,
-      juryScore: 50, // +19 from sho_07 -> 69 (61.6%) -> flips seats 0 (15%), 1 (35%), 2 (55%)
+      juryScore: 38, // +19 from sho_07 -> 57 (63.3%) -> flips seats 0 (15%), 1 (35%), 2 (55%)
       contempt: 30,
       block: 0,
       evidenceStacks: 0,

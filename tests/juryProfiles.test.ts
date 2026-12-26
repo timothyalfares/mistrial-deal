@@ -16,7 +16,7 @@ describe('Batch 2A — Jury Profiles', () => {
       relicIds: [],
       juryProfileId: 'jury_true_crime',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(96 * 1.1));
+    expect(init.state.targetJuryScore).toBe(Math.round(90 * 1.1));
 
     const armed = {
       ...init.state,
@@ -128,7 +128,7 @@ describe('Batch 2A — Jury Profiles', () => {
       relicIds: [],
       juryProfileId: 'jury_impatient',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(96 * 0.92));
+    expect(init.state.targetJuryScore).toBe(Math.round(90 * 0.92));
 
     const start = {
       ...init.state,

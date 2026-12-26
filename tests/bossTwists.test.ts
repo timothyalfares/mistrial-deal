@@ -19,7 +19,7 @@ function setupBoss(twistId: BossTwistId, overrides: Partial<ReturnType<typeof cr
   const base = {
     ...init.state,
     judgeRuleId: null,
-    juryScore: 55, // target is 124 -> halfway is 62; playing sho_01 (+10) hits 65
+    juryScore: 52, // target is 114 -> halfway is 57; playing sho_01 (+12 at Drama 60) hits 64
     drama: 40,
     contempt: 20,
     block: 8,
