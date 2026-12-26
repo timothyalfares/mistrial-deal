@@ -169,7 +169,9 @@ function runFullDraftedRun(
         ? dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: pick }, roster).state
         : dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
     } else if (state.phase === 'EVENT') {
-      if (state.purgeMode) {
+      if (state.eventResult !== null) {
+        state = dispatchRun(state, { type: 'DISMISS_EVENT_RESULT' }, roster).state;
+      } else if (state.purgeMode) {
         state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
       } else if (state.upgradeMode) {
         const upgIdx = state.deckCardIds.findIndex((_, i) => !state.upgradedDeckIndices.includes(i));

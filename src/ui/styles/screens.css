@@ -2748,6 +2748,24 @@
   min-height: 278px;
 }
 
+.event-flavor {
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-glass-strong);
+  border: 1px solid var(--hairline-dark);
+  border-left: 3px solid var(--accent-gold);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.04rem;
+  line-height: 1.48;
+  color: var(--text-bright);
+}
+
+.event-flavor p {
+  margin: 0;
+}
+
 .event-options-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -2773,6 +2791,36 @@
   background: rgba(232, 170, 36, 0.08);
 }
 
+.event-choice--gamble {
+  border-color: rgba(232, 170, 36, 0.55);
+  background: rgba(232, 170, 36, 0.06);
+}
+
+.event-choice--walk {
+  opacity: 0.78;
+}
+
+.event-choice__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.event-odds-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(232, 170, 36, 0.16);
+  border: 1px solid rgba(232, 170, 36, 0.55);
+  color: #f6c95e;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .event-choice__title {
   font-family: var(--font-display);
   font-size: 1.08rem;
@@ -2784,6 +2832,82 @@
   font-size: 0.84rem;
   line-height: 1.48;
   color: var(--text-soft);
+}
+
+.event-result-card {
+  max-width: 520px;
+  margin: 12px auto 0;
+  padding: 28px 26px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--hairline-dark-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.event-result-card--good {
+  border-color: rgba(232, 170, 36, 0.65);
+  background: rgba(232, 170, 36, 0.07);
+}
+
+.event-result-card--bad {
+  border-color: rgba(230, 57, 70, 0.65);
+  background: rgba(230, 57, 70, 0.08);
+}
+
+.event-result-stamp {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 4px;
+  border: 2px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  transform: rotate(-2deg);
+  color: var(--text-bright);
+}
+
+.event-result-card--good .event-result-stamp {
+  color: #f6c95e;
+}
+
+.event-result-card--bad .event-result-stamp {
+  color: #ff7f8a;
+}
+
+.event-result-summary {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  line-height: 1.45;
+  color: var(--text-bright);
+}
+
+.event-result-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.event-result-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--hairline-dark-strong);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.event-result-preview {
+  margin: 4px 0;
 }
 
 /* ─── Run Footer Bar ─── */

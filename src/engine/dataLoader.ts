@@ -13,6 +13,10 @@ import type { RelicDefinition } from '../types/relics';
 import type {
   BossTwistDefinition,
   BossTwistId,
+  CourthouseEventDefinition,
+  CourthouseEventId,
+  CourthouseEventOptionDef,
+  CourthouseEventOutcome,
   EnemyIntent,
   JudgeDefinition,
   JudgeRuleId,
@@ -109,6 +113,16 @@ const VALID_MEDIA_HEADLINES: ReadonlySet<string> = new Set<MediaHeadlineId>([
   'news_vip_watching',
 ]);
 
+const VALID_COURTHOUSE_EVENTS: ReadonlySet<string> = new Set<CourthouseEventId>([
+  'evt_vending_machine',
+  'evt_intern_coffee',
+  'evt_elevator_pitch',
+  'evt_mystery_briefcase',
+  'evt_shredder_jam',
+]);
+
+const VALID_EVENT_TONES: ReadonlySet<string> = new Set(['GOOD', 'BAD', 'NEUTRAL']);
+
 const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'evidence',
   'jury',
@@ -152,6 +166,7 @@ export interface RosterData {
   witnesses: WitnessDefinition[];
   bossTwists: BossTwistDefinition[];
   mediaHeadlines: MediaHeadlineDefinition[];
+  courthouseEvents: CourthouseEventDefinition[];
   trials: TrialDefinition[];
 }
 
@@ -568,6 +583,107 @@ export function validateRosterData(raw: unknown): RosterData {
     return def;
   });
 
+function validateEventOutcome(value: unknown, label: string): CourthouseEventOutcome {
+  if (!isRecord(value)) {
+    throw new Error(`Invalid roster data: expected object for ${label}`);
+  }
+  const tone = assertString(value['tone'], `${label}.tone`);
+  if (!VALID_EVENT_TONES.has(tone)) {
+    throw new Error(`Invalid roster data: unknown tone "${tone}" in ${label}`);
+  }
+  const out: CourthouseEventOutcome = {
+    title: assertString(value['title'], `${label}.title`),
+    summary: assertString(value['summary'], `${label}.summary`),
+    tone: tone as CourthouseEventOutcome['tone'],
+  };
+  const numKeys = ['sweatDelta', 'maxSweatDelta', 'fallbackMaxSweatIfRested'] as const;
+  for (const key of numKeys) {
+    if (value[key] !== undefined) out[key] = assertNumber(value[key], `${label}.${key}`);
+  }
+  const boolKeys = [
+    'clearSweat',
+    'grantRandomRelic',
+    'grantRandomRareCard',
+    'notarizeRandomCard',
+    'opensPurge',
+  ] as const;
+  for (const key of boolKeys) {
+    if (value[key] !== undefined) {
+      if (typeof value[key] !== 'boolean') {
+        throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
+      }
+      out[key] = value[key];
+    }
+  }
+  return out;
+}
+
+  const courthouseEventsRaw = raw['courthouseEvents'];
+  if (!Array.isArray(courthouseEventsRaw) || courthouseEventsRaw.length === 0) {
+    throw new Error('Invalid roster data: courthouseEvents must be a non-empty array');
+  }
+  const courthouseEventIds = new Set<string>();
+  const courthouseEvents: CourthouseEventDefinition[] = courthouseEventsRaw.map((entry, idx) => {
+    const label = `courthouseEvents[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_COURTHOUSE_EVENTS.has(id)) {
+      throw new Error(`Invalid roster data: unknown courthouseEvent id "${id}" in ${label}`);
+    }
+    if (courthouseEventIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate courthouseEvent id "${id}"`);
+    }
+    courthouseEventIds.add(id);
+    const optionsRaw = entry['options'];
+    if (!Array.isArray(optionsRaw) || optionsRaw.length === 0) {
+      throw new Error(`Invalid roster data: ${label}.options must be a non-empty array`);
+    }
+    const options: CourthouseEventOptionDef[] = optionsRaw.map((opt, optIdx) => {
+      const optLabel = `${label}.options[${optIdx}]`;
+      if (!isRecord(opt)) {
+        throw new Error(`Invalid roster data: expected object for ${optLabel}`);
+      }
+      const def: CourthouseEventOptionDef = {
+        id: assertString(opt['id'], `${optLabel}.id`),
+        label: assertString(opt['label'], `${optLabel}.label`),
+        description: assertString(opt['description'], `${optLabel}.description`),
+      };
+      if (opt['isWalkAway'] !== undefined) {
+        if (typeof opt['isWalkAway'] !== 'boolean') {
+          throw new Error(`Invalid roster data: ${optLabel}.isWalkAway must be boolean`);
+        }
+        def.isWalkAway = opt['isWalkAway'];
+      }
+      if (opt['outcome'] !== undefined) {
+        def.outcome = validateEventOutcome(opt['outcome'], `${optLabel}.outcome`);
+      }
+      if (opt['gamble'] !== undefined) {
+        const g = opt['gamble'];
+        if (!isRecord(g)) {
+          throw new Error(`Invalid roster data: ${optLabel}.gamble must be object`);
+        }
+        const winChance = assertNumber(g['winChance'], `${optLabel}.gamble.winChance`);
+        if (winChance <= 0 || winChance >= 1) {
+          throw new Error(`Invalid roster data: ${optLabel}.gamble.winChance must be in (0, 1)`);
+        }
+        def.gamble = {
+          winChance,
+          win: validateEventOutcome(g['win'], `${optLabel}.gamble.win`),
+          lose: validateEventOutcome(g['lose'], `${optLabel}.gamble.lose`),
+        };
+      }
+      return def;
+    });
+    return {
+      id: id as CourthouseEventId,
+      title: assertString(entry['title'], `${label}.title`),
+      flavor: assertString(entry['flavor'], `${label}.flavor`),
+      options,
+    };
+  });
+
   const trialsRaw = raw['trials'];
   if (!Array.isArray(trialsRaw)) {
     throw new Error('Invalid roster data: trials must be an array');
@@ -691,6 +807,7 @@ export function validateRosterData(raw: unknown): RosterData {
     witnesses,
     bossTwists,
     mediaHeadlines,
+    courthouseEvents,
     trials,
   };
 }
@@ -821,4 +938,15 @@ export function getMediaHeadlineById(
     throw new Error(`Unknown media headline id: "${headlineId}"`);
   }
   return headline;
+}
+
+export function getCourthouseEventById(
+  roster: RosterData,
+  eventId: string,
+): CourthouseEventDefinition {
+  const event = roster.courthouseEvents.find((e) => e.id === eventId);
+  if (!event) {
+    throw new Error(`Unknown courthouse event id: "${eventId}"`);
+  }
+  return event;
 }

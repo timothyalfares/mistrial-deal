@@ -12,6 +12,7 @@ interface EventViewProps {
   onChooseOption: (optionId: string) => void;
   onPurgeCard: (deckIndex: number) => void;
   onUpgradeCard: (deckIndex: number) => void;
+  onDismissResult: () => void;
   onSkip: () => void;
 }
 
@@ -21,6 +22,7 @@ export function EventView({
   onChooseOption,
   onPurgeCard,
   onUpgradeCard,
+  onDismissResult,
   onSkip,
 }: EventViewProps) {
   const isMobile = useIsMobile(640);
@@ -29,11 +31,12 @@ export function EventView({
   const [browsingOptions, setBrowsingOptions] = useState(false);
 
   const node = runState.mapNodes.find((n) => n.id === runState.currentNodeId);
-  const showUpgradeMode = runState.upgradeMode && !browsingOptions;
-  const showPurgeMode = runState.purgeMode && !browsingOptions;
+  const eventResult = runState.eventResult;
+  const showUpgradeMode = runState.upgradeMode && !browsingOptions && !eventResult;
+  const showPurgeMode = runState.purgeMode && !browsingOptions && !eventResult;
   const canGoBackToOptions =
     ((showUpgradeMode && node?.kind !== 'NOTARIZE') ||
-      (showPurgeMode && node?.kind !== 'PURGE')) &&
+      (showPurgeMode && node?.kind !== 'PURGE' && node?.kind !== 'COURTHOUSE_EVENT')) &&
     runState.eventOptions.length > 0;
   const selectedPurgeCardId =
     selectedPurgeIdx !== null ? runState.deckCardIds[selectedPurgeIdx] : undefined;
@@ -81,8 +84,12 @@ export function EventView({
               <GavelIcon size={20} />
             </div>
             <div>
-              <h1 className="brand-title">{node?.label ?? 'Docket Stop'}</h1>
-              <p className="brand-sub">{node?.subtitle ?? 'Choose an option'}</p>
+              <h1 className="brand-title">{runState.eventTitle ?? node?.label ?? 'Docket Stop'}</h1>
+              <p className="brand-sub">
+                {node?.kind === 'COURTHOUSE_EVENT'
+                  ? 'Courthouse Incident · Mystery Stop'
+                  : (node?.subtitle ?? 'Choose an option')}
+              </p>
             </div>
           </div>
           <span className="tag tnum">
@@ -91,7 +98,44 @@ export function EventView({
         </header>
 
         <main className="run-main">
-          {showUpgradeMode ? (
+          {eventResult ? (
+            <div className={`event-result-card event-result-card--${eventResult.tone.toLowerCase()}`}>
+              <div className="event-result-stamp">{eventResult.title}</div>
+              <p className="event-result-summary">{eventResult.summary}</p>
+              {eventResult.chips.length > 0 && (
+                <div className="event-result-chips">
+                  {eventResult.chips.map((chip, idx) => (
+                    <span key={`${chip}_${idx}`} className="event-result-chip">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {eventResult.grantedCardId && (
+                <div className="event-result-preview">
+                  <CardView
+                    card={getCardById(roster, eventResult.grantedCardId)}
+                    effectiveCost={getCardById(roster, eventResult.grantedCardId).cost}
+                    playable
+                    compact
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                className={`btn ${
+                  eventResult.tone === 'BAD'
+                    ? 'btn--crimson'
+                    : eventResult.tone === 'GOOD'
+                      ? 'btn--gold'
+                      : ''
+                }`}
+                onClick={onDismissResult}
+              >
+                {eventResult.pendingPurge ? 'Shred 1 Card →' : 'Continue to Docket →'}
+              </button>
+            </div>
+          ) : showUpgradeMode ? (
             <>
               <div className="run-intro">
                 <h2 className="run-heading">Notarize 1 Card (+)</h2>
@@ -151,28 +195,47 @@ export function EventView({
               </div>
             </>
           ) : (
-            <div className="event-options-grid">
-              {runState.eventOptions.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`event-choice ${
-                    option.clearSweat
-                      ? 'event-choice--recess'
-                      : option.opensUpgrade
-                        ? 'event-choice--upgrade'
-                        : ''
-                  }`}
-                  onClick={() => {
-                    setBrowsingOptions(false);
-                    onChooseOption(option.id);
-                  }}
-                >
-                  <div className="event-choice__title">{option.label}</div>
-                  <div className="event-choice__desc">{option.description}</div>
-                </button>
-              ))}
-            </div>
+            <>
+              {runState.eventFlavor && (
+                <div className="event-flavor">
+                  <p>{runState.eventFlavor}</p>
+                </div>
+              )}
+              <div className="event-options-grid">
+                {runState.eventOptions.map((option) => {
+                  const pct = option.gamble ? Math.round(option.gamble.winChance * 100) : null;
+                  const oddsLabel =
+                    pct === 50 ? '50 / 50' : pct !== null ? `${pct} / ${100 - pct}` : null;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`event-choice ${
+                        option.clearSweat
+                          ? 'event-choice--recess'
+                          : option.opensUpgrade
+                            ? 'event-choice--upgrade'
+                            : option.gamble
+                              ? 'event-choice--gamble'
+                              : option.isWalkAway
+                                ? 'event-choice--walk'
+                                : ''
+                      }`}
+                      onClick={() => {
+                        setBrowsingOptions(false);
+                        onChooseOption(option.id);
+                      }}
+                    >
+                      <div className="event-choice__header">
+                        <div className="event-choice__title">{option.label}</div>
+                        {oddsLabel && <span className="event-odds-badge tnum">{oddsLabel}</span>}
+                      </div>
+                      <div className="event-choice__desc">{option.description}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
         </main>
 
@@ -236,9 +299,15 @@ export function EventView({
                     ← Back
                   </button>
                 )}
-                <button type="button" className="btn btn--sm" onClick={onSkip}>
-                  Leave &amp; Continue →
-                </button>
+                {eventResult ? (
+                  <button type="button" className="btn btn--sm" onClick={onDismissResult}>
+                    {eventResult.pendingPurge ? 'Shred 1 Card →' : 'Continue →'}
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--sm" onClick={onSkip}>
+                    Leave &amp; Continue →
+                  </button>
+                )}
               </div>
             </>
           )}

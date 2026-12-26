@@ -1,6 +1,8 @@
 import type { Archetype } from '../types/cards';
 import type {
   BossTwistId,
+  CourthouseEventId,
+  CourthouseEventOutcome,
   JudgeDefinition,
   JudgeRuleId,
   JurorTypeId,
@@ -12,7 +14,7 @@ import type {
   WitnessTraitId,
 } from '../types/trials';
 import type { RosterData } from './dataLoader';
-import { getCardById } from './dataLoader';
+import { getCardById, getCourthouseEventById } from './dataLoader';
 import { dispatch } from './reducer';
 import { nextFloat, shuffle } from './rng';
 import type { CombatAction, CombatEvent, CombatState } from './state';
@@ -32,7 +34,8 @@ export type DocketNodeKind =
   | 'RELIC_CACHE'
   | 'PURGE'
   | 'NOTARIZE'
-  | 'RECESS';
+  | 'RECESS'
+  | 'COURTHOUSE_EVENT';
 
 export interface DocketNode {
   id: string;
@@ -59,11 +62,21 @@ export interface DocketNode {
   bossTwistId?: BossTwistId;
   mediaHeadlineId?: MediaHeadlineId;
   mediaHeadlineText?: string;
+  courthouseEventId?: CourthouseEventId;
   nextIds: string[];
 }
 
 export function getTotalTrialCount(state: Pick<RunState, 'mapNodes'>): number {
   return new Set(state.mapNodes.filter((n) => n.kind === 'TRIAL').map((n) => n.row)).size;
+}
+
+export interface RunEventResult {
+  title: string;
+  summary: string;
+  tone: 'GOOD' | 'BAD' | 'NEUTRAL';
+  chips: string[];
+  pendingPurge?: boolean;
+  grantedCardId?: string;
 }
 
 export interface RunEventOption {
@@ -77,6 +90,13 @@ export interface RunEventOption {
   addCardId?: string;
   opensPurge?: boolean;
   opensUpgrade?: boolean;
+  isWalkAway?: boolean;
+  gamble?: {
+    winChance: number;
+    win: CourthouseEventOutcome;
+    lose: CourthouseEventOutcome;
+  };
+  outcome?: CourthouseEventOutcome;
 }
 
 export interface RunState {
@@ -97,6 +117,9 @@ export interface RunState {
   draftOffer: string[];
   draftRelicOffer: string | null;
   eventOptions: RunEventOption[];
+  eventTitle: string | null;
+  eventFlavor: string | null;
+  eventResult: RunEventResult | null;
   purgeMode: boolean;
   upgradeMode: boolean;
   trialsWon: number;
@@ -114,6 +137,7 @@ export type RunAction =
   | { type: 'CHOOSE_EVENT_OPTION'; optionId: string }
   | { type: 'PURGE_CARD'; deckIndex: number }
   | { type: 'UPGRADE_CARD'; deckIndex: number }
+  | { type: 'DISMISS_EVENT_RESULT' }
   | { type: 'SKIP_EVENT' };
 
 export type RunEvent =
@@ -125,6 +149,7 @@ export type RunEvent =
   | { type: 'RELIC_ACQUIRED'; relicId: string }
   | { type: 'CARD_PURGED'; cardId: string }
   | { type: 'PLEA_SIGNED'; label: string }
+  | { type: 'COURTHOUSE_EVENT_RESOLVED'; title: string; tone: 'GOOD' | 'BAD' | 'NEUTRAL' }
   | { type: 'RUN_ENDED'; outcome: 'VICTORY' | 'DEFEAT'; trialsWon: number; totalTurns: number };
 
 export interface RunDispatchResult {
@@ -263,6 +288,11 @@ export function buildDocketMap(
       label: "Judge's Lounge",
       subtitle: 'Clear all Sweat or take +10 Max Sweat',
     },
+    {
+      kind: 'COURTHOUSE_EVENT',
+      label: 'Courthouse Incident',
+      subtitle: 'Unexpected hallway encounter',
+    },
   ];
   const stopRoll = shuffle(stopPool, bossTwistRoll.nextState);
   const pickedStops = stopRoll.value.slice(0, 4);
@@ -280,8 +310,17 @@ export function buildDocketMap(
   const stopE3 = pickedStops[2] ?? stopPool[2]!;
   const stopE4 = pickedStops[3] ?? stopPool[3]!;
 
+  // Roll unique courthouse incidents for any COURTHOUSE_EVENT stops (hidden until tapped)
+  const incidentRoll = shuffle(roster.courthouseEvents, stopRoll.nextState);
+  let incidentCursor = 0;
+  const attachIncident = (node: DocketNode): DocketNode => {
+    if (node.kind !== 'COURTHOUSE_EVENT') return node;
+    const evt = incidentRoll.value[incidentCursor++];
+    return evt ? { ...node, courthouseEventId: evt.id } : node;
+  };
+
   // Roll surprise Breaking News headlines (hidden on Docket Map until combat entry)
-  const headlineRoll = shuffle(roster.mediaHeadlines, stopRoll.nextState);
+  const headlineRoll = shuffle(roster.mediaHeadlines, incidentRoll.nextState);
   let headlineRng = headlineRoll.nextState;
   let headlineCursor = 0;
   const maybeAttachHeadline = (node: DocketNode, chance: number): DocketNode => {
@@ -351,22 +390,22 @@ export function buildDocketMap(
       ),
       traitM1,
     ),
-    {
+    attachIncident({
       id: 'node_e1',
       row: 1,
       label: stopE1.label,
       subtitle: stopE1.subtitle,
       kind: stopE1.kind,
       nextIds: ['node_m2'],
-    },
-    {
+    }),
+    attachIncident({
       id: 'node_e2',
       row: 1,
       label: stopE2.label,
       subtitle: stopE2.subtitle,
       kind: stopE2.kind,
       nextIds: ['node_m2'],
-    },
+    }),
     maybeAttachHeadline(
       withWitnessTrait(
         withJuryProfile(
@@ -444,22 +483,22 @@ export function buildDocketMap(
       ),
       0.5,
     ),
-    {
+    attachIncident({
       id: 'node_e3',
       row: 4,
       label: stopE3.label,
       subtitle: stopE3.subtitle,
       kind: stopE3.kind,
       nextIds: ['node_f3'],
-    },
-    {
+    }),
+    attachIncident({
       id: 'node_e4',
       row: 4,
       label: stopE4.label,
       subtitle: stopE4.subtitle,
       kind: stopE4.kind,
       nextIds: ['node_f3'],
-    },
+    }),
     maybeAttachHeadline(
       withWitnessTrait(
         withJuryProfile(
@@ -615,7 +654,21 @@ function buildEventOptions(
   node: DocketNode,
   state: RunState,
   roster: RosterData,
-): { options: RunEventOption[]; nextRngState: number } {
+): { options: RunEventOption[]; nextRngState: number; title?: string; flavor?: string } {
+  if (node.kind === 'COURTHOUSE_EVENT') {
+    const evtId = node.courthouseEventId ?? roster.courthouseEvents[0]!.id;
+    const def = getCourthouseEventById(roster, evtId);
+    const options: RunEventOption[] = def.options.map((opt) => ({
+      id: opt.id,
+      label: opt.label,
+      description: opt.description,
+      ...(opt.isWalkAway !== undefined ? { isWalkAway: opt.isWalkAway } : {}),
+      ...(opt.gamble !== undefined ? { gamble: opt.gamble } : {}),
+      ...(opt.outcome !== undefined ? { outcome: opt.outcome } : {}),
+    }));
+    return { options, nextRngState: state.rngState, title: def.title, flavor: def.flavor };
+  }
+
   const unowned = shuffle(getUnownedRelics(state, roster), state.rngState);
   const relicA = unowned.value[0];
   const relicB = unowned.value[1];
@@ -781,6 +834,9 @@ export function createRunState(
     draftOffer: [],
     draftRelicOffer: null,
     eventOptions: [],
+    eventTitle: null,
+    eventFlavor: null,
+    eventResult: null,
     purgeMode: false,
     upgradeMode: false,
     trialsWon: 0,
@@ -808,8 +864,152 @@ function advanceNodeCompleted(state: RunState, nodeId: string): RunState {
     draftOffer: [],
     draftRelicOffer: null,
     eventOptions: [],
+    eventTitle: null,
+    eventFlavor: null,
+    eventResult: null,
     purgeMode: false,
     upgradeMode: false,
+  };
+}
+
+function resolveCourthouseOutcome(
+  state: RunState,
+  outcome: CourthouseEventOutcome,
+  roster: RosterData,
+): { nextState: RunState; result: RunEventResult; events: RunEvent[] } {
+  let rngState = state.rngState;
+  let maxSweat = state.maxSweat;
+  let sweat = state.sweat;
+  let relicIds = state.relicIds;
+  let deckCardIds = state.deckCardIds;
+  let upgradedDeckIndices = state.upgradedDeckIndices;
+  const chips: string[] = [];
+  const events: RunEvent[] = [];
+  let grantedCardId: string | undefined;
+
+  if (outcome.maxSweatDelta !== undefined && outcome.maxSweatDelta !== 0) {
+    maxSweat = Math.max(15, maxSweat + outcome.maxSweatDelta);
+    chips.push(
+      outcome.maxSweatDelta > 0
+        ? `+${outcome.maxSweatDelta} Max Sweat`
+        : `${outcome.maxSweatDelta} Max Sweat`,
+    );
+  }
+
+  if (outcome.clearSweat) {
+    if (sweat > 0) {
+      chips.push(`Cleared ${sweat} Sweat`);
+      sweat = 0;
+    } else if (outcome.fallbackMaxSweatIfRested) {
+      maxSweat += outcome.fallbackMaxSweatIfRested;
+      chips.push(`+${outcome.fallbackMaxSweatIfRested} Max Sweat`);
+    }
+  } else if (outcome.sweatDelta !== undefined && outcome.sweatDelta !== 0) {
+    if (outcome.sweatDelta < 0 && sweat === 0 && outcome.fallbackMaxSweatIfRested) {
+      maxSweat += outcome.fallbackMaxSweatIfRested;
+      chips.push(`+${outcome.fallbackMaxSweatIfRested} Max Sweat`);
+    } else {
+      const prev = sweat;
+      sweat = Math.max(0, Math.min(maxSweat - 1, sweat + outcome.sweatDelta));
+      const actual = sweat - prev;
+      if (actual > 0) chips.push(`+${actual} Sweat`);
+      else if (actual < 0) chips.push(`${actual} Sweat`);
+    }
+  } else {
+    sweat = Math.min(maxSweat - 1, sweat);
+  }
+
+  if (outcome.grantRandomRelic) {
+    const unowned = shuffle(
+      getUnownedRelics({ ...state, relicIds }, roster),
+      rngState,
+    );
+    rngState = unowned.nextState;
+    const picked = unowned.value[0];
+    if (picked !== undefined) {
+      relicIds = [...relicIds, picked];
+      const def = roster.relics.find((r) => r.id === picked);
+      chips.push(`Stash: ${def?.name ?? picked}`);
+      events.push({ type: 'RELIC_ACQUIRED', relicId: picked });
+    } else {
+      maxSweat += 5;
+      chips.push('+5 Max Sweat');
+    }
+  }
+
+  if (outcome.grantRandomRareCard) {
+    const rarePool = roster.cards
+      .filter((c) => c.archetype === state.archetype && c.rarity === 'RARE')
+      .map((c) => c.id);
+    const fallbackPool = roster.cards
+      .filter((c) => c.archetype === state.archetype && c.rarity === 'UNCOMMON')
+      .map((c) => c.id);
+    const pool = rarePool.length > 0 ? rarePool : fallbackPool;
+    const rolled = shuffle(pool, rngState);
+    rngState = rolled.nextState;
+    const cardId = rolled.value[0];
+    if (cardId !== undefined) {
+      deckCardIds = [...deckCardIds, cardId];
+      grantedCardId = cardId;
+      const cardDef = getCardById(roster, cardId);
+      chips.push(`Added: ${cardDef.name}`);
+      events.push({ type: 'CARD_DRAFTED', cardId });
+    }
+  }
+
+  if (outcome.notarizeRandomCard) {
+    const candidates = deckCardIds
+      .map((_, i) => i)
+      .filter((i) => !upgradedDeckIndices.includes(i));
+    if (candidates.length > 0) {
+      const rolled = shuffle(candidates, rngState);
+      rngState = rolled.nextState;
+      const idx = rolled.value[0]!;
+      upgradedDeckIndices = [...upgradedDeckIndices, idx].sort((a, b) => a - b);
+      const cardId = deckCardIds[idx]!;
+      const cardDef = getCardById(roster, cardId);
+      chips.push(`Notarized: ${cardDef.name}+`);
+      events.push({ type: 'CARD_UPGRADED', cardId, deckIndex: idx });
+    } else {
+      maxSweat += 5;
+      chips.push('+5 Max Sweat');
+    }
+  }
+
+  const pendingPurge = outcome.opensPurge === true && deckCardIds.length > 1;
+  if (pendingPurge) {
+    chips.push('Shred 1 Card');
+  }
+
+  const result: RunEventResult = {
+    title: outcome.title,
+    summary: outcome.summary,
+    tone: outcome.tone,
+    chips,
+    ...(pendingPurge ? { pendingPurge: true } : {}),
+    ...(grantedCardId !== undefined ? { grantedCardId } : {}),
+  };
+
+  events.push({
+    type: 'COURTHOUSE_EVENT_RESOLVED',
+    title: outcome.title,
+    tone: outcome.tone,
+  });
+
+  return {
+    nextState: {
+      ...state,
+      rngState,
+      sweat,
+      maxSweat,
+      relicIds,
+      deckCardIds,
+      upgradedDeckIndices,
+      eventResult: result,
+      runLog: [...state.runLog, `${outcome.title}: ${outcome.summary}`],
+    },
+    result,
+    events,
   };
 }
 
@@ -895,9 +1095,12 @@ export function dispatchRun(
           phase: 'EVENT',
           currentNodeId: node.id,
           eventOptions: built.options,
+          eventTitle: built.title ?? null,
+          eventFlavor: built.flavor ?? null,
+          eventResult: null,
           purgeMode: node.kind === 'PURGE',
           upgradeMode: node.kind === 'NOTARIZE',
-          runLog: [...state.runLog, `Entered stop: ${node.label}.`],
+          runLog: [...state.runLog, `Entered stop: ${built.title ?? node.label}.`],
         },
         events,
         combatEvents: [],
@@ -1099,11 +1302,48 @@ export function dispatchRun(
     }
 
     case 'CHOOSE_EVENT_OPTION': {
-      if (state.phase !== 'EVENT') {
+      if (state.phase !== 'EVENT' || state.eventResult !== null) {
         return { state, events: [], combatEvents: [] };
       }
       const option = state.eventOptions.find((o) => o.id === action.optionId);
       if (!option) return { state, events: [], combatEvents: [] };
+
+      if (option.isWalkAway) {
+        const nodeId = state.currentNodeId ?? '';
+        return {
+          state: {
+            ...advanceNodeCompleted(state, nodeId),
+            runLog: [...state.runLog, `Passed: ${option.label}.`],
+          },
+          events: [],
+          combatEvents: [],
+        };
+      }
+
+      if (option.gamble) {
+        const roll = nextFloat(state.rngState);
+        const pickedOutcome =
+          roll.value < option.gamble.winChance ? option.gamble.win : option.gamble.lose;
+        const resolved = resolveCourthouseOutcome(
+          { ...state, rngState: roll.nextState },
+          pickedOutcome,
+          roster,
+        );
+        return {
+          state: resolved.nextState,
+          events: resolved.events,
+          combatEvents: [],
+        };
+      }
+
+      if (option.outcome) {
+        const resolved = resolveCourthouseOutcome(state, option.outcome, roster);
+        return {
+          state: resolved.nextState,
+          events: resolved.events,
+          combatEvents: [],
+        };
+      }
 
       if (option.opensPurge) {
         return {
@@ -1192,6 +1432,30 @@ export function dispatchRun(
           runLog: [...state.runLog, `Notarized ${card.name}+.`],
         },
         events: [{ type: 'CARD_UPGRADED', cardId: targetId, deckIndex: action.deckIndex }],
+        combatEvents: [],
+      };
+    }
+
+    case 'DISMISS_EVENT_RESULT': {
+      if (state.phase !== 'EVENT' || state.eventResult === null) {
+        return { state, events: [], combatEvents: [] };
+      }
+      if (state.eventResult.pendingPurge) {
+        return {
+          state: {
+            ...state,
+            eventResult: null,
+            purgeMode: true,
+            upgradeMode: false,
+          },
+          events: [],
+          combatEvents: [],
+        };
+      }
+      const nodeId = state.currentNodeId ?? '';
+      return {
+        state: advanceNodeCompleted(state, nodeId),
+        events: [],
         combatEvents: [],
       };
     }

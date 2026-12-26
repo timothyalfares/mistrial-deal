@@ -30,6 +30,7 @@ const NODE_KIND_LABEL: Record<DocketNode['kind'], string> = {
   PURGE: 'Purge',
   NOTARIZE: 'Notarize',
   RECESS: 'Recess',
+  COURTHOUSE_EVENT: '? Incident',
 };
 
 const ROW_RAIL_LABEL = ['01', '02', '03', '04', '05', '06', 'FINALE'] as const;
@@ -49,6 +50,8 @@ function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: bool
       return <SparkIcon size={13} />;
     case 'RECESS':
       return <ScaleIcon size={13} />;
+    case 'COURTHOUSE_EVENT':
+      return <span style={{ fontWeight: 800, fontSize: '0.78rem', lineHeight: 1 }}>?</span>;
   }
 }
 

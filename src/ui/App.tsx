@@ -282,6 +282,7 @@ export function App() {
             onChooseOption={(optionId) => applyRunAction({ type: 'CHOOSE_EVENT_OPTION', optionId })}
             onPurgeCard={(deckIndex) => applyRunAction({ type: 'PURGE_CARD', deckIndex })}
             onUpgradeCard={(deckIndex) => applyRunAction({ type: 'UPGRADE_CARD', deckIndex })}
+            onDismissResult={() => applyRunAction({ type: 'DISMISS_EVENT_RESULT' })}
             onSkip={() => applyRunAction({ type: 'SKIP_EVENT' })}
           />
         );

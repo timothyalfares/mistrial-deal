@@ -468,6 +468,235 @@
       "firstCardBonusJury": 1
     }
   ],
+  "courthouseEvents": [
+    {
+      "id": "evt_vending_machine",
+      "title": "The Haunted Vending Machine",
+      "flavor": "The courthouse snack machine ate your dollar. The bailiff isn't watching.",
+      "options": [
+        {
+          "id": "kick_glass",
+          "label": "Kick the Glass",
+          "description": "Win: random Stash item. Lose: +12 Sweat.",
+          "gamble": {
+            "winChance": 0.5,
+            "win": {
+              "title": "JACKPOT!",
+              "summary": "A confiscated Stash item drops into the tray.",
+              "tone": "GOOD",
+              "grantRandomRelic": true
+            },
+            "lose": {
+              "title": "CAUGHT!",
+              "summary": "The glass rattles loudly. The bailiff barks you down (+12 Sweat).",
+              "tone": "BAD",
+              "sweatDelta": 12
+            }
+          }
+        },
+        {
+          "id": "buy_coffee",
+          "label": "Buy Lukewarm Coffee",
+          "description": "Safe: clear 10 Sweat (or +3 Max Sweat if already rested).",
+          "outcome": {
+            "title": "SMALL MERCIES",
+            "summary": "Burnt, bitter, weirdly calming.",
+            "tone": "NEUTRAL",
+            "sweatDelta": -10,
+            "fallbackMaxSweatIfRested": 3
+          }
+        },
+        {
+          "id": "walk_away",
+          "label": "Walk Away",
+          "description": "Keep your dignity and head straight to court.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_intern_coffee",
+      "title": "The Overworked Intern",
+      "flavor": "An unpaid law intern hands you a warm latte and an unredacted folder.",
+      "options": [
+        {
+          "id": "read_leaks",
+          "label": "Read the Leaks",
+          "description": "Win: Notarize (+) a random card. Lose: -4 Max Sweat.",
+          "gamble": {
+            "winChance": 0.6,
+            "win": {
+              "title": "SMOKING MEMO!",
+              "summary": "Gold-tier case notes! A random card gets Notarized (+).",
+              "tone": "GOOD",
+              "notarizeRandomCard": true
+            },
+            "lose": {
+              "title": "WRONG CASE!",
+              "summary": "You spent an hour reading a zoning dispute (-4 Max Sweat).",
+              "tone": "BAD",
+              "maxSweatDelta": -4
+            }
+          }
+        },
+        {
+          "id": "let_them_nap",
+          "label": "Let Them Nap",
+          "description": "Safe: gain +6 Max Sweat capacity.",
+          "outcome": {
+            "title": "GOOD KARMA",
+            "summary": "They cover your filing queue while they recover (+6 Max Sweat).",
+            "tone": "GOOD",
+            "maxSweatDelta": 6
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Politely Decline",
+          "description": "Stick to your own messy notes.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_elevator_pitch",
+      "title": "Stuck in the Elevator with the DA",
+      "flavor": "Floors 4 and 5 jam. The District Attorney eyes your battered briefcase.",
+      "options": [
+        {
+          "id": "bluff_boldly",
+          "label": "Bluff Boldly",
+          "description": "Win: gain a random Rare archetype card. Lose: +14 Sweat.",
+          "gamble": {
+            "winChance": 0.5,
+            "win": {
+              "title": "ICE COLD!",
+              "summary": "The DA blinks first and lets a key filing slip into your hand.",
+              "tone": "GOOD",
+              "grantRandomRareCard": true
+            },
+            "lose": {
+              "title": "SWEATING BULLETS!",
+              "summary": "Your voice cracks mid-sentence. Brutal silence until Floor 5 (+14 Sweat).",
+              "tone": "BAD",
+              "sweatDelta": 14
+            }
+          }
+        },
+        {
+          "id": "small_talk",
+          "label": "Make Small Talk",
+          "description": "Safe: clear all Sweat (or +4 Max Sweat if already rested).",
+          "outcome": {
+            "title": "SURPRISINGLY CHILL",
+            "summary": "Turns out you both hate parking enforcement.",
+            "tone": "GOOD",
+            "clearSweat": true,
+            "fallbackMaxSweatIfRested": 4
+          }
+        },
+        {
+          "id": "stare_button",
+          "label": "Stare at the Floor Button",
+          "description": "Wait out the ride in total silence.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_mystery_briefcase",
+      "title": "Lost & Found Briefcase",
+      "flavor": "An unmarked leather briefcase sits behind the metal detector.",
+      "options": [
+        {
+          "id": "crack_open",
+          "label": "Crack It Open",
+          "description": "Win: random Stash item + 4 Max Sweat. Lose: +10 Sweat & -4 Max Sweat.",
+          "gamble": {
+            "winChance": 0.5,
+            "win": {
+              "title": "LUCKY BREAK!",
+              "summary": "Inside: a mint-condition Stash item and breath mints (+4 Max Sweat).",
+              "tone": "GOOD",
+              "grantRandomRelic": true,
+              "maxSweatDelta": 4
+            },
+            "lose": {
+              "title": "BOOBY TRAP!",
+              "summary": "Just 200 unpaid citations and glitter (+10 Sweat, -4 Max Sweat).",
+              "tone": "BAD",
+              "sweatDelta": 10,
+              "maxSweatDelta": -4
+            }
+          }
+        },
+        {
+          "id": "turn_in",
+          "label": "Turn It In",
+          "description": "Safe: clear all Sweat (or +5 Max Sweat if already rested).",
+          "outcome": {
+            "title": "MODEL CITIZEN",
+            "summary": "Security nods approvingly and waves you past the long line.",
+            "tone": "GOOD",
+            "clearSweat": true,
+            "fallbackMaxSweatIfRested": 5
+          }
+        },
+        {
+          "id": "leave_it",
+          "label": "Leave It Alone",
+          "description": "Not your circus, not your briefcase.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_shredder_jam",
+      "title": "Jammed Evidence Shredder",
+      "flavor": "The clerk stepped out for lunch. The shredder is blinking angry red.",
+      "options": [
+        {
+          "id": "unjam_self",
+          "label": "Unjam It Yourself",
+          "description": "Win: Shred 1 card + 5 Max Sweat. Lose: +12 Sweat.",
+          "gamble": {
+            "winChance": 0.5,
+            "win": {
+              "title": "CLEAN UNJAM!",
+              "summary": "Purrs like a kitten (+5 Max Sweat). Now pick 1 card to shred.",
+              "tone": "GOOD",
+              "maxSweatDelta": 5,
+              "opensPurge": true
+            },
+            "lose": {
+              "title": "PAPER BLIZZARD!",
+              "summary": "Confetti blasts straight into your face (+12 Sweat).",
+              "tone": "BAD",
+              "sweatDelta": 12
+            }
+          }
+        },
+        {
+          "id": "tip_clerk",
+          "label": "Tip the Clerk",
+          "description": "Trade-off: take +6 Sweat to Shred 1 card safely.",
+          "outcome": {
+            "title": "BACKDOOR SERVICE",
+            "summary": "Cost you some nerves (+6 Sweat), but the shredder is yours.",
+            "tone": "NEUTRAL",
+            "sweatDelta": 6,
+            "opensPurge": true
+          }
+        },
+        {
+          "id": "back_away",
+          "label": "Back Away Slowly",
+          "description": "You were never in this hallway.",
+          "isWalkAway": true
+        }
+      ]
+    }
+  ],
   "trials": [
     {
       "id": "trial_01",

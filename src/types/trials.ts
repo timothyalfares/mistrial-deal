@@ -47,6 +47,47 @@ export type MediaHeadlineId =
   | 'news_prosecutor_ex'
   | 'news_vip_watching';
 
+export type CourthouseEventId =
+  | 'evt_vending_machine'
+  | 'evt_intern_coffee'
+  | 'evt_elevator_pitch'
+  | 'evt_mystery_briefcase'
+  | 'evt_shredder_jam';
+
+export interface CourthouseEventOutcome {
+  title: string;
+  summary: string;
+  tone: 'GOOD' | 'BAD' | 'NEUTRAL';
+  sweatDelta?: number;
+  clearSweat?: boolean;
+  maxSweatDelta?: number;
+  grantRandomRelic?: boolean;
+  grantRandomRareCard?: boolean;
+  notarizeRandomCard?: boolean;
+  opensPurge?: boolean;
+  fallbackMaxSweatIfRested?: number;
+}
+
+export interface CourthouseEventOptionDef {
+  id: string;
+  label: string;
+  description: string;
+  isWalkAway?: boolean;
+  gamble?: {
+    winChance: number;
+    win: CourthouseEventOutcome;
+    lose: CourthouseEventOutcome;
+  };
+  outcome?: CourthouseEventOutcome;
+}
+
+export interface CourthouseEventDefinition {
+  id: CourthouseEventId;
+  title: string;
+  flavor: string;
+  options: CourthouseEventOptionDef[];
+}
+
 export const JUROR_SEAT_THRESHOLDS = [15, 35, 55, 75, 90] as const;
 
 export interface JudgeDefinition {
