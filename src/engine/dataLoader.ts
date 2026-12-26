@@ -20,6 +20,8 @@ import type {
   JurorTypeId,
   JuryProfileDefinition,
   JuryProfileId,
+  MediaHeadlineDefinition,
+  MediaHeadlineId,
   TrialDefinition,
   TrialTier,
   WitnessDefinition,
@@ -98,6 +100,15 @@ const VALID_BOSS_TWISTS: ReadonlySet<string> = new Set<BossTwistId>([
   'twist_emergency_recess',
 ]);
 
+const VALID_MEDIA_HEADLINES: ReadonlySet<string> = new Set<MediaHeadlineId>([
+  'news_viral_clip',
+  'news_podcast',
+  'news_bad_review',
+  'news_snack_scandal',
+  'news_prosecutor_ex',
+  'news_vip_watching',
+]);
+
 const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'evidence',
   'jury',
@@ -140,6 +151,7 @@ export interface RosterData {
   witnessTraits: WitnessTraitDefinition[];
   witnesses: WitnessDefinition[];
   bossTwists: BossTwistDefinition[];
+  mediaHeadlines: MediaHeadlineDefinition[];
   trials: TrialDefinition[];
 }
 
@@ -509,6 +521,53 @@ export function validateRosterData(raw: unknown): RosterData {
     };
   });
 
+  const mediaHeadlinesRaw = raw['mediaHeadlines'];
+  if (!Array.isArray(mediaHeadlinesRaw) || mediaHeadlinesRaw.length === 0) {
+    throw new Error('Invalid roster data: mediaHeadlines must be a non-empty array');
+  }
+  const mediaHeadlineIds = new Set<string>();
+  const mediaHeadlines: MediaHeadlineDefinition[] = mediaHeadlinesRaw.map((entry, idx) => {
+    const label = `mediaHeadlines[${idx}]`;
+    if (!isRecord(entry)) {
+      throw new Error(`Invalid roster data: expected object for ${label}`);
+    }
+    const id = assertString(entry['id'], `${label}.id`);
+    if (!VALID_MEDIA_HEADLINES.has(id)) {
+      throw new Error(`Invalid roster data: unknown mediaHeadline id "${id}" in ${label}`);
+    }
+    if (mediaHeadlineIds.has(id)) {
+      throw new Error(`Invalid roster data: duplicate mediaHeadline id "${id}"`);
+    }
+    mediaHeadlineIds.add(id);
+    const headlinesRaw = entry['headlines'];
+    if (!Array.isArray(headlinesRaw) || headlinesRaw.length === 0) {
+      throw new Error(`Invalid roster data: ${label}.headlines must be a non-empty array`);
+    }
+    const def: MediaHeadlineDefinition = {
+      id: id as MediaHeadlineId,
+      headlines: headlinesRaw.map((h, hIdx) => assertString(h, `${label}.headlines[${hIdx}]`)),
+      summary: assertString(entry['summary'], `${label}.summary`),
+      statTag: assertString(entry['statTag'], `${label}.statTag`),
+    };
+    const numKeys = [
+      'startingDrama',
+      'startingContempt',
+      'startingEvidence',
+      'startingJury',
+      'turn1BonusEnergy',
+      'witnessMaxMultiplier',
+      'targetJuryMultiplier',
+      'firstCardBonusJury',
+    ] as const;
+    for (const key of numKeys) {
+      if (entry[key] !== undefined) {
+        const val = assertNumber(entry[key], `${label}.${key}`);
+        def[key] = val;
+      }
+    }
+    return def;
+  });
+
   const trialsRaw = raw['trials'];
   if (!Array.isArray(trialsRaw)) {
     throw new Error('Invalid roster data: trials must be an array');
@@ -631,6 +690,7 @@ export function validateRosterData(raw: unknown): RosterData {
     witnessTraits,
     witnesses,
     bossTwists,
+    mediaHeadlines,
     trials,
   };
 }
@@ -750,4 +810,15 @@ export function getBossTwistById(
     throw new Error(`Unknown boss twist id: "${twistId}"`);
   }
   return twist;
+}
+
+export function getMediaHeadlineById(
+  roster: RosterData,
+  headlineId: string,
+): MediaHeadlineDefinition {
+  const headline = roster.mediaHeadlines.find((h) => h.id === headlineId);
+  if (!headline) {
+    throw new Error(`Unknown media headline id: "${headlineId}"`);
+  }
+  return headline;
 }

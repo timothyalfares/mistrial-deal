@@ -39,6 +39,14 @@ export type BossTwistId =
   | 'twist_jury_walkout'
   | 'twist_emergency_recess';
 
+export type MediaHeadlineId =
+  | 'news_viral_clip'
+  | 'news_podcast'
+  | 'news_bad_review'
+  | 'news_snack_scandal'
+  | 'news_prosecutor_ex'
+  | 'news_vip_watching';
+
 export const JUROR_SEAT_THRESHOLDS = [15, 35, 55, 75, 90] as const;
 
 export interface JudgeDefinition {
@@ -94,6 +102,21 @@ export interface BossTwistDefinition {
   id: BossTwistId;
   name: string;
   summary: string;
+}
+
+export interface MediaHeadlineDefinition {
+  id: MediaHeadlineId;
+  headlines: string[];
+  summary: string;
+  statTag: string;
+  startingDrama?: number;
+  startingContempt?: number;
+  startingEvidence?: number;
+  startingJury?: number;
+  turn1BonusEnergy?: number;
+  witnessMaxMultiplier?: number;
+  targetJuryMultiplier?: number;
+  firstCardBonusJury?: number;
 }
 
 export interface EnemyIntent {

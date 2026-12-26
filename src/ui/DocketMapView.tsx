@@ -54,7 +54,7 @@ function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: bool
 
 function getNodeSubtitle(node: DocketNode, roster: RosterData): string {
   if (node.kind === 'PLEA_BARGAIN') {
-    return 'Relic (-5 Max Sweat) · +8 Max Sweat · Purge';
+    return 'Stash (-5 Max Sweat) · Notarize · Recess';
   }
   if (node.trialId) {
     const trial = roster.trials.find((t) => t.id === node.trialId);
@@ -232,29 +232,46 @@ export function DocketMapView({
                         const isDone = runState.completedNodeIds.includes(node.id);
                         const isAvailable = selectableIds.has(node.id);
                         const isBoss = node.nextIds.length === 0;
-                        const felonyRowCleared =
-                          runState.completedNodeIds.includes('node_f1') ||
-                          runState.completedNodeIds.includes('node_f2');
-                        const hidePendingWitness = node.id === 'node_f3' && !felonyRowCleared;
-                        const displayTitle = hidePendingWitness
-                          ? 'Felony II — Other Witness'
-                          : node.label;
-                        const displaySubtitle = hidePendingWitness
-                          ? `Felony II · Assigned after Courtroom A/B · Target ${Math.round(
-                              (roster.trials.find((t) => t.id === node.trialId)?.targetJuryScore ?? 110) *
-                                (node.juryTargetMultiplier ?? 1),
-                            )} Jury`
-                          : getNodeSubtitle(node, roster);
-                        const judgeHint = getNodeJudgeHint(node, roster);
-                        const juryHint = getNodeJuryHint(node);
-                        const witnessHint = getNodeWitnessHint(node);
+                        const isSealed = !isDone && !isAvailable;
+
+                        let displayTitle = node.label;
+                        let displaySubtitle = getNodeSubtitle(node, roster);
+                        let kindLabel = isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind];
+
+                        if (isSealed) {
+                          if (isBoss) {
+                            displayTitle = node.witnessName
+                              ? `${node.witnessName}`
+                              : 'The Supreme Showdown';
+                            displaySubtitle = 'Case file sealed · Random Bombshell at 50% Jury';
+                          } else if (node.kind === 'TRIAL') {
+                            kindLabel = 'Sealed Trial';
+                            if (node.id === 'node_m2') displayTitle = 'Misdemeanor II';
+                            else if (node.id === 'node_f1') displayTitle = 'Felony · Courtroom A';
+                            else if (node.id === 'node_f2') displayTitle = 'Felony · Courtroom B';
+                            else if (node.id === 'node_f3') displayTitle = 'Felony II';
+                            else displayTitle = 'Sealed Proceeding';
+                            displaySubtitle = 'Witness, Judge & Jury unseal when reached';
+                          } else {
+                            kindLabel = 'Sealed Stop';
+                            displayTitle = 'Docket Stop';
+                            displaySubtitle = 'Unseals when this row opens';
+                          }
+                        }
+
+                        const showRules = isAvailable;
+                        const judgeHint = showRules ? getNodeJudgeHint(node, roster) : null;
+                        const juryHint = showRules ? getNodeJuryHint(node) : null;
+                        const witnessHint = showRules ? getNodeWitnessHint(node) : null;
                         const classes = [
                           'docket-node',
-                          `docket-node--kind-${node.kind}`,
+                          isSealed && node.kind !== 'TRIAL'
+                            ? 'docket-node--sealed'
+                            : `docket-node--kind-${node.kind}`,
                           isAvailable ? 'docket-node--available' : '',
                           isBoss ? 'docket-node--boss' : '',
                           isDone ? 'docket-node--done' : '',
-                          !isAvailable && !isDone ? 'docket-node--locked' : '',
+                          isSealed ? 'docket-node--locked docket-node--sealed' : '',
                         ]
                           .filter(Boolean)
                           .join(' ');
@@ -270,7 +287,7 @@ export function DocketMapView({
                             <div className="docket-node__top">
                               <span className="docket-node__kind">
                                 <NodeKindIcon kind={node.kind} isBoss={isBoss} />
-                                <span>{isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind]}</span>
+                                <span>{kindLabel}</span>
                               </span>
                               <span className="docket-node__status">
                                 {isDone ? (
@@ -278,7 +295,7 @@ export function DocketMapView({
                                 ) : isAvailable ? (
                                   'Proceed →'
                                 ) : (
-                                  'Locked'
+                                  <span className="docket-sealed-tag">Sealed</span>
                                 )}
                               </span>
                             </div>
@@ -295,7 +312,7 @@ export function DocketMapView({
                                 {witnessHint}
                               </div>
                             )}
-                            {isBoss && node.bossTwistId && (
+                            {showRules && isBoss && node.bossTwistId && (
                               <div className="docket-node__rule docket-node__rule--twist">
                                 Halfway Twist: Random Courtroom Bombshell at 50% Jury
                               </div>
@@ -345,7 +362,7 @@ export function DocketMapView({
 
       {activeRelic && (
         <DetailModal
-          kicker="Active Relic"
+          kicker="Active Stash"
           title={activeRelic.name}
           onClose={() => setActiveRelicId(null)}
         >

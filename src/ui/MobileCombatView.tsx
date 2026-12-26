@@ -6,6 +6,7 @@ import type { CombatEvent, CombatState } from '../engine/state';
 import { getDramaTier } from '../engine/state';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
+import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { DetailModal } from './components/DetailModal';
 import { EventStamps, type StampItem } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
@@ -188,7 +189,7 @@ export function MobileCombatView({
                 e.stopPropagation();
                 setDetail('RELICS');
               }}
-              aria-label={`Active relics: ${state.relicIds.length}`}
+              aria-label={`Active stash: ${state.relicIds.length}`}
             >
               <SparkIcon size={11} />
               <span className="tnum">{state.relicIds.length}</span>
@@ -616,10 +617,23 @@ export function MobileCombatView({
 
       <EventStamps stamps={stamps} />
 
+      <BreakingNewsBanner
+        key={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
+        trialKey={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
+        headlineText={state.mediaHeadlineText}
+        statTag={state.mediaHeadlineStatTag}
+      />
+
       {detail === 'STAND' && (
         <DetailModal kicker={caseTitle} title={prosecutorName} onClose={() => setDetail(null)}>
           <div className="detail-section">
             <span className="detail-label">Witness: {witnessName}</span>
+            {state.mediaHeadlineText && state.mediaHeadlineSummary && (
+              <span>
+                <strong>Breaking — &ldquo;{state.mediaHeadlineText}&rdquo;:</strong>{' '}
+                {state.mediaHeadlineSummary}
+              </span>
+            )}
             {state.bossTwistId !== null && (
               <span>
                 <strong>
@@ -733,7 +747,7 @@ export function MobileCombatView({
       )}
 
       {detail === 'RELICS' && (
-        <DetailModal kicker="Active Equipment" title={`Relics (${state.relicIds.length})`} onClose={() => setDetail(null)}>
+        <DetailModal kicker="Briefcase" title={`Stash (${state.relicIds.length})`} onClose={() => setDetail(null)}>
           <div className="detail-section">
             {state.relicIds.map((id) => {
               const relic = roster.relics.find((r) => r.id === id);

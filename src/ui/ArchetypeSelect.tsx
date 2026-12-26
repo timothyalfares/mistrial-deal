@@ -266,7 +266,7 @@ export function ArchetypeSelect({
                     <p className="dossier-card__pitch">{info.pitch}</p>
                     <div className="dossier-card__deck tnum">{deckSummary}</div>
                     <div className="dossier-card__relic">
-                      <span className="dossier-card__relic-label">Starter Relic</span>
+                      <span className="dossier-card__relic-label">Starter Stash</span>
                       <strong>{relic?.name ?? starter.startingRelicId}</strong>
                       <div className="dossier-card__relic-effect">{relic?.effect}</div>
                     </div>

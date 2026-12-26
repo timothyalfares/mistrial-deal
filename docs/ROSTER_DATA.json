@@ -395,6 +395,79 @@
       "summary": "Witness recovers 15 Poise, Contempt resets to 0, and you gain +6 Block."
     }
   ],
+  "mediaHeadlines": [
+    {
+      "id": "news_viral_clip",
+      "headlines": [
+        "Viral Courtroom Clip!",
+        "Your Objection Hits #1 on TikTok!",
+        "Law Meme Page Posts Your Face!"
+      ],
+      "summary": "Trial opens at +35 Drama.",
+      "statTag": "+35 DRAMA",
+      "startingDrama": 35
+    },
+    {
+      "id": "news_podcast",
+      "headlines": [
+        "True-Crime Podcast Drops!",
+        "Subreddit Solves Case Overnight!",
+        "Docuseries Crew Spotted Outside!"
+      ],
+      "summary": "Witness has -20% Max Poise, start with +1 Evidence.",
+      "statTag": "-20% POISE · +1 EVIDENCE",
+      "witnessMaxMultiplier": 0.8,
+      "startingEvidence": 1
+    },
+    {
+      "id": "news_bad_review",
+      "headlines": [
+        "Bad Yelp Review Surfaces!",
+        "1-Star Google Review Goes Viral!",
+        "Bad X Thread Drags Your Firm!"
+      ],
+      "summary": "Open at +15 Contempt, +1 Energy on Turn 1.",
+      "statTag": "+15 CONTEMPT · +1 ENERGY T1",
+      "startingContempt": 15,
+      "turn1BonusEnergy": 1
+    },
+    {
+      "id": "news_snack_scandal",
+      "headlines": [
+        "Caught Eating Taco in Court!",
+        "Caught Eating Sandwich at the Bench!",
+        "Microwave Fish Hits the Lobby!"
+      ],
+      "summary": "Open at +20 Contempt and +10 Drama.",
+      "statTag": "+20 CONTEMPT · +10 DRAMA",
+      "startingContempt": 20,
+      "startingDrama": 10
+    },
+    {
+      "id": "news_prosecutor_ex",
+      "headlines": [
+        "Prosecutor's Ex Speaks Out!",
+        "Whistleblower Leaks Group Chat!",
+        "Intern Drops Unredacted PDF!"
+      ],
+      "summary": "Start with +2 Evidence and +8 Jury head start.",
+      "statTag": "+2 EVIDENCE · +8 JURY",
+      "startingEvidence": 2,
+      "startingJury": 8
+    },
+    {
+      "id": "news_vip_watching",
+      "headlines": [
+        "Judge's Nephew Watching Live!",
+        "Judge's Niece Live-Tweets Trial!",
+        "State Bar Auditor in Row 3!"
+      ],
+      "summary": "Target Jury +10%, first card each turn grants +1 Jury.",
+      "statTag": "+10% TARGET · +1 JURY/TURN",
+      "targetJuryMultiplier": 1.1,
+      "firstCardBonusJury": 1
+    }
+  ],
   "trials": [
     {
       "id": "trial_01",

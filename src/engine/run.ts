@@ -6,6 +6,7 @@ import type {
   JurorTypeId,
   JuryProfileDefinition,
   JuryProfileId,
+  MediaHeadlineId,
   WitnessDefinition,
   WitnessTraitDefinition,
   WitnessTraitId,
@@ -56,6 +57,8 @@ export interface DocketNode {
   witnessId?: string;
   witnessName?: string;
   bossTwistId?: BossTwistId;
+  mediaHeadlineId?: MediaHeadlineId;
+  mediaHeadlineText?: string;
   nextIds: string[];
 }
 
@@ -238,12 +241,12 @@ export function buildDocketMap(
     {
       kind: 'PLEA_BARGAIN',
       label: 'Shady Plea Bargain',
-      subtitle: 'Backroom relic deal (-5 Max Sweat) · Notarize · Recess',
+      subtitle: 'Backroom stash deal (-5 Max Sweat) · Notarize · Recess',
     },
     {
       kind: 'RELIC_CACHE',
       label: 'Evidence Locker',
-      subtitle: 'Claim 1 of 2 confiscated relics',
+      subtitle: 'Claim 1 of 2 confiscated stash items',
     },
     {
       kind: 'PURGE',
@@ -276,6 +279,26 @@ export function buildDocketMap(
   const stopE2 = pickedStops[1] ?? stopPool[1]!;
   const stopE3 = pickedStops[2] ?? stopPool[2]!;
   const stopE4 = pickedStops[3] ?? stopPool[3]!;
+
+  // Roll surprise Breaking News headlines (hidden on Docket Map until combat entry)
+  const headlineRoll = shuffle(roster.mediaHeadlines, stopRoll.nextState);
+  let headlineRng = headlineRoll.nextState;
+  let headlineCursor = 0;
+  const maybeAttachHeadline = (node: DocketNode, chance: number): DocketNode => {
+    const roll = nextFloat(headlineRng);
+    headlineRng = roll.nextState;
+    if (roll.value >= chance) return node;
+    const def = headlineRoll.value[headlineCursor++];
+    if (!def) return node;
+    const variantRoll = shuffle(def.headlines, headlineRng);
+    headlineRng = variantRoll.nextState;
+    const text = variantRoll.value[0] ?? def.headlines[0] ?? '';
+    return {
+      ...node,
+      mediaHeadlineId: def.id,
+      mediaHeadlineText: text,
+    };
+  };
 
   const judgeM1 = firstRoll.value[0];
   const judgeM2 = firstRoll.value[1] ?? judgeM1;
@@ -344,73 +367,82 @@ export function buildDocketMap(
       kind: stopE2.kind,
       nextIds: ['node_m2'],
     },
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_m2',
-              row: 2,
-              label: 'The Illegal Lawn Flamingo',
-              subtitle: 'Misdemeanor · ADA Chad Vance',
-              kind: 'TRIAL',
-              trialId: 'trial_01',
-              nextIds: ['node_f1', 'node_f2'],
-            },
-            witnessM2,
+    maybeAttachHeadline(
+      withWitnessTrait(
+        withJuryProfile(
+          withJudge(
+            withWitness(
+              {
+                id: 'node_m2',
+                row: 2,
+                label: 'The Illegal Lawn Flamingo',
+                subtitle: 'Misdemeanor · ADA Chad Vance',
+                kind: 'TRIAL',
+                trialId: 'trial_01',
+                nextIds: ['node_f1', 'node_f2'],
+              },
+              witnessM2,
+            ),
+            judgeM2,
           ),
-          judgeM2,
+          juryM2,
+          seatsM2.seatIds,
         ),
-        juryM2,
-        seatsM2.seatIds,
+        traitM2,
       ),
-      traitM2,
+      0.35,
     ),
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_f1',
-              row: 3,
-              label: 'The Embezzled Alpaca',
-              subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom A',
-              kind: 'TRIAL',
-              trialId: 'trial_02',
-              nextIds: ['node_e3', 'node_e4'],
-            },
-            witnessF1,
-            ' · Courtroom A',
+    maybeAttachHeadline(
+      withWitnessTrait(
+        withJuryProfile(
+          withJudge(
+            withWitness(
+              {
+                id: 'node_f1',
+                row: 3,
+                label: 'The Embezzled Alpaca',
+                subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom A',
+                kind: 'TRIAL',
+                trialId: 'trial_02',
+                nextIds: ['node_e3', 'node_e4'],
+              },
+              witnessF1,
+              ' · Courtroom A',
+            ),
+            judgeF1,
           ),
-          judgeF1,
+          juryF1,
+          seatsF1.seatIds,
         ),
-        juryF1,
-        seatsF1.seatIds,
+        traitF1,
       ),
-      traitF1,
+      0.5,
     ),
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_f2',
-              row: 3,
-              label: 'The Embezzled Alpaca',
-              subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom B',
-              kind: 'TRIAL',
-              trialId: 'trial_02',
-              nextIds: ['node_e3', 'node_e4'],
-            },
-            witnessF2,
-            ' · Courtroom B',
+    maybeAttachHeadline(
+      withWitnessTrait(
+        withJuryProfile(
+          withJudge(
+            withWitness(
+              {
+                id: 'node_f2',
+                row: 3,
+                label: 'The Embezzled Alpaca',
+                subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom B',
+                kind: 'TRIAL',
+                trialId: 'trial_02',
+                nextIds: ['node_e3', 'node_e4'],
+              },
+              witnessF2,
+              ' · Courtroom B',
+            ),
+            judgeF2,
           ),
-          judgeF2,
+          juryF2,
+          seatsF2.seatIds,
         ),
-        juryF2,
-        seatsF2.seatIds,
+        traitF2,
       ),
-      traitF2,
+      0.5,
     ),
     {
       id: 'node_e3',
@@ -428,54 +460,60 @@ export function buildDocketMap(
       kind: stopE4.kind,
       nextIds: ['node_f3'],
     },
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_f3',
-              row: 5,
-              label: 'The Rug-Pulled Yacht',
-              subtitle: 'Felony II · Prosecutor Evelyn Cross',
-              kind: 'TRIAL',
-              trialId: 'trial_02',
-              nextIds: ['node_b1'],
-            },
-            witnessF3,
+    maybeAttachHeadline(
+      withWitnessTrait(
+        withJuryProfile(
+          withJudge(
+            withWitness(
+              {
+                id: 'node_f3',
+                row: 5,
+                label: 'The Rug-Pulled Yacht',
+                subtitle: 'Felony II · Prosecutor Evelyn Cross',
+                kind: 'TRIAL',
+                trialId: 'trial_02',
+                nextIds: ['node_b1'],
+              },
+              witnessF3,
+            ),
+            judgeF3,
           ),
-          judgeF3,
+          juryF3,
+          seatsF3.seatIds,
         ),
-        juryF3,
-        seatsF3.seatIds,
+        traitF3,
       ),
-      traitF3,
+      0.5,
     ),
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_b1',
-              row: 6,
-              label: 'The Supreme Showdown',
-              subtitle: 'Boss · DA Victoria Sterling',
-              kind: 'TRIAL',
-              trialId: 'trial_03',
-              ...(bossTwistRoll.value[0] ? { bossTwistId: bossTwistRoll.value[0].id } : {}),
-              nextIds: [],
-            },
-            witnessB1,
+    maybeAttachHeadline(
+      withWitnessTrait(
+        withJuryProfile(
+          withJudge(
+            withWitness(
+              {
+                id: 'node_b1',
+                row: 6,
+                label: 'The Supreme Showdown',
+                subtitle: 'Boss · DA Victoria Sterling',
+                kind: 'TRIAL',
+                trialId: 'trial_03',
+                ...(bossTwistRoll.value[0] ? { bossTwistId: bossTwistRoll.value[0].id } : {}),
+                nextIds: [],
+              },
+              witnessB1,
+            ),
+            judgeB1,
           ),
-          judgeB1,
+          juryB1,
+          seatsB1.seatIds,
         ),
-        juryB1,
-        seatsB1.seatIds,
+        traitB1,
       ),
-      traitB1,
+      0.65,
     ),
   ];
 
-  return { nodes, nextRngState: stopRoll.nextState };
+  return { nodes, nextRngState: headlineRng };
 }
 
 export function getSelectableNodeIds(state: RunState): string[] {
@@ -589,7 +627,7 @@ function buildEventOptions(
       options.push({
         id: 'take_relic_a',
         label: def?.name ?? relicA,
-        description: def?.effect ?? 'Add relic to your case file.',
+        description: def?.effect ?? 'Add item to your stash.',
         relicId: relicA,
       });
     }
@@ -598,7 +636,7 @@ function buildEventOptions(
       options.push({
         id: 'take_relic_b',
         label: def?.name ?? relicB,
-        description: def?.effect ?? 'Add relic to your case file.',
+        description: def?.effect ?? 'Add item to your stash.',
         relicId: relicB,
       });
     }
@@ -830,6 +868,10 @@ export function dispatchRun(
             : {}),
           ...(node.witnessId !== undefined ? { witnessId: node.witnessId } : {}),
           ...(node.bossTwistId !== undefined ? { bossTwistId: node.bossTwistId } : {}),
+          ...(node.mediaHeadlineId !== undefined ? { mediaHeadlineId: node.mediaHeadlineId } : {}),
+          ...(node.mediaHeadlineText !== undefined
+            ? { mediaHeadlineText: node.mediaHeadlineText }
+            : {}),
         });
         return {
           state: {
@@ -1017,7 +1059,7 @@ export function dispatchRun(
           ...state,
           relicIds,
           draftRelicOffer: null,
-          runLog: [...state.runLog, `Claimed bonus relic: ${relicId}.`],
+          runLog: [...state.runLog, `Claimed bonus stash: ${relicId}.`],
         },
         events: [{ type: 'RELIC_ACQUIRED', relicId }],
         combatEvents: [],

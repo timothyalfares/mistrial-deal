@@ -107,7 +107,10 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     (state.juryProfileId === 'jury_paralegals' && isStonewall ? 2 : 0) +
     (state.juryProfileId === 'jury_chaos_lovers' && isChaosGremlin ? 3 : 0);
   const impatientBonus =
-    state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0;
+    (state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0) +
+    (state.mediaFirstCardBonusJury > 0 && state.cardsPlayedThisTurn === 0
+      ? state.mediaFirstCardBonusJury
+      : 0);
   const fastDocketBonus =
     state.judgeRuleId === 'FAST_DOCKET' && state.turn > 4 ? 2 : 0;
   const blockRatioJury =

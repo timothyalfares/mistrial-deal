@@ -55,4 +55,4 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
   - **Jury Profiles** (*True-Crime Addicts*, *Tabloid Regulars*, *Retired Paralegals*, *Hungover Night-Shift*, *Impatient Commuters*).
   - **5 Individual Juror Seats** (rolled per trial at `15 / 35 / 55 / 75 / 90%`, flipping once for immediate icon-badged bonuses).
 - All rolled courtroom modifiers are previewed on the Docket Map before you choose a path or draft rewards.
-- Between trials: draft cards, acquire relics, purge cards, or cut shady plea bargains.
+- Between trials: draft cards, collect stash items, purge cards, or cut shady plea bargains.

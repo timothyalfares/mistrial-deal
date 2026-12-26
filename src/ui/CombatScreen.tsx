@@ -8,6 +8,7 @@ import { canCutMistrialDeal } from '../engine/resolver';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { createCombatState, getDramaTier } from '../engine/state';
 import type { Archetype } from '../types/cards';
+import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { CardView } from './components/CardView';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
 import { DetailModal } from './components/DetailModal';
@@ -246,6 +247,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
   useEffect(() => {
     if (!juice.turnBanner) return;
+    if (juice.turnBanner.turn === 1 && state.mediaHeadlineId !== null) return;
     setShowTurnBanner(juice.turnBanner);
     const timer = window.setTimeout(() => setShowTurnBanner(null), 860);
     return () => window.clearTimeout(timer);
@@ -426,6 +428,14 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <span>{state.witnessTraitSummary}</span>
             </div>
           )}
+          {state.mediaHeadlineText && state.mediaHeadlineSummary && (
+            <div className="detail-section">
+              <span className="detail-label">Breaking News</span>
+              <span>
+                <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
+              </span>
+            </div>
+          )}
           {state.bossTwistId !== null && (
             <div className="detail-section">
               <span className="detail-label">
@@ -520,7 +530,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         const relic = relicById.get(inspect.relicId);
         return (
           <DetailModal
-            kicker="Active Relic"
+            kicker="Active Stash"
             title={relic?.name ?? inspect.relicId}
             onClose={() => setInspect(null)}
           >
@@ -792,7 +802,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       <main className="combat-arena">
         {/* Left Relic Rail */}
         {state.relicIds.length > 0 && (
-          <aside className="arena-rail arena-rail--left" aria-label="Active relics">
+          <aside className="arena-rail arena-rail--left" aria-label="Active stash">
             {state.relicIds.map((id) => {
               const relic = relicById.get(id);
               const isFlaring = juice.triggeredRelicIds.includes(id);
@@ -1110,6 +1120,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
       <EventStamps stamps={stamps} />
 
+      <BreakingNewsBanner
+        key={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
+        trialKey={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
+        headlineText={state.mediaHeadlineText}
+        statTag={state.mediaHeadlineStatTag}
+      />
+
       {openPile === 'DRAW' && (
         <PileModal title="Draw Pile" cards={state.drawPile} roster={roster} onClose={() => setOpenPile(null)} />
       )}
@@ -1125,6 +1142,14 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             <div className="detail-section">
               <span className="detail-label">Demeanor: {state.witnessTraitName}</span>
               <span>{state.witnessTraitSummary}</span>
+            </div>
+          )}
+          {state.mediaHeadlineText && state.mediaHeadlineSummary && (
+            <div className="detail-section">
+              <span className="detail-label">Breaking News</span>
+              <span>
+                <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
+              </span>
             </div>
           )}
           {state.bossTwistId !== null && (
@@ -1221,7 +1246,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         const relic = relicById.get(inspect.relicId);
         return (
           <DetailModal
-            kicker="Active Relic"
+            kicker="Active Stash"
             title={relic?.name ?? inspect.relicId}
             onClose={() => setInspect(null)}
           >

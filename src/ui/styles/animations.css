@@ -871,3 +871,119 @@
     transform: scale(1) rotate(-3deg);
   }
 }
+
+/* ─── Breaking News Broadsheet Strip + Paparazzi Double-Flash ─── */
+.breaking-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 47;
+  overflow: hidden;
+}
+
+.breaking-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(245, 241, 232, 0.34);
+  opacity: 0;
+  animation: pressDoubleFlash 260ms ease-out forwards;
+}
+
+@keyframes pressDoubleFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.08;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.breaking-strip {
+  position: fixed;
+  top: 16%;
+  left: -4%;
+  width: 108%;
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 28px;
+  background: var(--card-paper-top, #f3ead7);
+  color: var(--card-ink, #191612);
+  border: none;
+  border-top: 3px solid #161310;
+  border-bottom: 3px solid #161310;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  transform-origin: center;
+  animation: broadsheetSlam 1950ms var(--ease-spring) forwards;
+}
+
+.breaking-strip__kicker {
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: var(--accent-crimson, #d6323e);
+  color: #fffaf0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1.5px solid #161310;
+}
+
+.breaking-strip__headline {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.2vw, 1.38rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #161310;
+}
+
+.breaking-strip__tag {
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: #161310;
+  color: #f6e7c2;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes broadsheetSlam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) rotate(-1.8deg) scale(1.06);
+  }
+  11% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-1.8deg) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-1.8deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) rotate(-1.8deg) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breaking-flash {
+    display: none;
+  }
+}

@@ -2617,6 +2617,23 @@
   color: #ffb27d;
 }
 
+.docket-node--sealed {
+  border-style: dashed;
+  background: rgba(18, 22, 32, 0.56);
+}
+
+.docket-sealed-tag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  color: var(--text-dim);
+}
+
 .docket-node--available {
   border-color: var(--accent-verdict);
   border-left-width: 4px;

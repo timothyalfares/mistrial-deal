@@ -603,8 +603,11 @@ export function resolvePlayCard(
     });
   }
   const impatientBonus =
-    state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0;
-  if (impatientBonus > 0) {
+    (state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0) +
+    (state.mediaFirstCardBonusJury > 0 && state.cardsPlayedThisTurn === 0
+      ? state.mediaFirstCardBonusJury
+      : 0);
+  if (state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0) {
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
       profileId: 'jury_impatient',

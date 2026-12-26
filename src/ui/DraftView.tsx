@@ -68,13 +68,13 @@ export function DraftView({
           {bonusRelic && (
             <div className="callout-banner">
               <div>
-                <div className="callout-banner__kicker">Felony Bonus Relic</div>
+                <div className="callout-banner__kicker">Felony Bonus Stash</div>
                 <div className="callout-banner__text">
                   <strong>{bonusRelic.name}</strong> — {bonusRelic.effect}
                 </div>
               </div>
               <button type="button" className="btn btn--gold btn--sm" onClick={onClaimRelic}>
-                Claim Relic
+                Claim Stash
               </button>
             </div>
           )}

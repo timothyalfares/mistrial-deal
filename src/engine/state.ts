@@ -8,6 +8,7 @@ import {
   type JurorSeatState,
   type JurorTypeId,
   type JuryProfileId,
+  type MediaHeadlineId,
   type WitnessTraitId,
 } from '../types/trials';
 import type { RosterData } from './dataLoader';
@@ -73,6 +74,11 @@ export interface CombatState {
   bossTwistName: string | null;
   bossTwistSummary: string | null;
   bossTwistTriggered: boolean;
+  mediaHeadlineId: MediaHeadlineId | null;
+  mediaHeadlineText: string | null;
+  mediaHeadlineSummary: string | null;
+  mediaHeadlineStatTag: string | null;
+  mediaFirstCardBonusJury: number;
   cardsPlayedThisTurn: number;
   lastPlayedCardType: string | null;
   mistrialDealUsed: boolean;
@@ -103,6 +109,13 @@ export type CombatEvent =
   | { type: 'JUROR_FLIPPED'; seatIndex: number; jurorId: JurorTypeId; name: string; detail: string }
   | { type: 'WITNESS_TRAIT_TRIGGERED'; traitId: WitnessTraitId; detail: string }
   | { type: 'BOSS_TWIST_TRIGGERED'; twistId: BossTwistId; name: string; detail: string }
+  | {
+      type: 'MEDIA_HEADLINE_ACTIVE';
+      headlineId: MediaHeadlineId;
+      headlineText: string;
+      summary: string;
+      statTag: string;
+    }
   | { type: 'TRIAL_WON'; juryScore: number; turn: number }
   | { type: 'TRIAL_LOST'; sweat: number; turn: number };
 
@@ -171,6 +184,8 @@ export interface CreateCombatOptions {
   witnessMaxMultiplier?: number;
   witnessId?: string;
   bossTwistId?: BossTwistId | null;
+  mediaHeadlineId?: MediaHeadlineId | null;
+  mediaHeadlineText?: string;
 }
 
 export function drawCardsPure(
@@ -261,11 +276,53 @@ export function createCombatState(
     options.juryProfileId !== undefined && options.juryProfileId !== null
       ? roster.juryProfiles.find((p) => p.id === options.juryProfileId)
       : undefined;
+  const mediaHeadlineDef =
+    options.mediaHeadlineId !== undefined && options.mediaHeadlineId !== null
+      ? roster.mediaHeadlines.find((h) => h.id === options.mediaHeadlineId)
+      : undefined;
+  const mediaHeadlineId = mediaHeadlineDef?.id ?? null;
+  const mediaHeadlineText =
+    options.mediaHeadlineText ?? mediaHeadlineDef?.headlines[0] ?? null;
+  const mediaHeadlineSummary = mediaHeadlineDef?.summary ?? null;
+  const mediaHeadlineStatTag = mediaHeadlineDef?.statTag ?? null;
+  const mediaFirstCardBonusJury = mediaHeadlineDef?.firstCardBonusJury ?? 0;
+
+  let startingEnergy = maxEnergy;
+  let startingContempt = 0;
+  let startingJury = 0;
+  if (mediaHeadlineDef) {
+    if (mediaHeadlineDef.startingDrama) {
+      drama = Math.min(100, drama + mediaHeadlineDef.startingDrama);
+    }
+    if (mediaHeadlineDef.startingContempt) {
+      startingContempt = Math.min(99, startingContempt + mediaHeadlineDef.startingContempt);
+    }
+    if (mediaHeadlineDef.startingEvidence) {
+      evidenceStacks += mediaHeadlineDef.startingEvidence;
+    }
+    if (mediaHeadlineDef.startingJury) {
+      startingJury += mediaHeadlineDef.startingJury;
+    }
+    if (mediaHeadlineDef.turn1BonusEnergy) {
+      startingEnergy += mediaHeadlineDef.turn1BonusEnergy;
+    }
+    if (mediaHeadlineText) {
+      events.push({
+        type: 'MEDIA_HEADLINE_ACTIVE',
+        headlineId: mediaHeadlineDef.id,
+        headlineText: mediaHeadlineText,
+        summary: mediaHeadlineDef.summary,
+        statTag: mediaHeadlineDef.statTag,
+      });
+    }
+  }
+
   const juryProfileId = options.juryProfileId ?? null;
   const juryProfileName = options.juryProfileName ?? juryProfileDef?.name ?? null;
   const juryProfileSummary = options.juryProfileSummary ?? juryProfileDef?.summary ?? null;
   const targetMultiplier =
-    options.juryTargetMultiplier ?? juryProfileDef?.targetJuryMultiplier ?? 1;
+    (options.juryTargetMultiplier ?? juryProfileDef?.targetJuryMultiplier ?? 1) *
+    (mediaHeadlineDef?.targetJuryMultiplier ?? 1);
   const targetJuryScore = Math.round(trial.targetJuryScore * targetMultiplier);
 
   const jurorSeats: JurorSeatState[] = [];
@@ -295,7 +352,8 @@ export function createCombatState(
   const witnessTraitName = options.witnessTraitName ?? witnessTraitDef?.name ?? null;
   const witnessTraitSummary = options.witnessTraitSummary ?? witnessTraitDef?.summary ?? null;
   const witnessMultiplier =
-    options.witnessMaxMultiplier ?? witnessTraitDef?.maxWitnessMultiplier ?? 1;
+    (options.witnessMaxMultiplier ?? witnessTraitDef?.maxWitnessMultiplier ?? 1) *
+    (mediaHeadlineDef?.witnessMaxMultiplier ?? 1);
   const maxWitnessCredibility = Math.max(
     1,
     Math.round(trial.maxWitnessCredibility * witnessMultiplier),
@@ -345,15 +403,15 @@ export function createCombatState(
     archetype: options.archetype,
     turn: 1,
     phase: 'PLAYER_TURN',
-    energy: maxEnergy,
+    energy: startingEnergy,
     maxEnergy,
     sweat: initialSweat,
     maxSweat,
     block,
     drama,
-    contempt: 0,
+    contempt: startingContempt,
     sanctionsCount: 0,
-    juryScore: 0,
+    juryScore: startingJury,
     targetJuryScore,
     witnessCredibility: maxWitnessCredibility,
     maxWitnessCredibility,
@@ -389,6 +447,11 @@ export function createCombatState(
     bossTwistName,
     bossTwistSummary,
     bossTwistTriggered: false,
+    mediaHeadlineId,
+    mediaHeadlineText,
+    mediaHeadlineSummary,
+    mediaHeadlineStatTag,
+    mediaFirstCardBonusJury,
     cardsPlayedThisTurn: 0,
     lastPlayedCardType: null,
     mistrialDealUsed: false,

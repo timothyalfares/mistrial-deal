@@ -4,6 +4,7 @@ import {
   getJudgeById,
   getJurorTypeById,
   getJuryProfileById,
+  getMediaHeadlineById,
   getTrialById,
   getWitnessById,
   getWitnessTraitById,
@@ -23,6 +24,8 @@ describe('ROSTER_DATA.json validation', () => {
     expect(roster.jurorTypes).toHaveLength(6);
     expect(roster.witnessTraits).toHaveLength(6);
     expect(roster.witnesses).toHaveLength(6);
+    expect(roster.bossTwists).toHaveLength(7);
+    expect(roster.mediaHeadlines).toHaveLength(6);
     expect(roster.trials).toHaveLength(3);
     expect(roster.archetypes).toEqual([
       'INVESTIGATOR',
@@ -44,6 +47,7 @@ describe('ROSTER_DATA.json validation', () => {
     expect(getJurorTypeById(roster, 'juror_energizer').shortLabel).toBe('+1E');
     expect(getWitnessTraitById(roster, 'trait_smug').maxWitnessMultiplier).toBe(1.25);
     expect(getWitnessById(roster, 'wit_trevor').tier).toBe('FELONY');
+    expect(getMediaHeadlineById(roster, 'news_viral_clip').startingDrama).toBe(35);
     expect(getTrialById(roster, 'trial_03').tier).toBe('BOSS');
   });
 
@@ -57,5 +61,6 @@ describe('ROSTER_DATA.json validation', () => {
     expect(() => getJurorTypeById(roster, 'nonexistent')).toThrow(/Unknown juror type id/);
     expect(() => getWitnessTraitById(roster, 'nonexistent')).toThrow(/Unknown witness trait id/);
     expect(() => getWitnessById(roster, 'nonexistent')).toThrow(/Unknown witness id/);
+    expect(() => getMediaHeadlineById(roster, 'nonexistent')).toThrow(/Unknown media headline id/);
   });
 });
