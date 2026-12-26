@@ -644,6 +644,18 @@ export function MobileCombatView({
                   : 'Random bombshell triggers at 50% Jury.'}
               </span>
             )}
+            {state.bossTwist2Id !== null && (
+              <span>
+                <strong>
+                  {state.bossTwist2Triggered
+                    ? `Supreme Twist — ${state.bossTwist2Name}:`
+                    : 'Supreme Twist (75%):'}
+                </strong>{' '}
+                {state.bossTwist2Triggered
+                  ? state.bossTwist2Summary
+                  : 'Second bombshell fires with 25% Jury left!'}
+              </span>
+            )}
             {state.witnessTraitName && state.witnessTraitSummary && (
               <span>
                 Demeanor — <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}

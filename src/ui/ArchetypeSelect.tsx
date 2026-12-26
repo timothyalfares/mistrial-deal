@@ -1,19 +1,22 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { isSupremeUnlocked, type CareerRecord } from '../engine/career';
 import type { RosterData } from '../engine/dataLoader';
 import { getCardById } from '../engine/dataLoader';
+import type { RunDifficulty } from '../engine/run';
 import type { Archetype } from '../types/cards';
 import { ArchetypeIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 import { useIsMobile } from './useIsMobile';
 
 interface ArchetypeSelectProps {
   roster: RosterData;
+  careerRecord?: CareerRecord;
   savedRunLabel?: string | null;
   muted?: boolean;
   onToggleMute?: () => void;
   onBack?: () => void;
   onResumeRun?: () => void;
   onDiscardSave?: () => void;
-  onSelectArchetype: (archetype: Archetype) => void;
+  onSelectArchetype: (archetype: Archetype, difficulty: RunDifficulty) => void;
 }
 
 const ARCHETYPE_INFO: Record<
@@ -73,6 +76,7 @@ function summarizeStarterDeck(roster: RosterData, archetype: Archetype): string 
 
 export function ArchetypeSelect({
   roster,
+  careerRecord,
   savedRunLabel,
   muted = false,
   onToggleMute,
@@ -85,9 +89,14 @@ export function ArchetypeSelect({
   const [selectedArch, setSelectedArch] = useState<Archetype>(
     roster.archetypes[0] ?? 'INVESTIGATOR',
   );
+  const [difficulty, setDifficulty] = useState<RunDifficulty>('STANDARD');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const selectedInfo = ARCHETYPE_INFO[selectedArch];
+  const canPlaySupremeSelected =
+    careerRecord !== undefined && isSupremeUnlocked(careerRecord, selectedArch);
+  const effectiveDifficulty: RunDifficulty =
+    difficulty === 'SUPREME' && canPlaySupremeSelected ? 'SUPREME' : 'STANDARD';
   const selectedRelic = roster.relics.find(
     (r) => r.id === roster.starterDecks[selectedArch].startingRelicId,
   );
@@ -104,7 +113,11 @@ export function ArchetypeSelect({
       setSelectedArch(arch);
       return;
     }
-    onSelectArchetype(arch);
+    const archSupreme =
+      difficulty === 'SUPREME' &&
+      careerRecord !== undefined &&
+      isSupremeUnlocked(careerRecord, arch);
+    onSelectArchetype(arch, archSupreme ? 'SUPREME' : 'STANDARD');
   }
 
   function handleCardKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -223,6 +236,29 @@ export function ArchetypeSelect({
             <p className="run-lead">
               Survive 2 Misdemeanors, beat 2 Felonies, and overturn the Supreme Showdown.
             </p>
+            <div className="difficulty-bar" role="group" aria-label="Run difficulty">
+              <button
+                type="button"
+                className={`difficulty-pill ${difficulty === 'STANDARD' ? 'difficulty-pill--active' : ''}`}
+                onClick={() => setDifficulty('STANDARD')}
+              >
+                Standard
+              </button>
+              <button
+                type="button"
+                className={`difficulty-pill difficulty-pill--supreme ${
+                  difficulty === 'SUPREME' ? 'difficulty-pill--active' : ''
+                }`}
+                onClick={() => setDifficulty('SUPREME')}
+              >
+                Supreme Appeals
+              </button>
+              {difficulty === 'SUPREME' && (
+                <span className="difficulty-hint">
+                  +10% Jury · +12% Poise · 55% Sweat carry · Double Boss Twist (50% &amp; 75%)
+                </span>
+              )}
+            </div>
           </div>
 
           <div
@@ -236,6 +272,12 @@ export function ArchetypeSelect({
               const relic = roster.relics.find((r) => r.id === starter.startingRelicId);
               const isSelected = isMobile && selectedArch === arch;
               const deckSummary = deckSummaries.get(arch) ?? '';
+              const archStats = careerRecord?.byArchetype[arch];
+              const hasRecord = archStats !== undefined && archStats.runs > 0;
+              const archSupremeUnlocked =
+                careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
+              const archSupremeWins = archStats?.supremeWins ?? 0;
+              const supremeLockedHere = difficulty === 'SUPREME' && !archSupremeUnlocked;
 
               return (
                 <button
@@ -262,7 +304,20 @@ export function ArchetypeSelect({
                   </div>
 
                   <div className="dossier-card__body">
-                    <h2 className="dossier-card__name">{info.name}</h2>
+                    <div className="dossier-card__heading-row">
+                      <h2 className="dossier-card__name">{info.name}</h2>
+                      {hasRecord && (
+                        <span className="dossier-card__record tnum">
+                          {archStats.wins}–{archStats.runs - archStats.wins}
+                          {archSupremeWins > 0 ? ` · ★${archSupremeWins}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    {supremeLockedHere && (
+                      <div className="dossier-card__supreme-lock">
+                        Win once on Standard to unlock Supreme Appeals
+                      </div>
+                    )}
                     <p className="dossier-card__pitch">{info.pitch}</p>
                     <div className="dossier-card__deck tnum">{deckSummary}</div>
                     <div className="dossier-card__relic">
@@ -273,7 +328,11 @@ export function ArchetypeSelect({
                   </div>
 
                   <div className="dossier-card__cta">
-                    <span>Take the Case</span>
+                    <span>
+                      {difficulty === 'SUPREME' && archSupremeUnlocked
+                        ? 'Take Supreme Appeal'
+                        : 'Take the Case'}
+                    </span>
                     <span aria-hidden="true">→</span>
                   </div>
                 </button>
@@ -301,9 +360,9 @@ export function ArchetypeSelect({
           <button
             type="button"
             className="m-defender-dock__cta"
-            onClick={() => onSelectArchetype(selectedArch)}
+            onClick={() => onSelectArchetype(selectedArch, effectiveDifficulty)}
           >
-            <span>Take the Case</span>
+            <span>{effectiveDifficulty === 'SUPREME' ? 'Supreme Appeal' : 'Take the Case'}</span>
             <span aria-hidden="true">→</span>
           </button>
         </footer>

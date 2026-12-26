@@ -1,3 +1,4 @@
+import type { BossTwistId } from '../types/trials';
 import type { RosterData } from './dataLoader';
 import { getInstanceCardDef, getTrialById } from './dataLoader';
 import {
@@ -263,22 +264,35 @@ function checkJurorFlips(state: CombatState, events: CombatEvent[]): CombatState
 }
 
 function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState {
-  if (
-    state.bossTwistTriggered ||
-    state.bossTwistId === null ||
-    state.targetJuryScore <= 0 ||
-    state.juryScore >= state.targetJuryScore
-  ) {
+  if (state.targetJuryScore <= 0 || state.juryScore >= state.targetJuryScore) {
     return state;
   }
 
   const halfway = Math.ceil(state.targetJuryScore * 0.5);
-  if (state.juryScore < halfway) return state;
+  const threeQuarter = Math.ceil(state.targetJuryScore * 0.75);
 
-  const twistId = state.bossTwistId;
-  let current: CombatState = { ...state, bossTwistTriggered: true };
-  const twistName = current.bossTwistName ?? 'Courtroom Bombshell!';
-  const detail = current.bossTwistSummary ?? '';
+  let twistId: BossTwistId | null = null;
+  let twistName = 'Courtroom Bombshell!';
+  let detail = '';
+  let current: CombatState = state;
+
+  if (!state.bossTwistTriggered && state.bossTwistId !== null && state.juryScore >= halfway) {
+    twistId = state.bossTwistId;
+    twistName = state.bossTwistName ?? twistName;
+    detail = state.bossTwistSummary ?? '';
+    current = { ...state, bossTwistTriggered: true };
+  } else if (
+    !state.bossTwist2Triggered &&
+    state.bossTwist2Id !== null &&
+    state.juryScore >= threeQuarter
+  ) {
+    twistId = state.bossTwist2Id;
+    twistName = state.bossTwist2Name ?? 'Final Appeal Bombshell!';
+    detail = state.bossTwist2Summary ?? '';
+    current = { ...state, bossTwist2Triggered: true };
+  }
+
+  if (twistId === null) return state;
 
   switch (twistId) {
     case 'twist_gag_order':

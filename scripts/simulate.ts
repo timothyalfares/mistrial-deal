@@ -110,6 +110,7 @@ function runFullDraftedRun(
   seed: number,
   archetype: Archetype,
   smartRest = true,
+  difficulty: 'STANDARD' | 'SUPREME' = 'STANDARD',
 ): {
   won: boolean;
   trialsWon: number;
@@ -123,7 +124,7 @@ function runFullDraftedRun(
   witnessAtLoss: string | null;
   traitAtLoss: string | null;
 } {
-  let { state } = createRunState(roster, { seed, archetype });
+  let { state } = createRunState(roster, { seed, archetype, difficulty });
   let guard = 0;
   let mistrialDeals = 0;
 
@@ -288,5 +289,28 @@ console.log('\nLoss Attribution across 800 drafted runs:');
 console.log(`  Judges:    ${topOf(judgeDeaths)}`);
 console.log(`  Witnesses: ${topOf(witnessDeaths)}`);
 console.log(`  Traits:    ${topOf(traitDeaths)}`);
+console.log('\nSupreme Appeals — 200 drafted runs/archetype (+10% Jury, +12% Poise, 55% Sweat carry, Double Boss Twist)');
+console.log('-----------------------------------------------------------------------------');
+console.log('Archetype      | Run Win% | Avg Trials | Avg Turns | Deaths [T1 T2 T3 T4 T5]');
+console.log('-----------------------------------------------------------------------------');
+for (const archetype of roster.archetypes) {
+  let wins = 0;
+  let trialsSum = 0;
+  let turnsSum = 0;
+  const deathBuckets = [0, 0, 0, 0, 0];
+  for (let s = 1; s <= RUNS_PER_ARCH; s++) {
+    const r = runFullDraftedRun(s * 2027, archetype, true, 'SUPREME');
+    if (r.won) wins += 1;
+    trialsSum += r.trialsWon;
+    turnsSum += r.turns;
+    if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 5) {
+      deathBuckets[r.diedAtTrial - 1]! += 1;
+    }
+  }
+  const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
+  console.log(
+    `${archetype.padEnd(14)} | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(7)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | [${bucketStr}]`,
+  );
+}
 console.log('-----------------------------------------------------------------------------');
 console.log('All simulation runs completed with zero invariant violations.');

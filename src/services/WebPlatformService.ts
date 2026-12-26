@@ -1,6 +1,7 @@
 import type { PlatformService } from './PlatformService';
 
 const STORAGE_KEY = 'mistrial_deal_run_v1';
+const CAREER_KEY = 'mistrial_deal_career_v1';
 const MUTE_KEY = 'mistrial_deal_muted_v1';
 
 export class WebPlatformService implements PlatformService {
@@ -49,6 +50,22 @@ export class WebPlatformService implements PlatformService {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore storage errors
+    }
+  }
+
+  async saveCareer(serializedCareer: string): Promise<void> {
+    try {
+      window.localStorage.setItem(CAREER_KEY, serializedCareer);
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  async loadCareer(): Promise<string | null> {
+    try {
+      return window.localStorage.getItem(CAREER_KEY);
+    } catch {
+      return null;
     }
   }
 

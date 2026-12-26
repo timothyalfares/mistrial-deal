@@ -21,6 +21,8 @@ import { nextFloat, shuffle } from './rng';
 import type { CombatAction, CombatEvent, CombatState } from './state';
 import { createCombatState } from './state';
 
+export type RunDifficulty = 'STANDARD' | 'SUPREME';
+
 export type RunPhase =
   | 'MAP'
   | 'COMBAT'
@@ -61,6 +63,7 @@ export interface DocketNode {
   witnessId?: string;
   witnessName?: string;
   bossTwistId?: BossTwistId;
+  bossTwist2Id?: BossTwistId;
   mediaHeadlineId?: MediaHeadlineId;
   mediaHeadlineText?: string;
   courthouseEventId?: CourthouseEventId;
@@ -104,6 +107,7 @@ export interface RunState {
   seed: number;
   rngState: number;
   archetype: Archetype;
+  difficulty: RunDifficulty;
   phase: RunPhase;
   deckCardIds: string[];
   upgradedDeckIndices: number[];
@@ -237,6 +241,7 @@ function rollJurorSeats(
 export function buildDocketMap(
   roster: RosterData,
   rngState: number,
+  difficulty: RunDifficulty = 'STANDARD',
 ): { nodes: DocketNode[]; nextRngState: number } {
   const firstRoll = shuffle(roster.judges, rngState);
   const secondRoll = shuffle(roster.judges, firstRoll.nextState);
@@ -538,6 +543,9 @@ export function buildDocketMap(
                 kind: 'TRIAL',
                 trialId: 'trial_03',
                 ...(bossTwistRoll.value[0] ? { bossTwistId: bossTwistRoll.value[0].id } : {}),
+                ...(difficulty === 'SUPREME' && bossTwistRoll.value[1]
+                  ? { bossTwist2Id: bossTwistRoll.value[1].id }
+                  : {}),
                 nextIds: [],
               },
               witnessB1,
@@ -811,16 +819,18 @@ function buildEventOptions(
 
 export function createRunState(
   roster: RosterData,
-  options: { seed: number; archetype: Archetype },
+  options: { seed: number; archetype: Archetype; difficulty?: RunDifficulty },
 ): RunDispatchResult {
   const starter = roster.starterDecks[options.archetype];
   const normalizedSeed = options.seed >>> 0;
-  const builtMap = buildDocketMap(roster, normalizedSeed);
+  const difficulty: RunDifficulty = options.difficulty ?? 'STANDARD';
+  const builtMap = buildDocketMap(roster, normalizedSeed, difficulty);
 
   const state: RunState = {
     seed: normalizedSeed,
     rngState: builtMap.nextRngState,
     archetype: options.archetype,
+    difficulty,
     phase: 'MAP',
     deckCardIds: [...starter.cardIds],
     upgradedDeckIndices: [],
@@ -1053,8 +1063,11 @@ export function dispatchRun(
           ...(node.juryProfileSummary !== undefined
             ? { juryProfileSummary: node.juryProfileSummary }
             : {}),
-          ...(node.juryTargetMultiplier !== undefined
-            ? { juryTargetMultiplier: node.juryTargetMultiplier }
+          ...(node.juryTargetMultiplier !== undefined || state.difficulty === 'SUPREME'
+            ? {
+                juryTargetMultiplier:
+                  (node.juryTargetMultiplier ?? 1) * (state.difficulty === 'SUPREME' ? 1.1 : 1),
+              }
             : {}),
           ...(FEATURES.jurorSeatPerks && node.jurorSeatIds !== undefined
             ? { jurorSeatIds: node.jurorSeatIds }
@@ -1066,11 +1079,15 @@ export function dispatchRun(
           ...(node.witnessTraitSummary !== undefined
             ? { witnessTraitSummary: node.witnessTraitSummary }
             : {}),
-          ...(node.witnessMaxMultiplier !== undefined
-            ? { witnessMaxMultiplier: node.witnessMaxMultiplier }
+          ...(node.witnessMaxMultiplier !== undefined || state.difficulty === 'SUPREME'
+            ? {
+                witnessMaxMultiplier:
+                  (node.witnessMaxMultiplier ?? 1) * (state.difficulty === 'SUPREME' ? 1.12 : 1),
+              }
             : {}),
           ...(node.witnessId !== undefined ? { witnessId: node.witnessId } : {}),
           ...(node.bossTwistId !== undefined ? { bossTwistId: node.bossTwistId } : {}),
+          ...(node.bossTwist2Id !== undefined ? { bossTwist2Id: node.bossTwist2Id } : {}),
           ...(node.mediaHeadlineId !== undefined ? { mediaHeadlineId: node.mediaHeadlineId } : {}),
           ...(node.mediaHeadlineText !== undefined
             ? { mediaHeadlineText: node.mediaHeadlineText }
@@ -1130,7 +1147,8 @@ export function dispatchRun(
             ? [...state.completedNodeIds, nodeId]
             : state.completedNodeIds;
 
-        const carriedSweat = Math.floor(nextCombat.sweat * 0.4);
+        const carryRatio = state.difficulty === 'SUPREME' ? 0.55 : 0.4;
+        const carriedSweat = Math.floor(nextCombat.sweat * carryRatio);
 
         if (isFinalBoss) {
           runEvents.push({

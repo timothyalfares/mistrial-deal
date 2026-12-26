@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  createEmptyCareerRecord,
+  parseCareerRecord,
+  recordRunOutcome,
+  serializeCareerRecord,
+  type CareerRecord,
+  type RecordedRunMeta,
+} from '../engine/career';
 import { loadRosterData } from '../engine/dataLoader';
-import type { RunAction, RunEvent, RunState } from '../engine/run';
+import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
 import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
 import type { CombatEvent } from '../engine/state';
 import { WebPlatformService } from '../services/WebPlatformService';
@@ -96,6 +104,9 @@ export function App() {
   const [entryScreen, setEntryScreen] = useState<'TITLE' | 'SELECT'>('TITLE');
   const [session, setSession] = useState<RunSession | null>(null);
   const [savedSession, setSavedSession] = useState<RunSession | null>(null);
+  const [careerRecord, setCareerRecord] = useState<CareerRecord>(() => createEmptyCareerRecord());
+  const [lastRecordedMeta, setLastRecordedMeta] = useState<RecordedRunMeta | null>(null);
+  const recordedRunKeyRef = useRef<string | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
 
   useEffect(() => {
@@ -106,29 +117,44 @@ export function App() {
         setNextSeed(restored.runState.seed + 1);
       }
     });
+    void platform.loadCareer().then((raw) => {
+      setCareerRecord(parseCareerRecord(raw));
+    });
   }, []);
 
   useEffect(() => {
     if (!session) return;
-    const phase = session.runState.phase;
+    const { phase, seed, totalTurns } = session.runState;
     if (phase === 'RUN_VICTORY' || phase === 'RUN_DEFEAT') {
       void platform.clearRun();
       setSavedSession(null);
+      const runKey = `${seed}_${phase}_${totalTurns}`;
+      if (recordedRunKeyRef.current !== runKey) {
+        recordedRunKeyRef.current = runKey;
+        setCareerRecord((prev) => {
+          const updated = recordRunOutcome(prev, session.runState, Date.now());
+          setLastRecordedMeta(updated.meta);
+          void platform.saveCareer(serializeCareerRecord(updated.record));
+          return updated.record;
+        });
+      }
     } else {
       void platform.saveRun(JSON.stringify(session));
     }
   }, [session]);
 
-  function startNewRun(archetype: Archetype) {
+  function startNewRun(archetype: Archetype, difficulty: RunDifficulty = 'STANDARD') {
     const seed = nextSeed;
     setNextSeed((s) => s + 1);
-    const created = createRunState(roster, { seed, archetype });
+    const created = createRunState(roster, { seed, archetype, difficulty });
     const nextSession: RunSession = {
       runState: created.state,
       lastCombatEvents: created.combatEvents,
       actionSeq: 0,
     };
     setSavedSession(null);
+    setLastRecordedMeta(null);
+    recordedRunKeyRef.current = null;
     setSession(nextSession);
     platform.playSfx('gavel');
   }
@@ -199,6 +225,7 @@ export function App() {
       content = (
         <TitleScreen
           savedRunLabel={savedLabel}
+          careerRecord={careerRecord}
           muted={muted}
           onToggleMute={toggleMute}
           onStartSelect={openDefenderSelect}
@@ -209,6 +236,7 @@ export function App() {
       content = (
         <ArchetypeSelect
           roster={roster}
+          careerRecord={careerRecord}
           savedRunLabel={savedLabel}
           muted={muted}
           onToggleMute={toggleMute}
@@ -245,7 +273,7 @@ export function App() {
                 state: activeCombat,
                 events: lastCombatEvents,
                 actionSeq,
-                runLabel: `${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon + 1}/${getTotalTrialCount(runState)}`,
+                runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon + 1}/${getTotalTrialCount(runState)}`,
                 muted,
                 onToggleMute: toggleMute,
                 onPlayCard: (handIndex) =>
@@ -290,7 +318,14 @@ export function App() {
 
       case 'RUN_VICTORY':
       case 'RUN_DEFEAT':
-        content = <RunSummaryView runState={runState} onNewRun={startAnotherRun} />;
+        content = (
+          <RunSummaryView
+            runState={runState}
+            careerRecord={careerRecord}
+            recordedMeta={lastRecordedMeta}
+            onNewRun={startAnotherRun}
+          />
+        );
         break;
     }
   }

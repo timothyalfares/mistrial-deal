@@ -317,7 +317,9 @@ export function DocketMapView({
                             )}
                             {showRules && isBoss && node.bossTwistId && (
                               <div className="docket-node__rule docket-node__rule--twist">
-                                Halfway Twist: Random Courtroom Bombshell at 50% Jury
+                                {node.bossTwist2Id
+                                  ? 'Supreme Double Twist: 2 Bombshells at 50% & 75% Jury'
+                                  : 'Halfway Twist: Random Courtroom Bombshell at 50% Jury'}
                               </div>
                             )}
                           </button>

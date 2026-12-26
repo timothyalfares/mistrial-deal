@@ -74,6 +74,10 @@ export interface CombatState {
   bossTwistName: string | null;
   bossTwistSummary: string | null;
   bossTwistTriggered: boolean;
+  bossTwist2Id: BossTwistId | null;
+  bossTwist2Name: string | null;
+  bossTwist2Summary: string | null;
+  bossTwist2Triggered: boolean;
   mediaHeadlineId: MediaHeadlineId | null;
   mediaHeadlineText: string | null;
   mediaHeadlineSummary: string | null;
@@ -184,6 +188,7 @@ export interface CreateCombatOptions {
   witnessMaxMultiplier?: number;
   witnessId?: string;
   bossTwistId?: BossTwistId | null;
+  bossTwist2Id?: BossTwistId | null;
   mediaHeadlineId?: MediaHeadlineId | null;
   mediaHeadlineText?: string;
 }
@@ -379,6 +384,14 @@ export function createCombatState(
   const bossTwistName = bossTwistDef?.name ?? null;
   const bossTwistSummary = bossTwistDef?.summary ?? null;
 
+  const bossTwist2Def =
+    options.bossTwist2Id !== undefined && options.bossTwist2Id !== null
+      ? roster.bossTwists.find((t) => t.id === options.bossTwist2Id)
+      : undefined;
+  const bossTwist2Id = bossTwist2Def?.id ?? null;
+  const bossTwist2Name = bossTwist2Def?.name ?? null;
+  const bossTwist2Summary = bossTwist2Def?.summary ?? null;
+
   const upgradedSet = new Set(options.upgradedDeckIndices ?? []);
   let nextInstanceSeq = 1;
   const instances: CardInstance[] = deckCardIds.map((cardId, idx) => ({
@@ -447,6 +460,10 @@ export function createCombatState(
     bossTwistName,
     bossTwistSummary,
     bossTwistTriggered: false,
+    bossTwist2Id,
+    bossTwist2Name,
+    bossTwist2Summary,
+    bossTwist2Triggered: false,
     mediaHeadlineId,
     mediaHeadlineText,
     mediaHeadlineSummary,

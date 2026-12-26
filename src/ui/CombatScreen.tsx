@@ -448,6 +448,20 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               </span>
             </div>
           )}
+          {state.bossTwist2Id !== null && (
+            <div className="detail-section">
+              <span className="detail-label">
+                {state.bossTwist2Triggered
+                  ? 'Supreme Twist (Active)'
+                  : 'Supreme Twist (At 75% Jury)'}
+              </span>
+              <span>
+                {state.bossTwist2Triggered && state.bossTwist2Name
+                  ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
+                  : 'A second courtroom bombshell fires with 25% Jury left!'}
+              </span>
+            </div>
+          )}
           <div className="detail-section">
             <span className="detail-label">Testimony</span>
             <span className="detail-quote">{witnessQuote}</span>
@@ -1161,6 +1175,20 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 {state.bossTwistTriggered && state.bossTwistName
                   ? `${state.bossTwistName} — ${state.bossTwistSummary}`
                   : 'A random courtroom bombshell triggers when Jury persuasion reaches 50%.'}
+              </span>
+            </div>
+          )}
+          {state.bossTwist2Id !== null && (
+            <div className="detail-section">
+              <span className="detail-label">
+                {state.bossTwist2Triggered
+                  ? 'Supreme Twist (Active)'
+                  : 'Supreme Twist (At 75% Jury)'}
+              </span>
+              <span>
+                {state.bossTwist2Triggered && state.bossTwist2Name
+                  ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
+                  : 'A second courtroom bombshell fires with 25% Jury left!'}
               </span>
             </div>
           )}

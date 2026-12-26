@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { CareerRecord } from '../engine/career';
+import { CaseHistoryModal } from './components/CaseHistoryModal';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
 import { DetailModal } from './components/DetailModal';
 import {
@@ -14,6 +16,7 @@ import {
 
 interface TitleScreenProps {
   savedRunLabel?: string | null;
+  careerRecord?: CareerRecord;
   muted: boolean;
   onToggleMute: () => void;
   onStartSelect: () => void;
@@ -53,12 +56,14 @@ const TEASER_CARDS = [
 
 export function TitleScreen({
   savedRunLabel,
+  careerRecord,
   muted,
   onToggleMute,
   onStartSelect,
   onResumeRun,
 }: TitleScreenProps) {
   const [showRules, setShowRules] = useState(false);
+  const [showRecord, setShowRecord] = useState(false);
 
   return (
     <div className="title-screen">
@@ -138,6 +143,15 @@ export function TitleScreen({
                 >
                   How to Play
                 </button>
+                {careerRecord && (
+                  <button
+                    type="button"
+                    className="btn title-secondary-btn"
+                    onClick={() => setShowRecord(true)}
+                  >
+                    Record{careerRecord.totalRuns > 0 ? ` (${careerRecord.totalWins}–${careerRecord.totalRuns - careerRecord.totalWins})` : ''}
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -156,13 +170,24 @@ export function TitleScreen({
                 </span>
               </button>
 
-              <button
-                type="button"
-                className="btn title-secondary-btn"
-                onClick={() => setShowRules(true)}
-              >
-                How to Play
-              </button>
+              <div className="title-actions__row">
+                <button
+                  type="button"
+                  className="btn title-secondary-btn"
+                  onClick={() => setShowRules(true)}
+                >
+                  How to Play
+                </button>
+                {careerRecord && (
+                  <button
+                    type="button"
+                    className="btn title-secondary-btn"
+                    onClick={() => setShowRecord(true)}
+                  >
+                    Record{careerRecord.totalRuns > 0 ? ` (${careerRecord.totalWins}–${careerRecord.totalRuns - careerRecord.totalWins})` : ''}
+                  </button>
+                )}
+              </div>
             </>
           )}
         </nav>
@@ -191,7 +216,7 @@ export function TitleScreen({
         <span className="title-footer__dot" aria-hidden="true" />
         <span>36 Cards</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>20 Relics</span>
+        <span>20 Stash</span>
       </footer>
 
       {showRules && (
@@ -310,6 +335,10 @@ export function TitleScreen({
             )}
           </div>
         </DetailModal>
+      )}
+
+      {showRecord && careerRecord && (
+        <CaseHistoryModal record={careerRecord} onClose={() => setShowRecord(false)} />
       )}
     </div>
   );
