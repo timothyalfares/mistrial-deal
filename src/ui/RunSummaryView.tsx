@@ -78,6 +78,17 @@ export function RunSummaryView({
             <div className="verdict-career-callout tnum">{calloutParts.join(' · ')}</div>
           )}
 
+          {won && (
+            <div className="verdict-teaser" role="note">
+              <span className="verdict-teaser__kicker">Act II · Coming Soon</span>
+              <p className="verdict-teaser__text">
+                {isSupreme
+                  ? 'You overturned the Supreme Showdown at max heat. Federal Appeals is coming to the docket soon.'
+                  : 'The DA isn\u2019t done with you yet. Federal Appeals (Act II) is on the docket soon \u2014 try Supreme Appeals while you wait.'}
+              </p>
+            </div>
+          )}
+
           <button type="button" className="btn btn--primary" onClick={onNewRun}>
             Start New Run
           </button>
