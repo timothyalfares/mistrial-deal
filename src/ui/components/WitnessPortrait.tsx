@@ -1,3 +1,4 @@
+import { sanitizeAssetPath } from '../../engine/saveValidation';
 import type { CombatEvent } from '../../engine/state';
 
 interface WitnessPortraitProps {
@@ -42,7 +43,8 @@ export function getWitnessQuote(
 }
 
 export function getWitnessArt(trialId: string, overridePortrait?: string | null): string {
-  return overridePortrait ?? WITNESS_ART[trialId] ?? '/assets/witness_brenda.jpg';
+  const safeOverride = sanitizeAssetPath(overridePortrait);
+  return safeOverride ?? WITNESS_ART[trialId] ?? '/assets/witness_brenda.jpg';
 }
 
 export function WitnessPortrait({ trialId, witnessBroken }: WitnessPortraitProps) {

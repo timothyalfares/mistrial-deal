@@ -8,6 +8,7 @@ import {
   type RecordedRunMeta,
 } from '../engine/career';
 import { loadRosterData } from '../engine/dataLoader';
+import { validateSavedRunState } from '../engine/saveValidation';
 import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
 import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
 import type { CombatEvent } from '../engine/state';
@@ -34,19 +35,23 @@ interface RunSession {
 function parseSavedSession(raw: string | null): RunSession | null {
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as RunSession;
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      parsed.runState &&
-      Array.isArray(parsed.runState.deckCardIds) &&
-      typeof parsed.runState.phase === 'string' &&
-      parsed.runState.phase !== 'RUN_VICTORY' &&
-      parsed.runState.phase !== 'RUN_DEFEAT'
-    ) {
-      return parsed;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
     }
-    return null;
+    const obj = parsed as Record<string, unknown>;
+    const validRunState = validateSavedRunState(obj['runState'], roster);
+    if (!validRunState) return null;
+    return {
+      runState: validRunState,
+      lastCombatEvents: Array.isArray(obj['lastCombatEvents'])
+        ? (obj['lastCombatEvents'] as CombatEvent[])
+        : [],
+      actionSeq:
+        typeof obj['actionSeq'] === 'number' && Number.isFinite(obj['actionSeq']) && obj['actionSeq'] >= 0
+          ? Math.floor(obj['actionSeq'])
+          : 0,
+    };
   } catch {
     return null;
   }

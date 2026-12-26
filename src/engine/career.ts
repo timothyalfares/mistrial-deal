@@ -172,6 +172,7 @@ export function parseCareerRecord(raw: string | null): CareerRecord {
     const byArchRaw = obj['byArchetype'];
     if (byArchRaw && typeof byArchRaw === 'object' && !Array.isArray(byArchRaw)) {
       for (const arch of ARCHETYPES) {
+        if (!Object.hasOwn(byArchRaw, arch)) continue;
         const entry = (byArchRaw as Record<string, unknown>)[arch];
         if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
           const e = entry as Record<string, unknown>;

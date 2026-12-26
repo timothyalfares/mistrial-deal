@@ -1,0 +1,194 @@
+import type { Archetype, CardInstance } from '../types/cards';
+import type { RosterData } from './dataLoader';
+import type { RunDifficulty, RunState } from './run';
+import type { CombatState } from './state';
+
+const ACTIVE_PHASES = new Set<string>(['MAP', 'COMBAT', 'DRAFT', 'EVENT']);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNonNeg(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * Only permit local editorial artwork stored under `/assets/`.
+ * Rejects external URLs, protocol-relative paths, `javascript:`, `data:`, and `..` traversal.
+ */
+export function sanitizeAssetPath(path: string | null | undefined): string | null {
+  if (typeof path !== 'string') return null;
+  if (!path.startsWith('/assets/')) return null;
+  if (path.includes('..') || path.includes('\\') || /[\s<>"'`]/.test(path)) return null;
+  return path;
+}
+
+function isValidCardInstanceList(
+  value: unknown,
+  validCardIds: ReadonlySet<string>,
+): value is CardInstance[] {
+  if (!Array.isArray(value)) return false;
+  return value.every(
+    (item) =>
+      isRecord(item) &&
+      typeof item['instanceId'] === 'string' &&
+      typeof item['cardId'] === 'string' &&
+      validCardIds.has(item['cardId']),
+  );
+}
+
+function sanitizeCombatState(
+  raw: unknown,
+  roster: RosterData,
+  validCardIds: ReadonlySet<string>,
+  validTrialIds: ReadonlySet<string>,
+): CombatState | null {
+  if (!isRecord(raw)) return null;
+  if (typeof raw['trialId'] !== 'string' || !validTrialIds.has(raw['trialId'])) return null;
+  if (
+    !isFiniteNonNeg(raw['energy']) ||
+    !isFiniteNonNeg(raw['sweat']) ||
+    !isFiniteNonNeg(raw['maxSweat']) ||
+    raw['maxSweat'] < 15 ||
+    !isFiniteNonNeg(raw['juryScore']) ||
+    !isFiniteNonNeg(raw['targetJuryScore']) ||
+    raw['targetJuryScore'] <= 0 ||
+    !isFiniteNonNeg(raw['turn'])
+  ) {
+    return null;
+  }
+  if (
+    !isValidCardInstanceList(raw['drawPile'], validCardIds) ||
+    !isValidCardInstanceList(raw['hand'], validCardIds) ||
+    !isValidCardInstanceList(raw['discardPile'], validCardIds) ||
+    !isValidCardInstanceList(raw['exhaustPile'], validCardIds)
+  ) {
+    return null;
+  }
+
+  const safePortrait = sanitizeAssetPath(
+    typeof raw['witnessPortrait'] === 'string' ? raw['witnessPortrait'] : null,
+  );
+
+  const validBossTwistIds = new Set<string>(roster.bossTwists.map((t) => t.id));
+  const bossTwist2Id =
+    typeof raw['bossTwist2Id'] === 'string' && validBossTwistIds.has(raw['bossTwist2Id'])
+      ? (raw['bossTwist2Id'] as CombatState['bossTwist2Id'])
+      : null;
+
+  return {
+    ...(raw as unknown as CombatState),
+    witnessPortrait: safePortrait,
+    juryTippingPointTriggered:
+      typeof raw['juryTippingPointTriggered'] === 'boolean'
+        ? raw['juryTippingPointTriggered']
+        : false,
+    bossTwist2Id,
+    bossTwist2Name:
+      bossTwist2Id !== null && typeof raw['bossTwist2Name'] === 'string'
+        ? raw['bossTwist2Name']
+        : null,
+    bossTwist2Summary:
+      bossTwist2Id !== null && typeof raw['bossTwist2Summary'] === 'string'
+        ? raw['bossTwist2Summary']
+        : null,
+    bossTwist2Triggered:
+      typeof raw['bossTwist2Triggered'] === 'boolean' ? raw['bossTwist2Triggered'] : false,
+  } as CombatState;
+}
+
+/**
+ * Validates and normalizes a saved `RunState` from `localStorage`.
+ * Returns `null` if the save is corrupted, tampered with, or references unknown roster IDs.
+ */
+export function validateSavedRunState(raw: unknown, roster: RosterData): RunState | null {
+  if (!isRecord(raw)) return null;
+
+  const phase = raw['phase'];
+  if (typeof phase !== 'string' || !ACTIVE_PHASES.has(phase)) return null;
+
+  const archetype = raw['archetype'];
+  if (typeof archetype !== 'string' || !roster.archetypes.includes(archetype as Archetype)) {
+    return null;
+  }
+
+  const validCardIds = new Set<string>([
+    ...roster.cards.map((c) => c.id),
+    ...roster.sanctionCards.map((c) => c.id),
+  ]);
+  const validRelicIds = new Set<string>(roster.relics.map((r) => r.id));
+  const validTrialIds = new Set<string>(roster.trials.map((t) => t.id));
+
+  const deckCardIds = raw['deckCardIds'];
+  if (
+    !Array.isArray(deckCardIds) ||
+    deckCardIds.length === 0 ||
+    !deckCardIds.every((id) => typeof id === 'string' && validCardIds.has(id))
+  ) {
+    return null;
+  }
+
+  const relicIds = raw['relicIds'];
+  if (
+    !Array.isArray(relicIds) ||
+    !relicIds.every((id) => typeof id === 'string' && validRelicIds.has(id))
+  ) {
+    return null;
+  }
+
+  const mapNodes = raw['mapNodes'];
+  if (
+    !Array.isArray(mapNodes) ||
+    mapNodes.length === 0 ||
+    !mapNodes.every(
+      (n) =>
+        isRecord(n) &&
+        typeof n['id'] === 'string' &&
+        typeof n['kind'] === 'string' &&
+        isFiniteNonNeg(n['row']),
+    )
+  ) {
+    return null;
+  }
+
+  if (
+    !isFiniteNonNeg(raw['seed']) ||
+    !isFiniteNonNeg(raw['rngState']) ||
+    !isFiniteNonNeg(raw['sweat']) ||
+    !isFiniteNonNeg(raw['maxSweat']) ||
+    raw['maxSweat'] < 15 ||
+    !isFiniteNonNeg(raw['maxEnergy']) ||
+    !isFiniteNonNeg(raw['trialsWon']) ||
+    !isFiniteNonNeg(raw['totalTurns']) ||
+    !isFiniteNonNeg(raw['totalSanctions'])
+  ) {
+    return null;
+  }
+
+  let activeCombat: CombatState | null = null;
+  if (phase === 'COMBAT') {
+    activeCombat = sanitizeCombatState(raw['activeCombat'], roster, validCardIds, validTrialIds);
+    if (!activeCombat) return null;
+  }
+
+  const difficulty: RunDifficulty = raw['difficulty'] === 'SUPREME' ? 'SUPREME' : 'STANDARD';
+  const upgradedDeckIndices = Array.isArray(raw['upgradedDeckIndices'])
+    ? raw['upgradedDeckIndices'].filter(
+        (idx): idx is number =>
+          typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < deckCardIds.length,
+      )
+    : [];
+
+  return {
+    ...(raw as unknown as RunState),
+    difficulty,
+    upgradedDeckIndices,
+    activeCombat,
+    eventTitle: typeof raw['eventTitle'] === 'string' ? raw['eventTitle'] : null,
+    eventFlavor: typeof raw['eventFlavor'] === 'string' ? raw['eventFlavor'] : null,
+    eventResult: isRecord(raw['eventResult'])
+      ? (raw['eventResult'] as unknown as RunState['eventResult'])
+      : null,
+  };
+}
