@@ -11,9 +11,10 @@ import { loadRosterData } from '../engine/dataLoader';
 import { validateSavedRunState } from '../engine/saveValidation';
 import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
 import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
-import type { CombatEvent } from '../engine/state';
+import type { CombatEvent, CombatState } from '../engine/state';
 import { WebPlatformService } from '../services/WebPlatformService';
 import type { Archetype } from '../types/cards';
+import type { SfxId } from '../types/platform';
 import { ArchetypeSelect } from './ArchetypeSelect';
 import { CombatScreen } from './CombatScreen';
 import { DocketMapView } from './DocketMapView';
@@ -22,6 +23,7 @@ import { EventView } from './EventView';
 import { RunSummaryView } from './RunSummaryView';
 import { TitleScreen } from './TitleScreen';
 import { RotateDeviceOverlay } from './components/RotateDeviceOverlay';
+import { TrialVictoryOverlay } from './components/TrialVictoryOverlay';
 
 const roster = loadRosterData();
 const platform = new WebPlatformService();
@@ -58,50 +60,70 @@ function parseSavedSession(raw: string | null): RunSession | null {
 }
 
 function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): void {
+  const queue: Array<{ id: SfxId; delaySec: number; haptic?: 'light' | 'medium' | 'heavy' }> = [];
+  const push = (id: SfxId, haptic?: 'light' | 'medium' | 'heavy') => {
+    if (queue.length >= 3) return;
+    if (queue.some((q) => q.id === id)) return;
+    const delaySec = queue.length === 0 ? 0 : queue.length === 1 ? 0.065 : 0.14;
+    queue.push({ id, delaySec, ...(haptic ? { haptic } : {}) });
+  };
+
+  // Terminal / high-drama run outcomes first
   if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'VICTORY')) {
-    platform.playSfx('victory');
-    platform.triggerHaptic('heavy');
-    return;
+    push('victory', 'heavy');
+  } else if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'DEFEAT')) {
+    push('defeat', 'heavy');
+  } else if (combatEvents.some((e) => e.type === 'TRIAL_WON')) {
+    push('trial_won', 'heavy');
+  } else if (combatEvents.some((e) => e.type === 'TRIAL_LOST')) {
+    push('trial_lost', 'heavy');
   }
-  if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'DEFEAT')) {
-    platform.playSfx('defeat');
-    platform.triggerHaptic('heavy');
-    return;
+
+  // Run-level actions (draft, notarize, purge, relics, events)
+  if (runEvents.some((e) => e.type === 'CARD_UPGRADED')) push('notarize', 'medium');
+  if (runEvents.some((e) => e.type === 'CARD_PURGED')) push('purge', 'medium');
+  if (runEvents.some((e) => e.type === 'CARD_DRAFTED')) push('draft_pick', 'light');
+  if (runEvents.some((e) => e.type === 'RELIC_ACQUIRED')) push('relic_ping', 'light');
+
+  // Causal combat cues (layered instead of early-returning!)
+  if (combatEvents.some((e) => e.type === 'CARD_PLAYED')) push('card_play', 'light');
+  if (combatEvents.some((e) => e.type === 'MEDIA_HEADLINE_ACTIVE')) push('breaking_news', 'light');
+  if (combatEvents.some((e) => e.type === 'MISTRIAL_DEAL_CUT')) push('deal', 'heavy');
+  if (combatEvents.some((e) => e.type === 'BOSS_TWIST_TRIGGERED')) push('boss_twist', 'heavy');
+  if (combatEvents.some((e) => e.type === 'GOTCHA_TRIGGERED')) push('gotcha', 'medium');
+  if (combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) push('crack', 'medium');
+  if (combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) push('circus', 'medium');
+  if (combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) push('sanction', 'heavy');
+  if (combatEvents.some((e) => e.type === 'JURY_TIPPING_POINT')) push('tipping_point', 'medium');
+
+  const enemyAction = combatEvents.find((e) => e.type === 'ENEMY_ACTION_RESOLVED');
+  if (enemyAction && enemyAction.type === 'ENEMY_ACTION_RESOLVED') {
+    if (enemyAction.sweatBlocked > 0 && enemyAction.sweatTaken === 0) {
+      push('block', 'light');
+    } else {
+      push('gavel', 'light');
+    }
   }
-  if (combatEvents.some((e) => e.type === 'MISTRIAL_DEAL_CUT')) {
-    platform.playSfx('deal');
-    platform.triggerHaptic('heavy');
-    return;
+
+  for (const item of queue) {
+    platform.playSfx(item.id, { delaySec: item.delaySec });
   }
-  if (combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) {
-    platform.playSfx('sanction');
-    platform.triggerHaptic('heavy');
-    return;
+  const strongestHaptic = queue.find((q) => q.haptic === 'heavy')?.haptic
+    ?? queue.find((q) => q.haptic === 'medium')?.haptic
+    ?? queue.find((q) => q.haptic === 'light')?.haptic;
+  if (strongestHaptic) {
+    platform.triggerHaptic(strongestHaptic);
   }
-  if (combatEvents.some((e) => e.type === 'GOTCHA_TRIGGERED')) {
-    platform.playSfx('gotcha');
-    platform.triggerHaptic('medium');
-    return;
-  }
-  if (combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) {
-    platform.playSfx('circus');
-    platform.triggerHaptic('medium');
-    return;
-  }
-  if (combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) {
-    platform.playSfx('crack');
-    platform.triggerHaptic('medium');
-    return;
-  }
-  if (combatEvents.some((e) => e.type === 'ENEMY_ACTION_RESOLVED')) {
-    platform.playSfx('gavel');
-    platform.triggerHaptic('light');
-    return;
-  }
-  if (combatEvents.some((e) => e.type === 'CARD_PLAYED')) {
-    platform.playSfx('card_play');
-    platform.triggerHaptic('light');
-  }
+}
+
+interface PendingVictory {
+  combat: CombatState;
+  isFinalBoss: boolean;
+  isSupreme: boolean;
+  carriedSweat: number;
+  maxSweat: number;
+  events: CombatEvent[];
+  actionSeq: number;
 }
 
 export function App() {
@@ -109,6 +131,7 @@ export function App() {
   const [entryScreen, setEntryScreen] = useState<'TITLE' | 'SELECT'>('TITLE');
   const [session, setSession] = useState<RunSession | null>(null);
   const [savedSession, setSavedSession] = useState<RunSession | null>(null);
+  const [pendingVictory, setPendingVictory] = useState<PendingVictory | null>(null);
   const [careerRecord, setCareerRecord] = useState<CareerRecord>(() => createEmptyCareerRecord());
   const [lastRecordedMeta, setLastRecordedMeta] = useState<RecordedRunMeta | null>(null);
   const recordedRunKeyRef = useRef<string | null>(null);
@@ -158,6 +181,7 @@ export function App() {
       actionSeq: 0,
     };
     setSavedSession(null);
+    setPendingVictory(null);
     setLastRecordedMeta(null);
     recordedRunKeyRef.current = null;
     setSession(nextSession);
@@ -183,31 +207,50 @@ export function App() {
   }
 
   function applyRunAction(action: RunAction) {
-    setSession((prev) => {
-      if (!prev) return prev;
-      const result = dispatchRun(prev.runState, action, roster);
-      playFeedbackSfx(result.events, result.combatEvents);
-      return {
-        runState: result.state,
-        lastCombatEvents: result.combatEvents,
-        actionSeq: action.type === 'COMBAT_ACTION' ? prev.actionSeq + 1 : 0,
-      };
+    if (!session) return;
+    const prev = session;
+    const result = dispatchRun(prev.runState, action, roster);
+    // Fire SFX outside state updater so React StrictMode never double-triggers audio!
+    playFeedbackSfx(result.events, result.combatEvents);
+    const nextActionSeq = action.type === 'COMBAT_ACTION' ? prev.actionSeq + 1 : 0;
+
+    if (
+      prev.runState.phase === 'COMBAT' &&
+      (result.state.phase === 'DRAFT' || result.state.phase === 'RUN_VICTORY') &&
+      result.state.activeCombat
+    ) {
+      setPendingVictory({
+        combat: result.state.activeCombat,
+        isFinalBoss: result.state.phase === 'RUN_VICTORY',
+        isSupreme: result.state.difficulty === 'SUPREME',
+        carriedSweat: result.state.sweat,
+        maxSweat: result.state.maxSweat,
+        events: result.combatEvents,
+        actionSeq: nextActionSeq,
+      });
+    }
+
+    setSession({
+      runState: result.state,
+      lastCombatEvents: result.combatEvents,
+      actionSeq: nextActionSeq,
     });
   }
 
   function openDefenderSelect() {
-    platform.playSfx('card_play');
+    platform.playSfx('ui_click');
     setEntryScreen('SELECT');
   }
 
   function returnToTitle() {
-    platform.playSfx('card_play');
+    platform.playSfx('ui_click');
     setEntryScreen('TITLE');
   }
 
   function abandonRun() {
     void platform.clearRun();
     setSavedSession(null);
+    setPendingVictory(null);
     setSession(null);
     setEntryScreen('TITLE');
   }
@@ -215,6 +258,7 @@ export function App() {
   function startAnotherRun() {
     void platform.clearRun();
     setSavedSession(null);
+    setPendingVictory(null);
     setSession(null);
     setEntryScreen('SELECT');
   }
@@ -255,7 +299,37 @@ export function App() {
   } else {
     const { runState, lastCombatEvents, actionSeq } = session;
 
-    switch (runState.phase) {
+    if (pendingVictory) {
+      content = (
+        <>
+          <CombatScreen
+            externalCombat={{
+              state: pendingVictory.combat,
+              events: pendingVictory.events,
+              actionSeq: pendingVictory.actionSeq,
+              runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon}/${getTotalTrialCount(runState)}`,
+              muted,
+              onToggleMute: toggleMute,
+              onPlayCard: () => {},
+              onCutMistrialDeal: () => {},
+              onEndTurn: () => {},
+              onAbandonRun: abandonRun,
+            }}
+          />
+          <TrialVictoryOverlay
+            combat={pendingVictory.combat}
+            isFinalBoss={pendingVictory.isFinalBoss}
+            isSupreme={pendingVictory.isSupreme}
+            carriedSweat={pendingVictory.carriedSweat}
+            maxSweat={pendingVictory.maxSweat}
+            onContinue={() => {
+              platform.playSfx('ui_click');
+              setPendingVictory(null);
+            }}
+          />
+        </>
+      );
+    } else switch (runState.phase) {
       case 'MAP':
         content = (
           <DocketMapView

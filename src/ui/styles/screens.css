@@ -2969,6 +2969,115 @@
   color: var(--text-soft);
 }
 
+/* ─── Trial Victory Celebration Overlay ─── */
+.trial-win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(32, 180, 118, 0.22) 0%,
+    rgba(11, 13, 18, 0.72) 55%,
+    rgba(11, 13, 18, 0.88) 100%
+  );
+  backdrop-filter: blur(5px);
+  animation: trialWinFade 180ms ease-out both;
+}
+
+.trial-win-card {
+  width: min(440px, 100%);
+  padding: 28px 26px;
+  border-radius: var(--radius-lg);
+  background: rgba(19, 22, 31, 0.96);
+  border: 1px solid rgba(32, 180, 118, 0.55);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(32, 180, 118, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.trial-win-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: var(--radius-xs);
+  border: 2.5px solid #5ee6a8;
+  background: rgba(32, 180, 118, 0.16);
+  color: #5ee6a8;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  transform: rotate(-3deg);
+  animation: verdictStampSlam 460ms var(--ease-spring) 40ms both;
+}
+
+.trial-win-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text-bright);
+  line-height: 1.15;
+}
+
+.trial-win-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline-dark);
+  border-bottom: 1px solid var(--hairline-dark);
+}
+
+.trial-win-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.trial-win-stat span {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+.trial-win-stat strong {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--text-bright);
+}
+
+.trial-win-cool {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.trial-win-btn {
+  margin-top: 4px;
+  min-width: 190px;
+}
+
+@keyframes trialWinFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .career-summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
