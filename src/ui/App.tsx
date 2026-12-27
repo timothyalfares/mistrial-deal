@@ -22,7 +22,6 @@ import { DraftView } from './DraftView';
 import { EventView } from './EventView';
 import { RunSummaryView } from './RunSummaryView';
 import { TitleScreen } from './TitleScreen';
-import { RotateDeviceOverlay } from './components/RotateDeviceOverlay';
 import { TrialVictoryOverlay } from './components/TrialVictoryOverlay';
 
 const roster = loadRosterData();
@@ -409,10 +408,5 @@ export function App() {
     }
   }
 
-  return (
-    <>
-      {content}
-      <RotateDeviceOverlay />
-    </>
-  );
+  return <>{content}</>;
 }

@@ -295,7 +295,12 @@ export function ArchetypeSelect({
                 >
                   <div className="dossier-card__stripe" />
                   <div className="dossier-card__art">
-                    <img src={info.image} alt="" className="dossier-card__art-img" />
+                    <img
+                      src={info.image}
+                      alt=""
+                      className="dossier-card__art-img"
+                      decoding="async"
+                    />
                     <div className="dossier-card__art-scrim" aria-hidden="true" />
                     <div className="dossier-card__icon">
                       <ArchetypeIcon archetype={arch} size={17} />

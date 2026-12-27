@@ -642,60 +642,112 @@
   }
 }
 
-/* Compact Landscape Phones (e.g. 844×390, 667×375) */
-@media (max-height: 520px) and (orientation: landscape) {
+/* Narrow Tablet / Split-Screen (761px - 960px, tall viewports > 520px) */
+@media (min-width: 761px) and (max-width: 960px) and (min-height: 521px) {
   .combat-hand .md-card {
-    padding: 3px;
+    padding: 3.5px;
   }
   .combat-hand .md-card__banner {
-    padding: 3px 5px;
-    height: 24px;
+    height: 30px;
+    padding: 3px 4px;
     gap: 3px;
   }
   .combat-hand .md-card__cost {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
     font-size: 0.64rem;
-    border-width: 1px;
+    border-width: 1.5px;
   }
   .combat-hand .md-card__name {
     font-size: 0.62rem;
+    -webkit-line-clamp: 2;
+  }
+  .combat-hand .md-card__role {
+    display: none;
+  }
+  .combat-hand .md-card__art {
+    flex: 0 0 60px;
+    height: 60px;
+    margin: 3px 3px 0;
+  }
+  .combat-hand .md-card__alert {
+    font-size: 0.42rem;
+    padding: 1.5px 4px;
+  }
+  .combat-hand .md-card__body {
+    padding: 4px 5px;
+    min-height: 38px;
+  }
+  .combat-hand .md-fx {
+    font-size: 0.56rem;
+    line-height: 1.14;
+    gap: 3px;
+  }
+  .combat-hand .md-card__footer {
+    padding: 2px 5px;
+  }
+  .combat-hand .md-card__arch {
+    font-size: 0.43rem;
+  }
+  .combat-hand .md-card__hotkey {
+    display: none;
+  }
+}
+
+/* Compact Landscape Phones (e.g. iPhone 14 Pro 852×393, 667×375) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .combat-hand .md-card {
+    padding: 2.5px;
+  }
+  .combat-hand .md-card__banner {
+    padding: 2px 4px;
+    height: 22px;
+    gap: 3px;
+  }
+  .combat-hand .md-card__cost {
+    width: 17px;
+    height: 17px;
+    font-size: 0.6rem;
+    border-width: 1px;
+  }
+  .combat-hand .md-card__name {
+    font-size: 0.58rem;
     -webkit-line-clamp: 1;
   }
   .combat-hand .md-card__role {
     display: none;
   }
   .combat-hand .md-card__art {
-    flex: 0 0 40px;
-    height: 40px;
-    margin: 3px 3px 0;
-    border-width: 1.5px;
+    flex: 0 0 30px;
+    height: 30px;
+    margin: 2px 2px 0;
+    border-width: 1px;
   }
   .combat-hand .md-card__alert {
-    font-size: 0.42rem;
+    font-size: 0.4rem;
     padding: 1px 3px;
     bottom: 2px;
     right: 2px;
   }
   .combat-hand .md-card__body {
-    padding: 3px 4px;
-    min-height: 28px;
+    padding: 2px 4px;
+    min-height: 24px;
   }
   .combat-hand .md-card__effects {
-    gap: 1.5px;
+    gap: 1px;
   }
   .combat-hand .md-fx {
-    font-size: 0.52rem;
-    line-height: 1.1;
-    gap: 3.5px;
+    font-size: 0.5rem;
+    line-height: 1.08;
+    gap: 3px;
   }
   .combat-hand .md-fx__dot {
-    width: 4.5px;
-    height: 4.5px;
+    width: 4px;
+    height: 4px;
   }
   .combat-hand .md-fx__delta {
-    font-size: 0.46rem;
-    padding: 0 3px;
+    font-size: 0.44rem;
+    padding: 0 2px;
   }
   .combat-hand .md-card__footer {
     display: none;

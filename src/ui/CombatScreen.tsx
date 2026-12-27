@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnyCardDefinition } from '../engine/dataLoader';
 import { getCardById, getInstanceCardDef, getTrialById, loadRosterData } from '../engine/dataLoader';
 import { previewCardOutcome, previewEnemyIntent } from '../engine/preview';
@@ -252,7 +252,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     setShowTurnBanner(juice.turnBanner);
     const timer = window.setTimeout(() => setShowTurnBanner(null), 860);
     return () => window.clearTimeout(timer);
-  }, [juice.turnBanner]);
+  }, [juice.turnBanner, state.mediaHeadlineId]);
 
   useEffect(() => {
     if (!playedGhost) return;
@@ -313,46 +313,49 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
   const dealReady = canCutMistrialDeal(state);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (openPile !== null) {
-        if (e.key === 'Escape') setOpenPile(null);
-        return;
-      }
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')
-      ) {
-        return;
-      }
-      if (e.key.toLowerCase() === 'm' && externalCombat?.onToggleMute) {
-        externalCombat.onToggleMute();
-        return;
-      }
-      if (!isPlayerTurn) return;
-      if (e.key >= '1' && e.key <= '9') {
-        const idx = Number(e.key) - 1;
-        const inst = state.hand[idx];
-        if (inst) {
-          const card = getInstanceCardDef(roster, inst);
-          const cost = getEffectiveCardCost(state, card);
-          if (state.energy >= cost) {
-            e.preventDefault();
-            handlePlayCard(idx);
-          }
-        }
-      } else if (e.key === ' ' || e.key.toLowerCase() === 'e') {
-        e.preventDefault();
-        handleEndTurn();
-      } else if (e.key.toLowerCase() === 'd' && dealReady) {
-        e.preventDefault();
-        handleCutMistrialDeal();
-      }
+  const keydownRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keydownRef.current = (e: KeyboardEvent) => {
+    if (openPile !== null) {
+      if (e.key === 'Escape') setOpenPile(null);
+      return;
     }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  });
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')
+    ) {
+      return;
+    }
+    if (e.key.toLowerCase() === 'm' && externalCombat?.onToggleMute) {
+      externalCombat.onToggleMute();
+      return;
+    }
+    if (!isPlayerTurn) return;
+    if (e.key >= '1' && e.key <= '9') {
+      const idx = Number(e.key) - 1;
+      const inst = state.hand[idx];
+      if (inst) {
+        const card = getInstanceCardDef(roster, inst);
+        const cost = getEffectiveCardCost(state, card);
+        if (state.energy >= cost) {
+          e.preventDefault();
+          handlePlayCard(idx);
+        }
+      }
+    } else if (e.key === ' ' || e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      handleEndTurn();
+    } else if (e.key.toLowerCase() === 'd' && dealReady) {
+      e.preventDefault();
+      handleCutMistrialDeal();
+    }
+  };
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keydownRef.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const latestBanner = summarizeLatestEvent(events);
   const intentPreview = nextIntent ? previewEnemyIntent(state, nextIntent) : null;
@@ -612,7 +615,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </div>
 
           <div className="meter-track meter-track--lg">
-            <div className="meter-fill meter-fill--jury" style={{ width: `${juryPct}%` }} />
+            <div
+              className="meter-fill meter-fill--jury"
+              style={{ transform: `scaleX(${juryPct / 100})` }}
+            />
           </div>
 
           <div className="hud-jurors" aria-label={`Jury mood: ${Math.round(juryPct)}% convinced`}>
@@ -706,7 +712,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <div className="meter-track">
                 <div
                   className={`meter-fill ${isSweatDanger ? 'meter-fill--sweat' : 'meter-fill--sweat-calm'}`}
-                  style={{ width: `${sweatPct}%` }}
+                  style={{ transform: `scaleX(${sweatPct / 100})` }}
                 />
               </div>
             </div>
@@ -728,7 +734,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 <span className="hud-meter-val tnum">{state.drama}</span>
               </div>
               <div className="meter-track">
-                <div className="meter-fill meter-fill--drama" style={{ width: `${clampPct(state.drama, 100)}%` }} />
+                <div
+                  className="meter-fill meter-fill--drama"
+                  style={{ transform: `scaleX(${clampPct(state.drama, 100) / 100})` }}
+                />
                 <div className="meter-notches" aria-hidden="true">
                   <span />
                   <span />
@@ -752,7 +761,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <div className="meter-track">
                 <div
                   className="meter-fill meter-fill--contempt"
-                  style={{ width: `${clampPct(state.contempt, 100)}%` }}
+                  style={{ transform: `scaleX(${clampPct(state.contempt, 100) / 100})` }}
                 />
               </div>
             </div>
@@ -852,7 +861,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 juice.witnessSeq > 0 && juice.witnessKind ? `witness-anim--${juice.witnessKind}` : ''
               }`}
             >
-              <img src={witnessSrc} alt={witnessName} className="portrait-img" />
+              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
               {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
             </div>
 
@@ -873,7 +882,9 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 <div className="meter-track">
                   <div
                     className="meter-fill meter-fill--witness"
-                    style={{ width: `${clampPct(state.witnessCredibility, state.maxWitnessCredibility)}%` }}
+                    style={{
+                      transform: `scaleX(${clampPct(state.witnessCredibility, state.maxWitnessCredibility) / 100})`,
+                    }}
                   />
                 </div>
                 <span className="tnum">

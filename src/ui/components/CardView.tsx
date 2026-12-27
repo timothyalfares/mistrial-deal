@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { AnyCardDefinition } from '../../engine/dataLoader';
 import type { CardPreview } from '../../engine/preview';
 import { getCardArtSrc } from '../cardArt';
@@ -52,7 +53,7 @@ function renderEffectText(text: string) {
   );
 }
 
-export function CardView({
+export const CardView = memo(function CardView({
   card,
   effectiveCost,
   playable,
@@ -139,7 +140,6 @@ export function CardView({
             src={artSrc}
             alt=""
             className="md-card__art-img"
-            loading="lazy"
             decoding="async"
             draggable={false}
           />
@@ -262,4 +262,4 @@ export function CardView({
   }
 
   return <article className={classes}>{content}</article>;
-}
+});

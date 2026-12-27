@@ -242,7 +242,10 @@ export function MobileCombatView({
               </span>
             </div>
             <div className="meter-track">
-              <div className="meter-fill meter-fill--jury" style={{ width: `${juryPct}%` }} />
+              <div
+                className="meter-fill meter-fill--jury"
+                style={{ transform: `scaleX(${juryPct / 100})` }}
+              />
             </div>
           </div>
 
@@ -304,7 +307,7 @@ export function MobileCombatView({
             <div className="meter-track">
               <div
                 className={`meter-fill ${isSweatDanger ? 'meter-fill--sweat' : 'meter-fill--sweat-calm'}`}
-                style={{ width: `${sweatPct}%` }}
+                style={{ transform: `scaleX(${sweatPct / 100})` }}
               />
             </div>
           </button>
@@ -331,7 +334,7 @@ export function MobileCombatView({
             <div className="meter-track">
               <div
                 className="meter-fill meter-fill--drama"
-                style={{ width: `${clampPct(state.drama, 100)}%` }}
+                style={{ transform: `scaleX(${clampPct(state.drama, 100) / 100})` }}
               />
               <div className="meter-notches" aria-hidden="true">
                 <span />
@@ -360,7 +363,7 @@ export function MobileCombatView({
             <div className="meter-track">
               <div
                 className="meter-fill meter-fill--contempt"
-                style={{ width: `${clampPct(state.contempt, 100)}%` }}
+                style={{ transform: `scaleX(${clampPct(state.contempt, 100) / 100})` }}
               />
             </div>
           </button>
@@ -408,7 +411,7 @@ export function MobileCombatView({
                 .filter(Boolean)
                 .join(' ')}
             >
-              <img src={witnessSrc} alt={witnessName} className="portrait-img" />
+              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
               {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
             </div>
             <div className="m-poise-pill">

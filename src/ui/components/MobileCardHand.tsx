@@ -1,4 +1,11 @@
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { AnyCardDefinition, RosterData } from '../../engine/dataLoader';
 import { getInstanceCardDef } from '../../engine/dataLoader';
 import type { CardPreview } from '../../engine/preview';
@@ -26,19 +33,13 @@ interface MobileCardHandProps {
   onDragCueChange: (cue: MobileDragCue | null) => void;
 }
 
-interface ActiveDrag {
-  index: number;
-  dx: number;
-  dy: number;
-  armed: boolean;
-  blocked: boolean;
-}
-
 interface GestureTracker {
   pointerId: number;
   cardIndex: number;
   startX: number;
   startY: number;
+  baseX: number;
+  baseY: number;
   mode: 'PENDING' | 'DRAGGING' | 'SCRUBBING';
   playable: boolean;
   card: AnyCardDefinition;
@@ -47,6 +48,8 @@ interface GestureTracker {
   targetsWitness: boolean;
   armed: boolean;
   blocked: boolean;
+  cueSent: boolean;
+  slotEl: HTMLDivElement;
 }
 
 const ARM_THRESHOLD_Y = -92;
@@ -62,6 +65,15 @@ export function MobileCardHand({
 }: MobileCardHandProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gestureRef = useRef<GestureTracker | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+  const pendingDragRef = useRef<{
+    el: HTMLDivElement;
+    tx: number;
+    ty: number;
+    rot: number;
+    scale: number;
+  } | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
 
   const [stageWidth, setStageWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth - 12 : 378,
@@ -69,14 +81,76 @@ export function MobileCardHand({
   const [viewportHeight, setViewportHeight] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerHeight : 844,
   );
-  const [drag, setDrag] = useState<ActiveDrag | null>(null);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [shakingIndex, setShakingIndex] = useState<number | null>(null);
 
   const handKey = state.hand.map((c) => c.instanceId).join('|');
 
+  const handCards = useMemo(() => {
+    return state.hand.map((instance) => {
+      const card = getInstanceCardDef(roster, instance);
+      const effectiveCost = getEffectiveCardCost(state, card);
+      const playable = isPlayerTurn && state.energy >= effectiveCost;
+      const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
+      const gotchaReady = isGotchaPayoff && state.evidenceStacks > 0;
+      const preview = previewCardOutcome(state, card);
+      const targetsWitness =
+        (card.effects.witness !== undefined && card.effects.witness < 0) ||
+        (card.effects.witnessPerSanction !== undefined && card.effects.witnessPerSanction < 0);
+      return {
+        instance,
+        card,
+        effectiveCost,
+        playable,
+        unaffordable: !playable,
+        gotchaReady,
+        preview,
+        targetsWitness,
+      };
+    });
+  }, [state, roster, isPlayerTurn]);
+
+  function cancelPendingDragRaf() {
+    if (dragRafRef.current !== null) {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    pendingDragRef.current = null;
+  }
+
+  function scheduleDragTransform(
+    el: HTMLDivElement,
+    tx: number,
+    ty: number,
+    rot: number,
+    scale: number,
+  ) {
+    pendingDragRef.current = { el, tx, ty, rot, scale };
+    if (dragRafRef.current !== null) return;
+    dragRafRef.current = window.requestAnimationFrame(() => {
+      dragRafRef.current = null;
+      const next = pendingDragRef.current;
+      pendingDragRef.current = null;
+      if (!next) return;
+      next.el.style.transform = `translate3d(${next.tx.toFixed(1)}px, ${next.ty.toFixed(1)}px, 0) rotate(${next.rot.toFixed(2)}deg) scale(${next.scale})`;
+      next.el.style.zIndex = '50';
+    });
+  }
+
   useEffect(() => {
+    return () => {
+      cancelPendingDragRaf();
+      if (shakeTimerRef.current !== null) {
+        window.clearTimeout(shakeTimerRef.current);
+        shakeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    cancelPendingDragRaf();
     onFocusChange(null);
-    setDrag(null);
+    setDraggingIndex(null);
     onDragCueChange(null);
     gestureRef.current = null;
   }, [handKey, state.turn, state.phase, onFocusChange, onDragCueChange]);
@@ -124,8 +198,12 @@ export function MobileCardHand({
   const maxArcDrop = count <= 3 ? Math.min(8, Math.max(0, count - 1) * 3.5) : Math.min(18, Math.max(0, count - 1) * 4);
 
   function triggerShake(idx: number) {
+    if (shakeTimerRef.current !== null) {
+      window.clearTimeout(shakeTimerRef.current);
+    }
     setShakingIndex(idx);
-    window.setTimeout(() => {
+    shakeTimerRef.current = window.setTimeout(() => {
+      shakeTimerRef.current = null;
       setShakingIndex((prev) => (prev === idx ? null : prev));
     }, 220);
   }
@@ -144,10 +222,13 @@ export function MobileCardHand({
   function handleCardPointerDown(
     e: PointerEvent<HTMLDivElement>,
     handIndex: number,
+    baseX: number,
+    baseY: number,
     card: AnyCardDefinition,
     preview: CardPreview,
     playable: boolean,
     gotchaReady: boolean,
+    targetsWitness: boolean,
   ) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.stopPropagation();
@@ -158,15 +239,13 @@ export function MobileCardHand({
       // Ignore synthetic events without active pointer id
     }
 
-    const targetsWitness =
-      (card.effects.witness !== undefined && card.effects.witness < 0) ||
-      (card.effects.witnessPerSanction !== undefined && card.effects.witnessPerSanction < 0);
-
     gestureRef.current = {
       pointerId: e.pointerId,
       cardIndex: handIndex,
       startX: e.clientX,
       startY: e.clientY,
+      baseX,
+      baseY,
       mode: 'PENDING',
       playable,
       card,
@@ -175,6 +254,8 @@ export function MobileCardHand({
       targetsWitness,
       armed: false,
       blocked: false,
+      cueSent: false,
+      slotEl: e.currentTarget,
     };
   }
 
@@ -188,6 +269,7 @@ export function MobileCardHand({
     if (g.mode === 'PENDING') {
       if (dy < -16 && Math.abs(dy) >= Math.abs(dx) * 0.8) {
         g.mode = 'DRAGGING';
+        setDraggingIndex(g.cardIndex);
       } else if (Math.abs(dx) > 16 && count >= 2) {
         g.mode = 'SCRUBBING';
       } else {
@@ -198,33 +280,31 @@ export function MobileCardHand({
     if (g.mode === 'DRAGGING') {
       if (g.playable) {
         const armed = dy <= ARM_THRESHOLD_Y;
-        g.armed = armed;
-        g.blocked = false;
-        setDrag({
-          index: g.cardIndex,
-          dx: dx * 0.65,
-          dy,
-          armed,
-          blocked: false,
-        });
-        onDragCueChange({
-          active: true,
-          armed,
-          card: g.card,
-          preview: g.preview,
-          gotchaReady: g.gotchaReady,
-          targetsWitness: g.targetsWitness,
-        });
+        const nextDx = dx * 0.65;
+        const rot = Math.max(-14, Math.min(14, nextDx * 0.05));
+        const scale = armed ? 1.16 : 1.1;
+        scheduleDragTransform(g.slotEl, g.baseX + nextDx, g.baseY + dy, rot, scale);
+
+        if (!g.cueSent || armed !== g.armed) {
+          g.armed = armed;
+          g.blocked = false;
+          g.cueSent = true;
+          onDragCueChange({
+            active: true,
+            armed,
+            card: g.card,
+            preview: g.preview,
+            gotchaReady: g.gotchaReady,
+            targetsWitness: g.targetsWitness,
+          });
+        }
       } else {
         g.armed = false;
         g.blocked = true;
-        setDrag({
-          index: g.cardIndex,
-          dx: dx * 0.2,
-          dy: Math.max(-36, dy * 0.22),
-          armed: false,
-          blocked: true,
-        });
+        const nextDx = dx * 0.2;
+        const nextDy = Math.max(-36, dy * 0.22);
+        const rot = Math.max(-14, Math.min(14, nextDx * 0.05));
+        scheduleDragTransform(g.slotEl, g.baseX + nextDx, g.baseY + nextDy, rot, 1.1);
       }
       return;
     }
@@ -237,14 +317,23 @@ export function MobileCardHand({
     }
   }
 
+  function clearDragVisual(g: GestureTracker) {
+    cancelPendingDragRaf();
+    g.slotEl.style.transform = '';
+    g.slotEl.style.zIndex = '';
+    setDraggingIndex(null);
+    if (g.cueSent) {
+      onDragCueChange(null);
+    }
+  }
+
   function handleCardPointerUp(e: PointerEvent<HTMLDivElement>) {
     const g = gestureRef.current;
     if (!g || g.pointerId !== e.pointerId) return;
     gestureRef.current = null;
 
     if (g.mode === 'DRAGGING') {
-      setDrag(null);
-      onDragCueChange(null);
+      clearDragVisual(g);
       if (g.armed && g.playable) {
         onFocusChange(null);
         onPlayCard(g.cardIndex);
@@ -277,19 +366,14 @@ export function MobileCardHand({
     const g = gestureRef.current;
     if (!g || g.pointerId !== e.pointerId) return;
     gestureRef.current = null;
-    setDrag(null);
-    onDragCueChange(null);
+    clearDragVisual(g);
   }
 
-  const focusedInstance = focusedIndex !== null ? state.hand[focusedIndex] : undefined;
-  const focusedCard = focusedInstance ? getInstanceCardDef(roster, focusedInstance) : undefined;
-  const focusedCost = focusedCard ? getEffectiveCardCost(state, focusedCard) : 0;
-  const focusedPlayable = focusedCard !== undefined && isPlayerTurn && state.energy >= focusedCost;
-  const focusedGotcha =
-    focusedCard !== undefined &&
-    'isGotchaPayoff' in focusedCard &&
-    focusedCard.isGotchaPayoff === true &&
-    state.evidenceStacks > 0;
+  const focusedEntry = focusedIndex !== null ? handCards[focusedIndex] : undefined;
+  const focusedCard = focusedEntry?.card;
+  const focusedCost = focusedEntry?.effectiveCost ?? 0;
+  const focusedPlayable = focusedEntry?.playable ?? false;
+  const focusedGotcha = focusedEntry?.gotchaReady ?? false;
 
   return (
     <section
@@ -304,14 +388,17 @@ export function MobileCardHand({
         <div className="hand-empty">No cards left — tap End Turn.</div>
       ) : (
         <div className="m-fan-track">
-          {state.hand.map((instance, handIndex) => {
-            const card = getInstanceCardDef(roster, instance);
-            const effectiveCost = getEffectiveCardCost(state, card);
-            const playable = isPlayerTurn && state.energy >= effectiveCost;
-            const unaffordable = !playable;
-            const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-            const gotchaReady = isGotchaPayoff && state.evidenceStacks > 0;
-            const preview = previewCardOutcome(state, card);
+          {handCards.map((entry, handIndex) => {
+            const {
+              instance,
+              card,
+              effectiveCost,
+              playable,
+              unaffordable,
+              gotchaReady,
+              preview,
+              targetsWitness,
+            } = entry;
 
             const mid = (count - 1) / 2;
             const offset = handIndex - mid;
@@ -319,24 +406,19 @@ export function MobileCardHand({
             const baseRot = count <= 1 ? 0 : offset * ((maxHalfSpread * 2) / (count - 1));
             const norm = count <= 1 ? 0 : offset / ((count - 1) / 2);
             const baseY = norm * norm * maxArcDrop;
+            const restY = baseY + (gotchaReady ? -10 : 0) + (unaffordable ? 7 : 0);
 
             const isFocused = focusedIndex === handIndex;
-            const isDragging = drag?.index === handIndex;
+            const isDragging = draggingIndex === handIndex;
             const isDimmedNeighbor = focusedIndex !== null && !isFocused && !isDragging;
 
             let tx = baseX;
-            let ty = baseY + (gotchaReady ? -10 : 0) + (unaffordable ? 7 : 0);
+            let ty = restY;
             let rot = baseRot;
             let scale = 1;
             let zIndex = handIndex + 1;
 
-            if (isDragging && drag) {
-              tx = baseX + drag.dx;
-              ty = baseY + drag.dy;
-              rot = Math.max(-14, Math.min(14, drag.dx * 0.05));
-              scale = drag.armed ? 1.16 : 1.1;
-              zIndex = 50;
-            } else if (isFocused) {
+            if (isFocused && !isDragging) {
               const halfScaled = (cardWidth * focusScale) / 2;
               const maxCenterX = Math.max(0, stageWidth / 2 - halfScaled - 10);
               tx = Math.max(-maxCenterX, Math.min(maxCenterX, baseX * 0.45));
@@ -344,7 +426,7 @@ export function MobileCardHand({
               rot = 0;
               scale = focusScale;
               zIndex = 40;
-            } else if (focusedIndex !== null) {
+            } else if (focusedIndex !== null && !isDragging) {
               tx += handIndex < focusedIndex ? -14 : 14;
               ty += 8;
             }
@@ -376,7 +458,17 @@ export function MobileCardHand({
                 aria-label={`${card.name}, cost ${effectiveCost}${playable ? '' : ', not enough energy'}`}
                 aria-pressed={isFocused}
                 onPointerDown={(e) =>
-                  handleCardPointerDown(e, handIndex, card, preview, playable, gotchaReady)
+                  handleCardPointerDown(
+                    e,
+                    handIndex,
+                    baseX,
+                    restY,
+                    card,
+                    preview,
+                    playable,
+                    gotchaReady,
+                    targetsWitness,
+                  )
                 }
                 onPointerMove={handleCardPointerMove}
                 onPointerUp={handleCardPointerUp}
@@ -411,7 +503,7 @@ export function MobileCardHand({
       )}
 
       {/* Focused Card Explicit Action Pill */}
-      {focusedCard && focusedIndex !== null && !drag && (
+      {focusedCard && focusedIndex !== null && draggingIndex === null && (
         <div
           className="m-focus-cue"
           onClick={(e) => e.stopPropagation()}

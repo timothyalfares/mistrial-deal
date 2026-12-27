@@ -69,6 +69,7 @@ export class WebPlatformService implements PlatformService {
   private graph: AudioGraph | null = null;
   private muted = false;
   private unlockBound = false;
+  private visibilityBound = false;
 
   constructor() {
     try {
@@ -77,6 +78,26 @@ export class WebPlatformService implements PlatformService {
       this.muted = false;
     }
     this.bindFirstGestureUnlock();
+    this.bindVisibilityLifecycle();
+  }
+
+  private bindVisibilityLifecycle(): void {
+    if (this.visibilityBound || typeof document === 'undefined') return;
+    this.visibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      const ctx = this.graph?.ctx;
+      if (!ctx) return;
+      if (document.hidden) {
+        if (ctx.state === 'running') {
+          void ctx.suspend();
+        }
+      } else if (!this.muted) {
+        const state = ctx.state as string;
+        if (state === 'suspended' || state === 'interrupted') {
+          void ctx.resume();
+        }
+      }
+    });
   }
 
   private bindFirstGestureUnlock(): void {
@@ -189,24 +210,31 @@ export class WebPlatformService implements PlatformService {
       };
     }
 
-    if (this.graph.ctx.state === 'suspended') {
+    const ctxState = this.graph.ctx.state as string;
+    if (ctxState === 'suspended' || ctxState === 'interrupted') {
       void this.graph.ctx.resume();
     }
     return this.graph;
   }
 
-  private route(g: AudioGraph, node: AudioNode, wetMix: number): void {
+  private route(
+    g: AudioGraph,
+    node: AudioNode,
+    wetMix: number,
+  ): { dryGain: GainNode; wetGain: GainNode | null } {
     const dryGain = g.ctx.createGain();
     dryGain.gain.value = 1 - wetMix * 0.4;
     node.connect(dryGain);
     dryGain.connect(g.dry);
 
+    let wetGain: GainNode | null = null;
     if (wetMix > 0) {
-      const wetGain = g.ctx.createGain();
+      wetGain = g.ctx.createGain();
       wetGain.gain.value = wetMix;
       node.connect(wetGain);
       wetGain.connect(g.wet);
     }
+    return { dryGain, wetGain };
   }
 
   private playTone(
@@ -246,8 +274,9 @@ export class WebPlatformService implements PlatformService {
     env.gain.exponentialRampToValueAtTime(0.0008, end);
     env.gain.linearRampToValueAtTime(0, end + 0.008);
 
+    let filter: BiquadFilterNode | null = null;
     if (params.filterType) {
-      const filter = ctx.createBiquadFilter();
+      filter = ctx.createBiquadFilter();
       filter.type = params.filterType;
       filter.Q.value = params.filterQ ?? 1.2;
       filter.frequency.setValueAtTime(params.filterFreq ?? 1800, start);
@@ -260,7 +289,14 @@ export class WebPlatformService implements PlatformService {
       osc.connect(env);
     }
 
-    this.route(g, env, params.wet ?? 0.1);
+    const { dryGain, wetGain } = this.route(g, env, params.wet ?? 0.1);
+    osc.onended = () => {
+      osc.disconnect();
+      filter?.disconnect();
+      env.disconnect();
+      dryGain.disconnect();
+      wetGain?.disconnect();
+    };
     osc.start(start);
     osc.stop(end + 0.012);
   }
@@ -304,7 +340,14 @@ export class WebPlatformService implements PlatformService {
 
     src.connect(filter);
     filter.connect(env);
-    this.route(g, env, params.wet ?? 0.06);
+    const { dryGain, wetGain } = this.route(g, env, params.wet ?? 0.06);
+    src.onended = () => {
+      src.disconnect();
+      filter.disconnect();
+      env.disconnect();
+      dryGain.disconnect();
+      wetGain?.disconnect();
+    };
     src.start(start);
     src.stop(end + 0.01);
   }

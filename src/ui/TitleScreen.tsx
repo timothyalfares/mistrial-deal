@@ -201,7 +201,7 @@ export function TitleScreen({
           >
             <div className="title-card__stripe" />
             <div className="title-card__art-wrap">
-              <img src={card.image} alt="" className="title-card__art" />
+              <img src={card.image} alt="" className="title-card__art" decoding="async" />
             </div>
             <div className="title-card__meta">
               <span className="title-card__label">{card.label}</span>

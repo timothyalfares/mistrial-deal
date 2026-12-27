@@ -385,8 +385,15 @@ function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState 
 
   return {
     ...current,
-    activeLog: [...current.activeLog, `MID-FIGHT TWIST: ${twistName} ${detail}`],
+    activeLog: appendActiveLog(current.activeLog, `MID-FIGHT TWIST: ${twistName} ${detail}`),
   };
+}
+
+const MAX_ACTIVE_LOG = 30;
+
+function appendActiveLog(log: string[], entry: string): string[] {
+  const next = log.length >= MAX_ACTIVE_LOG ? log.slice(log.length - (MAX_ACTIVE_LOG - 1)) : log;
+  return [...next, entry];
 }
 
 function checkOutcome(state: CombatState, events: CombatEvent[]): CombatState {
@@ -724,7 +731,7 @@ export function resolvePlayCard(
     ...state,
     cardsPlayedThisTurn: state.cardsPlayedThisTurn + 1,
     lastPlayedCardType: card.type,
-    activeLog: [...state.activeLog, `Played ${card.name}.`],
+    activeLog: appendActiveLog(state.activeLog, `Played ${card.name}.`),
   };
   state = checkOutcome(state, events);
 
@@ -788,10 +795,10 @@ export function resolveCutMistrialDeal(initialState: CombatState): DispatchResul
 
   state = {
     ...state,
-    activeLog: [
-      ...state.activeLog,
+    activeLog: appendActiveLog(
+      state.activeLog,
       `MISTRIAL DEAL! Halved Sweat (-${sweatSaved}), cooled Drama, +1 Sanction, Target +15 Jury.`,
-    ],
+    ),
   };
   state = checkOutcome(state, events);
   return { state, events };
@@ -834,7 +841,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
       state: {
         ...state,
         phase: 'DEFEAT',
-        activeLog: [...state.activeLog, 'Overwhelmed by unplayed Sanction fines!'],
+        activeLog: appendActiveLog(state.activeLog, 'Overwhelmed by unplayed Sanction fines!'),
       },
       events,
     };
@@ -919,10 +926,10 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     ...state,
     drama: nextDrama,
     intentIndex: nextIntentIndex,
-    activeLog: [
-      ...state.activeLog,
+    activeLog: appendActiveLog(
+      state.activeLog,
       `${state.prosecutorName ?? trial.prosecutorName} used ${intent.name} (blocked ${blocked}, took ${unblocked} Sweat).`,
-    ],
+    ),
   };
 
   // Step 6: Victory / Defeat Check (Victory-First)

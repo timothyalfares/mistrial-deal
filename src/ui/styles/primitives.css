@@ -157,9 +157,12 @@
 }
 
 .meter-fill {
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: width 260ms var(--ease-spring);
+  transform-origin: left center;
+  will-change: transform;
+  transition: transform 260ms var(--ease-spring);
 }
 
 .meter-fill--jury {

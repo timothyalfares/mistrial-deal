@@ -812,15 +812,30 @@ function validateEventOutcome(value: unknown, label: string): CourthouseEventOut
   };
 }
 
+let cachedRoster: RosterData | null = null;
+const cardLookupCache = new WeakMap<RosterData, Map<string, AnyCardDefinition>>();
+
+function getCardLookup(roster: RosterData): Map<string, AnyCardDefinition> {
+  let map = cardLookupCache.get(roster);
+  if (!map) {
+    map = new Map<string, AnyCardDefinition>();
+    for (const c of roster.cards) map.set(c.id, c);
+    for (const s of roster.sanctionCards) map.set(s.id, s);
+    cardLookupCache.set(roster, map);
+  }
+  return map;
+}
+
 export function loadRosterData(): RosterData {
-  return validateRosterData(rawRosterData);
+  if (cachedRoster === null) {
+    cachedRoster = validateRosterData(rawRosterData);
+  }
+  return cachedRoster;
 }
 
 export function getCardById(roster: RosterData, cardId: string): AnyCardDefinition {
-  const card = roster.cards.find((c) => c.id === cardId);
+  const card = getCardLookup(roster).get(cardId);
   if (card) return card;
-  const sanction = roster.sanctionCards.find((c) => c.id === cardId);
-  if (sanction) return sanction;
   throw new Error(`Unknown card id: "${cardId}"`);
 }
 
