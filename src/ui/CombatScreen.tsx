@@ -1,7 +1,11 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import type { AnyCardDefinition } from '../engine/dataLoader';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCardById, getInstanceCardDef, getTrialById, loadRosterData } from '../engine/dataLoader';
-import { previewCardOutcome, previewEnemyIntent } from '../engine/preview';
+import {
+  getWitnessCrackBonus,
+  previewCardOutcome,
+  previewEnemyIntent,
+  previewUnplayedFinesSweat,
+} from '../engine/preview';
 import { dispatch } from '../engine/reducer';
 import { getEffectiveCardCost } from '../engine/relics';
 import { canCutMistrialDeal } from '../engine/resolver';
@@ -10,11 +14,19 @@ import { createCombatState, getDramaTier } from '../engine/state';
 import type { Archetype } from '../types/cards';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { CardView } from './components/CardView';
+import { CombatFxLayer, type PlayedCardGhost } from './components/CombatFxLayer';
+import { CombatInspectModals, type DesktopInspect } from './components/CombatInspectModals';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
-import { DetailModal } from './components/DetailModal';
 import { EventStamps, extractStampsFromEvents } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
-import { JurorPerkBadge, JuryBox } from './components/JuryBox';
+import { JurorPerkBadge } from './components/JuryBox';
+import {
+  clampPct,
+  getDramaTierBadge,
+  getMistrialDealTerms,
+  JUROR_THRESHOLDS,
+} from './combatViewHelpers';
+import { useIsPortraitMobile } from './useIsMobile';
 import type { JurorTypeId } from '../types/trials';
 import {
   BoltIcon,
@@ -32,43 +44,9 @@ import { getWitnessArt, getWitnessQuote } from './components/WitnessPortrait';
 import { MobileCombatView } from './MobileCombatView';
 import { useCombatJuice } from './useCombatJuice';
 
-function useIsPortraitMobile(): boolean {
-  const [isPortraitMobile, setIsPortraitMobile] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(orientation: portrait) and (max-width: 760px)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(orientation: portrait) and (max-width: 760px)');
-    const update = () => setIsPortraitMobile(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
-  return isPortraitMobile;
-}
-
 const roster = loadRosterData();
 
-const JUROR_THRESHOLDS = [20, 40, 60, 80, 100];
-
 type OpenPile = 'DRAW' | 'DISCARD' | 'EXHAUST' | null;
-type DesktopInspect =
-  | { kind: 'WITNESS' }
-  | { kind: 'JUDGE' }
-  | { kind: 'JURY' }
-  | { kind: 'RELIC'; relicId: string }
-  | null;
-
-function getDramaTierBadge(drama: number): string | null {
-  if (drama >= 100) return '×1.5';
-  if (drama >= 75) return '+4';
-  if (drama >= 50) return '+2';
-  if (drama >= 25) return '+1';
-  return null;
-}
 
 function summarizeLatestEvent(events: CombatEvent[]): string {
   const priorityTypes: CombatEvent['type'][] = [
@@ -131,11 +109,6 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
     }
   }
   return 'Play a card or press Space to end turn.';
-}
-
-function clampPct(value: number, max: number): number {
-  if (max <= 0) return 0;
-  return Math.max(0, Math.min(100, (value / max) * 100));
 }
 
 export interface CombatScreenProps {
@@ -210,13 +183,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   );
   const hasImpact = stamps.some((s) => s.tone !== 'relic');
   const juice = useCombatJuice(state, events, actionSeq);
-  const [playedGhost, setPlayedGhost] = useState<{
-    seq: number;
-    card: AnyCardDefinition;
-    cost: number;
-  } | null>(null);
+  const [playedGhost, setPlayedGhost] = useState<PlayedCardGhost | null>(null);
   const [activeShakeClass, setActiveShakeClass] = useState<string>('');
-  const [showTurnBanner, setShowTurnBanner] = useState<{ seq: number; turn: number } | null>(null);
   const [meterBump, setMeterBump] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -246,19 +214,39 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     };
   }, [juice.impactSeq, juice.impactKind]);
 
-  useEffect(() => {
-    if (!juice.turnBanner) return;
-    if (juice.turnBanner.turn === 1 && state.mediaHeadlineId !== null) return;
-    setShowTurnBanner(juice.turnBanner);
-    const timer = window.setTimeout(() => setShowTurnBanner(null), 860);
-    return () => window.clearTimeout(timer);
-  }, [juice.turnBanner, state.mediaHeadlineId]);
+  const handlePlayCardRef = useRef<(handIndex: number) => void>(() => {});
+  handlePlayCardRef.current = handlePlayCard;
+  const handlePlayCardIndex = useCallback((handIndex: number) => {
+    handlePlayCardRef.current(handIndex);
+  }, []);
 
-  useEffect(() => {
-    if (!playedGhost) return;
-    const timer = window.setTimeout(() => setPlayedGhost(null), 360);
-    return () => window.clearTimeout(timer);
-  }, [playedGhost]);
+  const handCards = useMemo(() => {
+    const count = state.hand.length;
+    const mid = (count - 1) / 2;
+    return state.hand.map((instance, handIndex) => {
+      const card = getInstanceCardDef(roster, instance);
+      const effectiveCost = getEffectiveCardCost(state, card);
+      const playable = isPlayerTurn && state.energy >= effectiveCost;
+      const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
+      const preview = previewCardOutcome(state, card);
+      const offset = handIndex - mid;
+      const fanStyle = {
+        '--card-rot': `${(offset * 1.9).toFixed(2)}deg`,
+        '--card-y': `${(Math.abs(offset) * Math.abs(offset) * 2.2).toFixed(1)}px`,
+        '--deal-delay': `${handIndex * 40}ms`,
+      } as CSSProperties;
+      return {
+        instanceId: instance.instanceId,
+        handIndex,
+        card,
+        effectiveCost,
+        playable,
+        gotchaReady: isGotchaPayoff && state.evidenceStacks > 0,
+        preview,
+        fanStyle,
+      };
+    });
+  }, [state, isPlayerTurn]);
 
   const trialIndex = roster.trials.findIndex((t) => t.id === selectedTrialId);
   const nextTrial = trialIndex >= 0 ? roster.trials[trialIndex + 1] : undefined;
@@ -315,10 +303,20 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
   const keydownRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keydownRef.current = (e: KeyboardEvent) => {
+    if (isMobile) return;
     if (openPile !== null) {
       if (e.key === 'Escape') setOpenPile(null);
       return;
     }
+    if (inspect !== null) {
+      if (e.key === 'Escape') setInspect(null);
+      return;
+    }
+    if (confirmAbandon) {
+      if (e.key === 'Escape') setConfirmAbandon(false);
+      return;
+    }
+    if (e.repeat) return;
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -326,6 +324,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     ) {
       return;
     }
+    const isInteractiveTarget =
+      target !== null &&
+      (target.tagName === 'BUTTON' ||
+        target.tagName === 'A' ||
+        target.getAttribute('role') === 'button');
     if (e.key.toLowerCase() === 'm' && externalCombat?.onToggleMute) {
       externalCombat.onToggleMute();
       return;
@@ -342,7 +345,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           handlePlayCard(idx);
         }
       }
-    } else if (e.key === ' ' || e.key.toLowerCase() === 'e') {
+    } else if (e.key === 'e' || e.key === 'E' || (e.key === ' ' && !isInteractiveTarget)) {
       e.preventDefault();
       handleEndTurn();
     } else if (e.key.toLowerCase() === 'd' && dealReady) {
@@ -376,11 +379,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
   const intentIsSafe = intentFullyBlocked && !intentHasPressure;
   const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
-  const unplayedFineCount = state.hand.filter((inst) => inst.cardId === 'snc_01').length;
-  const fineStingTotal = unplayedFineCount * 3;
+  const fineStingTotal = previewUnplayedFinesSweat(state, roster);
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
-  const dealThreshold = Math.ceil(state.maxSweat * 0.5);
+  const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
+  const crackBonus = getWitnessCrackBonus(state);
   const dramaBadge = getDramaTierBadge(state.drama);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
   const hasGotchaPayoffInHand = state.hand.some((inst) => {
@@ -424,143 +427,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         {openPile === 'EXHAUST' && (
           <PileModal title="Exhaust Pile" cards={state.exhaustPile} roster={roster} onClose={() => setOpenPile(null)} />
         )}
-        {inspect?.kind === 'WITNESS' && (
-        <DetailModal kicker={caseTitle} title={witnessName} onClose={() => setInspect(null)}>
-          {state.witnessTraitName && state.witnessTraitSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Demeanor: {state.witnessTraitName}</span>
-              <span>{state.witnessTraitSummary}</span>
-            </div>
-          )}
-          {state.mediaHeadlineText && state.mediaHeadlineSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Breaking News</span>
-              <span>
-                <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
-              </span>
-            </div>
-          )}
-          {state.bossTwistId !== null && (
-            <div className="detail-section">
-              <span className="detail-label">
-                {state.bossTwistTriggered ? 'Mid-Fight Twist (Active)' : 'Mid-Fight Twist (At 50% Jury)'}
-              </span>
-              <span>
-                {state.bossTwistTriggered && state.bossTwistName
-                  ? `${state.bossTwistName} — ${state.bossTwistSummary}`
-                  : 'A random courtroom bombshell triggers when Jury persuasion reaches 50%.'}
-              </span>
-            </div>
-          )}
-          {state.bossTwist2Id !== null && (
-            <div className="detail-section">
-              <span className="detail-label">
-                {state.bossTwist2Triggered
-                  ? 'Supreme Twist (Active)'
-                  : 'Supreme Twist (At 75% Jury)'}
-              </span>
-              <span>
-                {state.bossTwist2Triggered && state.bossTwist2Name
-                  ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
-                  : 'A second courtroom bombshell fires with 25% Jury left!'}
-              </span>
-            </div>
-          )}
-          <div className="detail-section">
-            <span className="detail-label">Testimony</span>
-            <span className="detail-quote">{witnessQuote}</span>
-            <span>
-              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. Drop to 0 to <strong>CRACK</strong> (+10 Jury &amp; halve next Sweat attack).
-            </span>
-          </div>
-          {nextIntent && (
-            <div className="detail-section">
-              <span className="detail-label">Next Move · {prosecutorName}</span>
-              <strong>{nextIntent.name}</strong>
-              {intentPreview && (
-                <span>
-                  {intentPreview.baseSweat > 0 && `+${intentPreview.effectiveSweat} Sweat `}
-                  {intentPreview.dramaDelta > 0 && `+${intentPreview.dramaDelta} Drama `}
-                  {intentPreview.contemptDelta > 0 && `+${intentPreview.contemptDelta} Contempt`}
-                </span>
-              )}
-            </div>
-          )}
-        </DetailModal>
-      )}
-
-      {inspect?.kind === 'JUDGE' && (state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
-        <DetailModal
-          kicker="Presiding Judge"
-          title={state.judgeName ?? trial.judgeName ?? 'Presiding Judge'}
-          onClose={() => setInspect(null)}
-        >
-          <div className="detail-section">
-            <span className="detail-label">Courtroom Rule</span>
-            <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
-          </div>
-        </DetailModal>
-      )}
-
-      {inspect?.kind === 'JURY' && (
-        <DetailModal
-          kicker="Jury Box"
-          title={state.juryProfileName ?? 'Jury Persuasion'}
-          onClose={() => setInspect(null)}
-        >
-          <JuryBox
-            juryScore={state.juryScore}
-            targetJuryScore={state.targetJuryScore}
-            isTotalCircus={isTotalCircus}
-            profileName={state.juryProfileName}
-            profileSummary={state.juryProfileSummary}
-            jurorSeats={state.jurorSeats}
-          />
-          {state.juryProfileSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Panel Mood</span>
-              <span>{state.juryProfileSummary}</span>
-            </div>
-          )}
-          {state.jurorSeats.length > 0 && (
-            <div className="detail-section">
-              <span className="detail-label">Each Juror’s Bonus</span>
-              <div className="juror-legend">
-                {state.jurorSeats.map((seat) => (
-                  <div
-                    key={seat.seatIndex}
-                    className={`juror-legend__row ${seat.flipped ? 'juror-legend__row--flipped' : ''}`}
-                  >
-                    <JurorPerkBadge typeId={seat.typeId} size={12} />
-                    <span className="juror-legend__text">
-                      <strong>{seat.threshold}% · {seat.name}</strong> — {seat.effectSummary}
-                      {seat.flipped ? ' (Won over)' : ''}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </DetailModal>
-      )}
-
-      {inspect?.kind === 'RELIC' && (() => {
-        const relic = relicById.get(inspect.relicId);
-        return (
-          <DetailModal
-            kicker="Active Stash"
-            title={relic?.name ?? inspect.relicId}
-            onClose={() => setInspect(null)}
-          >
-            <div className="detail-section">
-              <span className="detail-label">Effect</span>
-              <span>{relic?.effect ?? 'No description.'}</span>
-            </div>
-          </DetailModal>
-        );
-      })()}
-
-      {!externalCombat && isFinished && (
+        {!externalCombat && isFinished && (
           <VerdictModal
             state={state}
             trialName={caseTitle}
@@ -1033,35 +900,20 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           {state.hand.length === 0 ? (
             <div className="hand-empty">Hand empty — press Space or click End Turn.</div>
           ) : (
-            state.hand.map((instance, handIndex) => {
-              const card = getInstanceCardDef(roster, instance);
-              const effectiveCost = getEffectiveCardCost(state, card);
-              const playable = isPlayerTurn && state.energy >= effectiveCost;
-              const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-              const preview = previewCardOutcome(state, card);
-
-              const mid = (state.hand.length - 1) / 2;
-              const offset = handIndex - mid;
-              const fanStyle = {
-                '--card-rot': `${(offset * 1.9).toFixed(2)}deg`,
-                '--card-y': `${(Math.abs(offset) * Math.abs(offset) * 2.2).toFixed(1)}px`,
-                '--deal-delay': `${handIndex * 40}ms`,
-              } as CSSProperties;
-
-              return (
-                <div key={instance.instanceId} className="combat-hand-slot" style={fanStyle}>
-                  <CardView
-                    card={card}
-                    effectiveCost={effectiveCost}
-                    playable={playable}
-                    gotchaReady={isGotchaPayoff && state.evidenceStacks > 0}
-                    preview={preview}
-                    {...(handIndex < 9 ? { hotkey: String(handIndex + 1) } : {})}
-                    onClick={() => handlePlayCard(handIndex)}
-                  />
-                </div>
-              );
-            })
+            handCards.map((entry) => (
+              <div key={entry.instanceId} className="combat-hand-slot" style={entry.fanStyle}>
+                <CardView
+                  card={entry.card}
+                  effectiveCost={entry.effectiveCost}
+                  playable={entry.playable}
+                  gotchaReady={entry.gotchaReady}
+                  preview={entry.preview}
+                  {...(entry.handIndex < 9 ? { hotkey: String(entry.handIndex + 1) } : {})}
+                  playIndex={entry.handIndex}
+                  onPlayIndex={handlePlayCardIndex}
+                />
+              </div>
+            ))
           )}
         </div>
 
@@ -1072,7 +924,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               className={`deal-btn ${dealReady ? 'deal-btn--ready' : ''}`}
               disabled={!dealReady}
               onClick={handleCutMistrialDeal}
-              title={`Unlocks at ${dealThreshold} Sweat (60%) + 2 Energy: halves Sweat, resets Drama, +1 Sanction, +15 target Jury.`}
+              title={`Unlocks at ${dealThreshold} Sweat (50%) + 2 Energy: halves Sweat, resets Drama & Contempt, +1 Sanction, +${dealPenalty} target Jury (+25%, min 15).`}
             >
               {dealReady ? 'Cut a Deal · 2E' : `Deal @ ${dealThreshold} Sweat`}
             </button>
@@ -1120,29 +972,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         </div>
       </footer>
 
-      {juice.impactSeq > 0 && juice.impactKind && juice.impactKind !== 'hit' && (
-        <div
-          key={`flash_${juice.impactSeq}`}
-          className={`impact-flash impact-flash--${juice.impactKind}`}
-          aria-hidden="true"
-        />
-      )}
-
-      {playedGhost && (
-        <div key={`ghost_${playedGhost.seq}`} className="played-card-ghost" aria-hidden="true">
-          <CardView
-            card={playedGhost.card}
-            effectiveCost={playedGhost.cost}
-            playable
-          />
-        </div>
-      )}
-
-      {showTurnBanner && (
-        <div key={`tb_${showTurnBanner.seq}`} className="turn-banner" aria-hidden="true">
-          Turn {showTurnBanner.turn}
-        </div>
-      )}
+      <CombatFxLayer
+        impactSeq={juice.impactSeq}
+        impactKind={juice.impactKind}
+        turnBanner={juice.turnBanner}
+        suppressTurn1Banner={state.mediaHeadlineId !== null}
+        playedGhost={playedGhost}
+      />
 
       <EventStamps stamps={stamps} />
 
@@ -1162,141 +998,22 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       {openPile === 'EXHAUST' && (
         <PileModal title="Exhaust Pile" cards={state.exhaustPile} roster={roster} onClose={() => setOpenPile(null)} />
       )}
-      {inspect?.kind === 'WITNESS' && (
-        <DetailModal kicker={caseTitle} title={witnessName} onClose={() => setInspect(null)}>
-          {state.witnessTraitName && state.witnessTraitSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Demeanor: {state.witnessTraitName}</span>
-              <span>{state.witnessTraitSummary}</span>
-            </div>
-          )}
-          {state.mediaHeadlineText && state.mediaHeadlineSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Breaking News</span>
-              <span>
-                <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
-              </span>
-            </div>
-          )}
-          {state.bossTwistId !== null && (
-            <div className="detail-section">
-              <span className="detail-label">
-                {state.bossTwistTriggered ? 'Mid-Fight Twist (Active)' : 'Mid-Fight Twist (At 50% Jury)'}
-              </span>
-              <span>
-                {state.bossTwistTriggered && state.bossTwistName
-                  ? `${state.bossTwistName} — ${state.bossTwistSummary}`
-                  : 'A random courtroom bombshell triggers when Jury persuasion reaches 50%.'}
-              </span>
-            </div>
-          )}
-          {state.bossTwist2Id !== null && (
-            <div className="detail-section">
-              <span className="detail-label">
-                {state.bossTwist2Triggered
-                  ? 'Supreme Twist (Active)'
-                  : 'Supreme Twist (At 75% Jury)'}
-              </span>
-              <span>
-                {state.bossTwist2Triggered && state.bossTwist2Name
-                  ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
-                  : 'A second courtroom bombshell fires with 25% Jury left!'}
-              </span>
-            </div>
-          )}
-          <div className="detail-section">
-            <span className="detail-label">Testimony</span>
-            <span className="detail-quote">{witnessQuote}</span>
-            <span>
-              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. Drop to 0 to <strong>CRACK</strong> (+10 Jury &amp; halve next Sweat attack).
-            </span>
-          </div>
-          {nextIntent && (
-            <div className="detail-section">
-              <span className="detail-label">Next Move · {prosecutorName}</span>
-              <strong>{nextIntent.name}</strong>
-              {intentPreview && (
-                <span>
-                  {intentPreview.baseSweat > 0 && `+${intentPreview.effectiveSweat} Sweat `}
-                  {intentPreview.dramaDelta > 0 && `+${intentPreview.dramaDelta} Drama `}
-                  {intentPreview.contemptDelta > 0 && `+${intentPreview.contemptDelta} Contempt`}
-                </span>
-              )}
-            </div>
-          )}
-        </DetailModal>
-      )}
 
-      {inspect?.kind === 'JUDGE' && (state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
-        <DetailModal
-          kicker="Presiding Judge"
-          title={state.judgeName ?? trial.judgeName ?? 'Presiding Judge'}
-          onClose={() => setInspect(null)}
-        >
-          <div className="detail-section">
-            <span className="detail-label">Courtroom Rule</span>
-            <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
-          </div>
-        </DetailModal>
-      )}
-
-      {inspect?.kind === 'JURY' && (
-        <DetailModal
-          kicker="Jury Box"
-          title={state.juryProfileName ?? 'Jury Persuasion'}
-          onClose={() => setInspect(null)}
-        >
-          <JuryBox
-            juryScore={state.juryScore}
-            targetJuryScore={state.targetJuryScore}
-            isTotalCircus={isTotalCircus}
-            profileName={state.juryProfileName}
-            profileSummary={state.juryProfileSummary}
-            jurorSeats={state.jurorSeats}
-          />
-          {state.juryProfileSummary && (
-            <div className="detail-section">
-              <span className="detail-label">Panel Mood</span>
-              <span>{state.juryProfileSummary}</span>
-            </div>
-          )}
-          {state.jurorSeats.length > 0 && (
-            <div className="detail-section">
-              <span className="detail-label">Each Juror’s Bonus</span>
-              <div className="juror-legend">
-                {state.jurorSeats.map((seat) => (
-                  <div
-                    key={seat.seatIndex}
-                    className={`juror-legend__row ${seat.flipped ? 'juror-legend__row--flipped' : ''}`}
-                  >
-                    <JurorPerkBadge typeId={seat.typeId} size={12} />
-                    <span className="juror-legend__text">
-                      <strong>{seat.threshold}% · {seat.name}</strong> — {seat.effectSummary}
-                      {seat.flipped ? ' (Won over)' : ''}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </DetailModal>
-      )}
-
-      {inspect?.kind === 'RELIC' && (() => {
-        const relic = relicById.get(inspect.relicId);
-        return (
-          <DetailModal
-            kicker="Active Stash"
-            title={relic?.name ?? inspect.relicId}
-            onClose={() => setInspect(null)}
-          >
-            <div className="detail-section">
-              <span className="detail-label">Effect</span>
-              <span>{relic?.effect ?? 'No description.'}</span>
-            </div>
-          </DetailModal>
-        );
-      })()}
+      <CombatInspectModals
+        inspect={inspect}
+        state={state}
+        trial={trial}
+        caseTitle={caseTitle}
+        witnessName={witnessName}
+        prosecutorName={prosecutorName}
+        witnessQuote={witnessQuote}
+        isTotalCircus={isTotalCircus}
+        crackBonus={crackBonus}
+        nextIntent={nextIntent}
+        intentPreview={intentPreview}
+        relicById={relicById}
+        onClose={() => setInspect(null)}
+      />
 
       {!externalCombat && isFinished && (
         <VerdictModal

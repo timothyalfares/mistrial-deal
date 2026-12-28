@@ -1,4 +1,10 @@
-import type { AnyCardDefinition } from './dataLoader';
+import type { AnyCardDefinition, RosterData } from './dataLoader';
+import {
+  computeBaseEnemySweat,
+  computeShowmanTierBonus,
+  computeUnplayedFineSweat,
+  computeWitnessCrackBonus,
+} from './combatMath';
 import {
   applyRelicContemptReduction,
   applyRelicEndOfTurnSweatReduction,
@@ -10,11 +16,7 @@ import {
   getRelicWitnessBonusDamage,
 } from './relics';
 import type { CombatState } from './state';
-import {
-  getClosingArgumentsSweatBonus,
-  getShowmanTierBonus,
-  hasRelic,
-} from './state';
+import { hasRelic } from './state';
 import type { EnemyIntent } from '../types/trials';
 
 export interface CardPreview {
@@ -100,12 +102,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const isShowman = 'archetype' in card && card.archetype === 'SHOWMAN';
   const isStonewall = 'archetype' in card && card.archetype === 'STONEWALL';
   const isChaosGremlin = 'archetype' in card && card.archetype === 'CHAOS_GREMLIN';
-  const baseShowmanTierBonus =
-    isShowman && (fx.jury ?? 0) > 0 ? getShowmanTierBonus(nextDrama) : 0;
-  const showmanTierBonus =
-    state.juryProfileId === 'jury_tabloid' && baseShowmanTierBonus > 0
-      ? baseShowmanTierBonus * 2
-      : baseShowmanTierBonus;
+  const showmanTierBonus = computeShowmanTierBonus(state, nextDrama, isShowman, fx.jury ?? 0);
   const juryArchetypeBonus =
     (state.juryProfileId === 'jury_paralegals' && isStonewall ? 2 : 0) +
     (state.juryProfileId === 'jury_chaos_lovers' && isChaosGremlin ? 3 : 0);
@@ -178,9 +175,7 @@ export interface IntentPreview {
 
 export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): IntentPreview {
   const hotHeaded = state.witnessTraitId === 'trait_hot_headed';
-  const closingBonus = getClosingArgumentsSweatBonus(state.turn);
-  const baseSweat =
-    (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 2) : (intent.sweat ?? 0)) + closingBonus;
+  const baseSweat = computeBaseEnemySweat(state, intent);
   let incoming = baseSweat;
   const halvedByCrack = state.witnessBroken && incoming > 0;
   if (state.witnessBroken) {
@@ -204,4 +199,21 @@ export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): Int
     halvedByCrack,
     amplifiedByCircus,
   };
+}
+
+/**
+ * Computes the exact end-of-turn Sweat sting from unplayed Penalty/Sanction cards in hand
+ * (e.g. Contempt Fine `snc_01`), matching `resolveEndTurn` including `TOTAL CIRCUS` ×1.5
+ * and `rel_05` (Stress Ball) reduction.
+ */
+export function previewUnplayedFinesSweat(state: CombatState, roster: RosterData): number {
+  return computeUnplayedFineSweat(state, roster);
+}
+
+/**
+ * Computes the Jury bonus granted when cracking the current witness to 0 Poise,
+ * matching `applyWitnessCrackJuryBonus` (`jury_paralegals`, `trait_smug`, `TOTAL CIRCUS`).
+ */
+export function getWitnessCrackBonus(state: CombatState): number {
+  return computeWitnessCrackBonus(state);
 }

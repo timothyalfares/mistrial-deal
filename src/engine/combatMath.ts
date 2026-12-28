@@ -1,0 +1,65 @@
+import type { RosterData } from './dataLoader';
+import { getInstanceCardDef } from './dataLoader';
+import { applyRelicEndOfTurnSweatReduction } from './relics';
+import type { CombatState } from './state';
+import { getClosingArgumentsSweatBonus, getShowmanTierBonus } from './state';
+import type { EnemyIntent } from '../types/trials';
+
+/**
+ * Pure stateless combat math shared by both `preview.ts` and `resolver.ts`
+ * so displayed previews cannot drift from actual resolution.
+ */
+export function computeShowmanTierBonus(
+  state: Pick<CombatState, 'juryProfileId'>,
+  drama: number,
+  isShowman: boolean,
+  baseJury: number,
+): number {
+  const baseBonus = isShowman && baseJury > 0 ? getShowmanTierBonus(drama) : 0;
+  if (state.juryProfileId === 'jury_tabloid' && baseBonus > 0) {
+    return baseBonus * 2;
+  }
+  return baseBonus;
+}
+
+export function computeWitnessCrackBonus(
+  state: Pick<CombatState, 'juryProfileId' | 'witnessTraitId' | 'drama'>,
+): number {
+  let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
+  if (state.witnessTraitId === 'trait_smug') {
+    baseCrack += 5;
+  }
+  return state.drama === 100 ? Math.floor(baseCrack * 1.5) : baseCrack;
+}
+
+export function computeUnplayedFineSweat(state: CombatState, roster: RosterData): number {
+  let total = 0;
+  for (const instance of state.hand) {
+    const card = getInstanceCardDef(roster, instance);
+    const baseSting = card.effects.unplayedEndOfTurnSweat;
+    if (baseSting !== undefined && baseSting > 0) {
+      let sting = state.drama === 100 ? Math.ceil(baseSting * 1.5) : baseSting;
+      sting = applyRelicEndOfTurnSweatReduction(state, sting);
+      total += sting;
+    }
+  }
+  return total;
+}
+
+export function computeMistrialDealTerms(
+  state: Pick<CombatState, 'maxSweat' | 'targetJuryScore'>,
+): { threshold: number; penalty: number } {
+  return {
+    threshold: Math.ceil(state.maxSweat * 0.5),
+    penalty: Math.max(15, Math.round(state.targetJuryScore * 0.25)),
+  };
+}
+
+export function computeBaseEnemySweat(
+  state: Pick<CombatState, 'witnessTraitId' | 'turn'>,
+  intent: EnemyIntent,
+): number {
+  const hotHeaded = state.witnessTraitId === 'trait_hot_headed';
+  const closingBonus = getClosingArgumentsSweatBonus(state.turn);
+  return (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 2) : (intent.sweat ?? 0)) + closingBonus;
+}

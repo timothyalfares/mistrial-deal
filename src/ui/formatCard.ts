@@ -13,7 +13,7 @@ export type EffectTone =
 export interface FormattedEffect {
   text: string;
   tone: EffectTone;
-  metric?: 'jury' | 'block' | 'contempt' | 'gotcha';
+  metric?: 'jury' | 'block' | 'contempt' | 'witness' | 'drama' | 'evidence' | 'gotcha';
 }
 
 export function getCardArchetypeLabel(card: AnyCardDefinition): string {
@@ -82,12 +82,14 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     items.push({
       text: `${fx.evidence > 0 ? '+' : ''}${fx.evidence} Evidence`,
       tone: fx.evidence > 0 ? 'evidence' : 'danger',
+      metric: 'evidence',
     });
   }
   if (fx.witness !== undefined && fx.witness !== 0) {
     items.push({
       text: `${fx.witness} Witness Poise`,
       tone: 'witness',
+      metric: 'witness',
     });
   }
   if (fx.witnessPerSanction !== undefined && fx.witnessPerSanction !== 0) {
@@ -100,6 +102,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     items.push({
       text: `${fx.drama > 0 ? '+' : ''}${fx.drama} Drama`,
       tone: 'drama',
+      metric: 'drama',
     });
   }
   if (fx.contempt !== undefined && fx.contempt !== 0) {

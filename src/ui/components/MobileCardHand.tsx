@@ -50,6 +50,7 @@ interface GestureTracker {
   blocked: boolean;
   cueSent: boolean;
   slotEl: HTMLDivElement;
+  stageCenterX: number;
 }
 
 const ARM_THRESHOLD_Y = -92;
@@ -190,8 +191,10 @@ export function MobileCardHand({
     count <= 3
       ? Math.min(4.2, Math.max(0, count - 1) * 2.1)
       : Math.min(10.5, Math.max(0, count - 1) * 2.4);
-  const rotSwing = Math.sin((maxHalfSpread * Math.PI) / 180) * (cardHeight * 0.42);
-  const availWidth = Math.max(260, stageWidth - 12 - rotSwing * 2);
+  const rad = (maxHalfSpread * Math.PI) / 180;
+  const rotExtraHalf =
+    Math.max(0, Math.cos(rad) * (cardWidth / 2) + Math.sin(rad) * (cardHeight / 2) - cardWidth / 2);
+  const availWidth = Math.max(240, stageWidth - 16 - rotExtraHalf * 2);
   const maxSpan = Math.max(0, availWidth - cardWidth);
   const idealStep = cardWidth * (count <= 3 ? 1.03 : 0.84);
   const stepX = count <= 1 ? 0 : Math.min(idealStep, maxSpan / (count - 1));
@@ -208,12 +211,9 @@ export function MobileCardHand({
     }, 220);
   }
 
-  function resolveNearestCardIndex(clientX: number): number {
-    const el = stageRef.current;
-    if (!el || count <= 1) return 0;
-    const rect = el.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const relX = clientX - centerX;
+  function resolveNearestCardIndex(clientX: number, stageCenterX: number): number {
+    if (count <= 1) return 0;
+    const relX = clientX - stageCenterX;
     const mid = (count - 1) / 2;
     const raw = stepX > 0 ? Math.round(relX / stepX + mid) : 0;
     return Math.max(0, Math.min(count - 1, raw));
@@ -239,6 +239,9 @@ export function MobileCardHand({
       // Ignore synthetic events without active pointer id
     }
 
+    const stageRect = stageRef.current?.getBoundingClientRect();
+    const stageCenterX = stageRect ? stageRect.left + stageRect.width / 2 : window.innerWidth / 2;
+
     gestureRef.current = {
       pointerId: e.pointerId,
       cardIndex: handIndex,
@@ -256,6 +259,7 @@ export function MobileCardHand({
       blocked: false,
       cueSent: false,
       slotEl: e.currentTarget,
+      stageCenterX,
     };
   }
 
@@ -310,7 +314,7 @@ export function MobileCardHand({
     }
 
     if (g.mode === 'SCRUBBING') {
-      const nextIdx = resolveNearestCardIndex(e.clientX);
+      const nextIdx = resolveNearestCardIndex(e.clientX, g.stageCenterX);
       if (nextIdx !== focusedIndex) {
         onFocusChange(nextIdx);
       }
@@ -477,6 +481,7 @@ export function MobileCardHand({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
+                    e.stopPropagation();
                     if (isFocused && playable) {
                       onFocusChange(null);
                       onPlayCard(handIndex);
@@ -522,7 +527,9 @@ export function MobileCardHand({
               <span className="m-play-pill__hint">or drag up</span>
             </button>
           ) : (
-            <span className="m-play-pill m-play-pill--locked">Need {focusedCost} Energy</span>
+            <span className="m-play-pill m-play-pill--locked">
+              {isPlayerTurn ? `Need ${focusedCost} Energy` : 'Wait for your turn'}
+            </span>
           )}
         </div>
       )}

@@ -814,6 +814,31 @@ function validateEventOutcome(value: unknown, label: string): CourthouseEventOut
 
 let cachedRoster: RosterData | null = null;
 const cardLookupCache = new WeakMap<RosterData, Map<string, AnyCardDefinition>>();
+const upgradedCardCache = new WeakMap<RosterData, Map<string, AnyCardDefinition>>();
+const relicLookupCache = new WeakMap<RosterData, Map<string, RelicDefinition>>();
+
+function getRelicLookup(roster: RosterData): Map<string, RelicDefinition> {
+  let map = relicLookupCache.get(roster);
+  if (!map) {
+    map = new Map<string, RelicDefinition>();
+    for (const r of roster.relics) map.set(r.id, r);
+    relicLookupCache.set(roster, map);
+  }
+  return map;
+}
+
+export function getRelicById(roster: RosterData, relicId: string): RelicDefinition | undefined {
+  return getRelicLookup(roster).get(relicId);
+}
+
+function getUpgradedCardLookup(roster: RosterData): Map<string, AnyCardDefinition> {
+  let map = upgradedCardCache.get(roster);
+  if (!map) {
+    map = new Map<string, AnyCardDefinition>();
+    upgradedCardCache.set(roster, map);
+  }
+  return map;
+}
 
 function getCardLookup(roster: RosterData): Map<string, AnyCardDefinition> {
   let map = cardLookupCache.get(roster);
@@ -873,7 +898,14 @@ export function getInstanceCardDef(
   instance: CardInstance,
 ): AnyCardDefinition {
   const base = getCardById(roster, instance.cardId);
-  return instance.upgraded ? upgradeCardDefinition(base) : base;
+  if (!instance.upgraded) return base;
+  const cache = getUpgradedCardLookup(roster);
+  let upgraded = cache.get(instance.cardId);
+  if (!upgraded) {
+    upgraded = upgradeCardDefinition(base);
+    cache.set(instance.cardId, upgraded);
+  }
+  return upgraded;
 }
 
 export function getTrialById(roster: RosterData, trialId: string): TrialDefinition {

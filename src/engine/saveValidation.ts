@@ -14,12 +14,12 @@ function isFiniteNonNeg(value: unknown): value is number {
 }
 
 /**
- * Only permit local editorial artwork stored under `/assets/`.
+ * Only permit local editorial artwork stored under `/assets/` or `./assets/`.
  * Rejects external URLs, protocol-relative paths, `javascript:`, `data:`, and `..` traversal.
  */
 export function sanitizeAssetPath(path: string | null | undefined): string | null {
   if (typeof path !== 'string') return null;
-  if (!path.startsWith('/assets/')) return null;
+  if (!path.startsWith('/assets/') && !path.startsWith('./assets/')) return null;
   if (path.includes('..') || path.includes('\\') || /[\s<>"'`]/.test(path)) return null;
   return path;
 }

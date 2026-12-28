@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getCardById, getTrialById, loadRosterData } from '../src/engine/dataLoader';
-import { previewCardOutcome, previewEnemyIntent } from '../src/engine/preview';
+import {
+  getWitnessCrackBonus,
+  previewCardOutcome,
+  previewEnemyIntent,
+  previewUnplayedFinesSweat,
+} from '../src/engine/preview';
 import { dispatch } from '../src/engine/reducer';
 import { createCombatState } from '../src/engine/state';
 
@@ -141,5 +146,58 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r2.state.sweat).toBe(7);
     expect(r2.events.some((e) => e.type === 'JURY_TIPPING_POINT')).toBe(false);
+  });
+
+  it('previewUnplayedFinesSweat matches resolveEndTurn under TOTAL CIRCUS and rel_05', () => {
+    const base = createCombatState(roster, {
+      seed: 9,
+      archetype: 'CHAOS_GREMLIN',
+      trialId: 'trial_01',
+      relicIds: [],
+    }).state;
+    const fineHand = [{ instanceId: 'f1', cardId: 'snc_01' }];
+
+    expect(previewUnplayedFinesSweat({ ...base, drama: 0, hand: fineHand }, roster)).toBe(3);
+
+    const circusState = { ...base, drama: 100, hand: fineHand };
+    expect(previewUnplayedFinesSweat(circusState, roster)).toBe(5);
+    const endCircus = dispatch(circusState, { type: 'END_TURN' }, roster);
+    const circusSting = endCircus.events
+      .filter((e) => e.type === 'UNPLAYED_SANCTION_STING')
+      .reduce((acc, e) => acc + e.sweatTaken, 0);
+    expect(circusSting).toBe(5);
+
+    const stressBallState = { ...circusState, relicIds: ['rel_05'] };
+    expect(previewUnplayedFinesSweat(stressBallState, roster)).toBe(4);
+    const endStress = dispatch(stressBallState, { type: 'END_TURN' }, roster);
+    const stressSting = endStress.events
+      .filter((e) => e.type === 'UNPLAYED_SANCTION_STING')
+      .reduce((acc, e) => acc + e.sweatTaken, 0);
+    expect(stressSting).toBe(4);
+  });
+
+  it('getWitnessCrackBonus reflects jury_paralegals, trait_smug, and TOTAL CIRCUS', () => {
+    const base = createCombatState(roster, {
+      seed: 14,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      relicIds: [],
+    }).state;
+
+    expect(getWitnessCrackBonus({ ...base, juryProfileId: null, witnessTraitId: null, drama: 0 })).toBe(10);
+    expect(
+      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: null, drama: 0 }),
+    ).toBe(15);
+    expect(
+      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: 'trait_smug', drama: 0 }),
+    ).toBe(20);
+    expect(
+      getWitnessCrackBonus({
+        ...base,
+        juryProfileId: 'jury_paralegals',
+        witnessTraitId: 'trait_smug',
+        drama: 100,
+      }),
+    ).toBe(30);
   });
 });

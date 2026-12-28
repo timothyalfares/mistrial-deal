@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
-import { getCardById } from '../engine/dataLoader';
+import { getCardById, getRelicById } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
-import { GavelIcon } from './components/Icons';
+import { DeckViewerModal } from './components/DeckViewerModal';
+import { DetailModal } from './components/DetailModal';
+import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 import { useIsMobile } from './useIsMobile';
 
 interface DraftViewProps {
   runState: RunState;
   roster: RosterData;
+  muted?: boolean;
+  onToggleMute?: () => void;
   onClaimRelic: () => void;
   onPickCard: (cardId: string) => void;
   onSkip: () => void;
@@ -17,16 +21,21 @@ interface DraftViewProps {
 export function DraftView({
   runState,
   roster,
+  muted = false,
+  onToggleMute,
   onClaimRelic,
   onPickCard,
   onSkip,
 }: DraftViewProps) {
   const isMobile = useIsMobile(640);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
+  const activeRelic = activeRelicId ? getRelicById(roster, activeRelicId) ?? null : null;
 
   const bonusRelic =
     runState.draftRelicOffer !== null
-      ? roster.relics.find((r) => r.id === runState.draftRelicOffer)
+      ? getRelicById(roster, runState.draftRelicOffer)
       : undefined;
 
   const selectedCard =
@@ -61,7 +70,23 @@ export function DraftView({
               </p>
             </div>
           </div>
-          <span className="tag tag--verdict tnum">Deck: {runState.deckCardIds.length} cards</span>
+          <div className="run-header-actions">
+            <button type="button" className="btn btn--sm docket-hdr-btn" onClick={() => setDeckOpen(true)}>
+              <FolderIcon size={14} />
+              <span>Deck ({runState.deckCardIds.length})</span>
+            </button>
+            {onToggleMute && (
+              <button
+                type="button"
+                className="btn btn--sm docket-hdr-btn"
+                onClick={onToggleMute}
+                aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+                aria-pressed={muted}
+              >
+                {muted ? <VolumeOffIcon size={14} /> : <VolumeIcon size={14} />}
+              </button>
+            )}
+          </div>
         </header>
 
         <main className="run-main">
@@ -121,7 +146,21 @@ export function DraftView({
             </>
           ) : (
             <>
-              <span className="brand-sub">Cross-archetype combos are welcome.</span>
+              <div className="relic-strip">
+                {runState.relicIds.map((id) => {
+                  const relic = getRelicById(roster, id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="tag tag--gold relic-chip-btn"
+                      onClick={() => setActiveRelicId(id)}
+                    >
+                      {relic?.name ?? id}
+                    </button>
+                  );
+                })}
+              </div>
               <button type="button" className="btn btn--sm" onClick={onSkip}>
                 Skip Draft →
               </button>
@@ -129,6 +168,29 @@ export function DraftView({
           )}
         </footer>
       </div>
+
+      {deckOpen && (
+        <DeckViewerModal
+          title="Current Deck"
+          deckCardIds={runState.deckCardIds}
+          upgradedDeckIndices={runState.upgradedDeckIndices}
+          roster={roster}
+          onClose={() => setDeckOpen(false)}
+        />
+      )}
+
+      {activeRelic && (
+        <DetailModal
+          kicker="Active Stash"
+          title={activeRelic.name}
+          onClose={() => setActiveRelicId(null)}
+        >
+          <div className="detail-section">
+            <span className="detail-label">Effect</span>
+            <div>{activeRelic.effect}</div>
+          </div>
+        </DetailModal>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getCardById,
+  getInstanceCardDef,
   getJudgeById,
   getJurorTypeById,
   getJuryProfileById,
@@ -62,5 +63,12 @@ describe('ROSTER_DATA.json validation', () => {
     expect(() => getWitnessTraitById(roster, 'nonexistent')).toThrow(/Unknown witness trait id/);
     expect(() => getWitnessById(roster, 'nonexistent')).toThrow(/Unknown witness id/);
     expect(() => getMediaHeadlineById(roster, 'nonexistent')).toThrow(/Unknown media headline id/);
+  });
+
+  it('caches upgraded card definitions by reference for memoized CardView equality', () => {
+    const first = getInstanceCardDef(roster, { instanceId: 'u1', cardId: 'inv_06', upgraded: true });
+    const second = getInstanceCardDef(roster, { instanceId: 'u2', cardId: 'inv_06', upgraded: true });
+    expect(first).toBe(second);
+    expect(first.name).toBe('GOTCHA: Contradiction+');
   });
 });

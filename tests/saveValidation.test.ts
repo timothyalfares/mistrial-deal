@@ -6,13 +6,15 @@ import { sanitizeAssetPath, validateSavedRunState } from '../src/engine/saveVali
 const roster = loadRosterData();
 
 describe('Security hardening — save validation & asset sanitization', () => {
-  it('accepts valid local /assets/ paths and blocks external URLs, traversal, and scripts', () => {
+  it('accepts valid local /assets/ and ./assets/ paths and blocks external URLs, traversal, and scripts', () => {
     expect(sanitizeAssetPath('/assets/witness_brenda.jpg')).toBe('/assets/witness_brenda.jpg');
+    expect(sanitizeAssetPath('./assets/witness_brenda.jpg')).toBe('./assets/witness_brenda.jpg');
     expect(sanitizeAssetPath('https://evil.example/track.png')).toBeNull();
     expect(sanitizeAssetPath('//evil.example/x.png')).toBeNull();
     expect(sanitizeAssetPath('javascript:alert(1)')).toBeNull();
     expect(sanitizeAssetPath('data:image/svg+xml,<svg/>')).toBeNull();
     expect(sanitizeAssetPath('/assets/../secret.txt')).toBeNull();
+    expect(sanitizeAssetPath('./assets/../secret.txt')).toBeNull();
     expect(sanitizeAssetPath('/assets/foo bar.jpg')).toBeNull();
     expect(sanitizeAssetPath(null)).toBeNull();
   });

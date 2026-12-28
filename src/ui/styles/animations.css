@@ -178,7 +178,6 @@
     rgba(255, 194, 82, 0) 100%
   );
   opacity: 0;
-  will-change: transform, opacity;
   animation: moteDrift 7s linear infinite;
 }
 
@@ -193,6 +192,12 @@
 }
 
 /* Lighter compositor budget for mobile & short-landscape WebViews */
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .court-atmos__beam,
+  .court-atmos__lamp-glow {
+    mix-blend-mode: normal;
+  }
+}
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   .court-atmos__beam,
   .court-atmos__lamp-glow {
@@ -607,53 +612,82 @@
   }
 }
 
-/* ─── Phase 2: Witness Reactions ─── */
+/* ─── Phase 2: Witness Reactions (compositor-only transform + opacity) ─── */
 .witness-anim--flinch {
+  position: relative;
   animation: witnessFlinch 320ms var(--ease-snappy);
 }
 
+.witness-anim--flinch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(255, 240, 210, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  animation: witnessHitFlash 320ms var(--ease-snappy);
+}
+
 .witness-anim--crack {
+  position: relative;
   animation: witnessCrack 520ms var(--ease-snappy);
+}
+
+.witness-anim--crack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(139, 211, 245, 0.65);
+  pointer-events: none;
+  opacity: 0;
+  animation: witnessHitFlash 520ms var(--ease-snappy);
 }
 
 .witness-anim--smug {
   animation: witnessSmug 360ms var(--ease-spring);
 }
 
+@keyframes witnessHitFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes witnessFlinch {
   0% {
     transform: translate3d(0, 0, 0) rotate(0deg);
-    filter: brightness(1);
   }
   18% {
     transform: translate3d(9px, -3px, 0) rotate(3deg);
-    filter: brightness(1.65) saturate(0.75);
   }
   42% {
     transform: translate3d(-6px, 2px, 0) rotate(-2deg);
-    filter: brightness(1.15);
   }
   72% {
     transform: translate3d(3px, 0, 0) rotate(1deg);
   }
   100% {
     transform: translate3d(0, 0, 0) rotate(0deg);
-    filter: brightness(1);
   }
 }
 
 @keyframes witnessCrack {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
   }
   12% {
     transform: translate3d(-10px, -4px, 0) rotate(-4deg) scale(1.05);
-    filter: brightness(2) contrast(1.3);
   }
   28% {
     transform: translate3d(10px, 3px, 0) rotate(4deg) scale(0.97);
-    filter: brightness(1.4) sepia(0.35);
   }
   48% {
     transform: translate3d(-7px, 2px, 0) rotate(-2.5deg);
@@ -663,7 +697,6 @@
   }
   100% {
     transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    filter: brightness(1);
   }
 }
 

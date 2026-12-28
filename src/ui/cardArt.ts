@@ -1,16 +1,17 @@
 import type { AnyCardDefinition } from '../engine/dataLoader';
 import type { Archetype } from '../types/cards';
+import { resolveAssetUrl } from './assetUrl';
 
 /**
  * Fallback halftone artwork per archetype / card family.
  * Matches existing editorial woodcut illustrations in public/assets/.
  */
 const ARCHETYPE_ART: Record<Archetype | 'SANCTION', string> = {
-  INVESTIGATOR: '/assets/card_investigator.jpg',
-  SHOWMAN: '/assets/card_showman.jpg',
-  STONEWALL: '/assets/card_stonewall.jpg',
-  CHAOS_GREMLIN: '/assets/card_chaos.jpg',
-  SANCTION: '/assets/card_sanction.jpg',
+  INVESTIGATOR: 'assets/card_investigator.webp',
+  SHOWMAN: 'assets/card_showman.webp',
+  STONEWALL: 'assets/card_stonewall.webp',
+  CHAOS_GREMLIN: 'assets/card_chaos.webp',
+  SANCTION: 'assets/card_sanction.webp',
 };
 
 /**
@@ -21,11 +22,11 @@ const CARD_ART_OVERRIDES: Partial<Record<string, string>> = {};
 
 export function getCardArtSrc(card: AnyCardDefinition): string {
   const override = CARD_ART_OVERRIDES[card.id];
-  if (override) return override;
-  if (!('archetype' in card)) return ARCHETYPE_ART.SANCTION;
-  return ARCHETYPE_ART[card.archetype];
+  if (override) return resolveAssetUrl(override);
+  if (!('archetype' in card)) return resolveAssetUrl(ARCHETYPE_ART.SANCTION);
+  return resolveAssetUrl(ARCHETYPE_ART[card.archetype]);
 }
 
 export function getArchetypeArtSrc(archetype: Archetype | 'SANCTION'): string {
-  return ARCHETYPE_ART[archetype];
+  return resolveAssetUrl(ARCHETYPE_ART[archetype]);
 }

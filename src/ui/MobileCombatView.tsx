@@ -1,7 +1,11 @@
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
-import { getInstanceCardDef } from '../engine/dataLoader';
-import type { IntentPreview } from '../engine/preview';
+import { getInstanceCardDef, getRelicById } from '../engine/dataLoader';
+import {
+  type IntentPreview,
+  getWitnessCrackBonus,
+  previewUnplayedFinesSweat,
+} from '../engine/preview';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { getDramaTier } from '../engine/state';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
@@ -36,14 +40,6 @@ export type MobileDetailKey =
   | 'MENU'
   | null;
 
-function getDramaTierBadge(drama: number): string | null {
-  if (drama >= 100) return '×1.5';
-  if (drama >= 75) return '+4';
-  if (drama >= 50) return '+2';
-  if (drama >= 25) return '+1';
-  return null;
-}
-
 interface MobileCombatViewProps {
   state: CombatState;
   events: CombatEvent[];
@@ -67,14 +63,13 @@ interface MobileCombatViewProps {
   onAbandonRun?: () => void;
 }
 
+import {
+  clampPct,
+  getDramaTierBadge,
+  getMistrialDealTerms,
+  JUROR_THRESHOLDS,
+} from './combatViewHelpers';
 import { getWitnessArt } from './components/WitnessPortrait';
-
-const JUROR_THRESHOLDS = [20, 40, 60, 80, 100];
-
-function clampPct(value: number, max: number): number {
-  if (max <= 0) return 0;
-  return Math.max(0, Math.min(100, (value / max) * 100));
-}
 
 export function MobileCombatView({
   state,
@@ -126,11 +121,11 @@ export function MobileCombatView({
   const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
   const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
   const pipTotal = Math.max(state.maxEnergy, state.energy);
-  const dealThreshold = Math.ceil(state.maxSweat * 0.5);
+  const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
+  const crackBonus = getWitnessCrackBonus(state);
   const dramaBadge = getDramaTierBadge(state.drama);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
-  const unplayedFineCount = state.hand.filter((inst) => inst.cardId === 'snc_01').length;
-  const fineStingTotal = unplayedFineCount * 3;
+  const fineStingTotal = previewUnplayedFinesSweat(state, roster);
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
 
@@ -411,18 +406,20 @@ export function MobileCombatView({
                 .filter(Boolean)
                 .join(' ')}
             >
-              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
+              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" draggable={false} />
               {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
             </div>
             <div className="m-poise-pill">
               <div
                 className="m-poise-fill"
-                style={{ width: `${clampPct(state.witnessCredibility, state.maxWitnessCredibility)}%` }}
+                style={{
+                  transform: `scaleX(${clampPct(state.witnessCredibility, state.maxWitnessCredibility) / 100})`,
+                }}
               />
               <span className="m-poise-txt tnum">
                 {state.witnessBroken
                   ? 'CRACKED'
-                  : `${witnessName.split(' ').pop()} ${state.witnessCredibility}`}
+                  : `${witnessName.split(' ').pop()} ${state.witnessCredibility}/${state.maxWitnessCredibility}`}
               </span>
             </div>
             {state.witnessTraitName && (
@@ -666,7 +663,7 @@ export function MobileCombatView({
             )}
             <span className="detail-quote">{witnessQuote}</span>
             <span>
-              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+10 Jury, next attack halved).
+              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+{crackBonus} Jury, next attack halved).
             </span>
           </div>
           {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
@@ -732,7 +729,7 @@ export function MobileCombatView({
           </div>
           <div className="detail-section">
             <span className="detail-label">Mistrial Deal</span>
-            <span>At 60% Sweat + 2 Energy: halves Sweat, resets Drama to 0, +1 Sanction, +15 target Jury.</span>
+            <span>At 50% Sweat ({dealThreshold}) + 2 Energy: halves Sweat, resets Drama &amp; Contempt to 0, +1 Sanction, +{dealPenalty} target Jury (+25%, min 15).</span>
           </div>
         </DetailModal>
       )}
@@ -765,7 +762,7 @@ export function MobileCombatView({
         <DetailModal kicker="Briefcase" title={`Stash (${state.relicIds.length})`} onClose={() => setDetail(null)}>
           <div className="detail-section">
             {state.relicIds.map((id) => {
-              const relic = roster.relics.find((r) => r.id === id);
+              const relic = getRelicById(roster, id);
               return (
                 <div key={id}>
                   <strong>{relic?.name ?? id}:</strong> {relic?.effect}
@@ -785,6 +782,25 @@ export function MobileCombatView({
             setDetail(null);
           }}
         >
+          {state.juryProfileName && state.juryProfileSummary && (
+            <div className="detail-section">
+              <span className="detail-label">Jury Panel: {state.juryProfileName}</span>
+              <div>{state.juryProfileSummary}</div>
+            </div>
+          )}
+          {state.relicIds.length > 0 && (
+            <div className="detail-section">
+              <span className="detail-label">Active Stash ({state.relicIds.length})</span>
+              {state.relicIds.map((id) => {
+                const relic = getRelicById(roster, id);
+                return (
+                  <div key={id}>
+                    <strong>{relic?.name ?? id}:</strong> {relic?.effect}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="detail-section">
             <span className="detail-label">Court Reporter Log</span>
             {recentLog.map((line, i) => (

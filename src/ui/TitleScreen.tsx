@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CareerRecord } from '../engine/career';
+import { resolveAssetUrl } from './assetUrl';
 import { CaseHistoryModal } from './components/CaseHistoryModal';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
 import { DetailModal } from './components/DetailModal';
@@ -28,28 +29,28 @@ const TEASER_CARDS = [
     id: 'investigator',
     label: 'Investigator',
     role: 'GOTCHA!',
-    image: '/assets/card_investigator.jpg',
+    image: resolveAssetUrl('assets/card_investigator.webp'),
     accent: 'gold',
   },
   {
     id: 'showman',
     label: 'Showman',
     role: 'Drama',
-    image: '/assets/card_showman.jpg',
+    image: resolveAssetUrl('assets/card_showman.webp'),
     accent: 'drama',
   },
   {
     id: 'stonewall',
     label: 'Stonewall',
     role: 'Objection',
-    image: '/assets/card_stonewall.jpg',
+    image: resolveAssetUrl('assets/card_stonewall.webp'),
     accent: 'stonewall',
   },
   {
     id: 'chaos',
     label: 'Chaos Gremlin',
     role: 'Contempt',
-    image: '/assets/card_chaos.jpg',
+    image: resolveAssetUrl('assets/card_chaos.webp'),
     accent: 'chaos',
   },
 ] as const;
@@ -127,7 +128,7 @@ export function TitleScreen({
                 <span className="title-cta__sub">{savedRunLabel}</span>
               </button>
 
-              <div className="title-actions__row">
+              <div className={`title-actions__row ${careerRecord ? 'title-actions__row--three' : ''}`}>
                 <button
                   type="button"
                   className="btn title-secondary-btn"
@@ -201,7 +202,7 @@ export function TitleScreen({
           >
             <div className="title-card__stripe" />
             <div className="title-card__art-wrap">
-              <img src={card.image} alt="" className="title-card__art" decoding="async" />
+              <img src={card.image} alt="" className="title-card__art" decoding="async" draggable={false} />
             </div>
             <div className="title-card__meta">
               <span className="title-card__label">{card.label}</span>
@@ -216,7 +217,7 @@ export function TitleScreen({
         <span className="title-footer__dot" aria-hidden="true" />
         <span>36 Cards</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>20 Stash</span>
+        <span>20 Relics</span>
       </footer>
 
       {showRules && (
@@ -250,10 +251,10 @@ export function TitleScreen({
             <div className="rules-item rules-item--stonewall">
               <div className="rules-item__head">
                 <ShieldIcon size={16} />
-                <strong>Witness Credibility</strong>
+                <strong>Witness Poise</strong>
               </div>
               <p>
-                Cross-examine witnesses down to 0 Credibility to <strong>CRACK</strong> them for an
+                Cross-examine witnesses down to 0 Poise to <strong>CRACK</strong> them for an
                 instant <strong>+10 Jury</strong> burst and halve their next Sweat attack.
               </p>
             </div>

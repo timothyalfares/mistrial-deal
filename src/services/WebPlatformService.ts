@@ -89,12 +89,12 @@ export class WebPlatformService implements PlatformService {
       if (!ctx) return;
       if (document.hidden) {
         if (ctx.state === 'running') {
-          void ctx.suspend();
+          void ctx.suspend().catch(() => {});
         }
       } else if (!this.muted) {
         const state = ctx.state as string;
         if (state === 'suspended' || state === 'interrupted') {
-          void ctx.resume();
+          void ctx.resume().catch(() => {});
         }
       }
     });
@@ -104,9 +104,8 @@ export class WebPlatformService implements PlatformService {
     if (this.unlockBound || typeof window === 'undefined') return;
     this.unlockBound = true;
     const unlock = () => {
-      if (!this.muted) {
-        this.getGraph();
-      }
+      if (this.muted) return;
+      this.getGraph();
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
@@ -120,6 +119,9 @@ export class WebPlatformService implements PlatformService {
 
   setMuted(next: boolean): void {
     this.muted = next;
+    if (!next) {
+      this.getGraph();
+    }
     try {
       window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
     } catch {
@@ -175,44 +177,48 @@ export class WebPlatformService implements PlatformService {
     if (!AudioCtor) return null;
 
     if (!this.graph) {
-      const ctx = new AudioCtor();
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -12;
-      comp.knee.value = 18;
-      comp.ratio.value = 6;
-      comp.attack.value = 0.003;
-      comp.release.value = 0.12;
+      try {
+        const ctx = new AudioCtor();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -12;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.12;
 
-      const master = ctx.createGain();
-      master.gain.value = 0.85;
+        const master = ctx.createGain();
+        master.gain.value = 0.85;
 
-      const dry = ctx.createGain();
-      dry.gain.value = 1;
+        const dry = ctx.createGain();
+        dry.gain.value = 1;
 
-      const wet = ctx.createGain();
-      wet.gain.value = 1;
+        const wet = ctx.createGain();
+        wet.gain.value = 1;
 
-      const convolver = ctx.createConvolver();
-      convolver.buffer = createRoomImpulseBuffer(ctx);
+        const convolver = ctx.createConvolver();
+        convolver.buffer = createRoomImpulseBuffer(ctx);
 
-      dry.connect(comp);
-      wet.connect(convolver);
-      convolver.connect(comp);
-      comp.connect(master);
-      master.connect(ctx.destination);
+        dry.connect(comp);
+        wet.connect(convolver);
+        convolver.connect(comp);
+        comp.connect(master);
+        master.connect(ctx.destination);
 
-      this.graph = {
-        ctx,
-        dry,
-        wet,
-        whiteNoise: createWhiteNoiseBuffer(ctx, 0.5),
-        pinkNoise: createPinkNoiseBuffer(ctx, 0.5),
-      };
+        this.graph = {
+          ctx,
+          dry,
+          wet,
+          whiteNoise: createWhiteNoiseBuffer(ctx, 0.5),
+          pinkNoise: createPinkNoiseBuffer(ctx, 0.5),
+        };
+      } catch {
+        return null;
+      }
     }
 
     const ctxState = this.graph.ctx.state as string;
     if (ctxState === 'suspended' || ctxState === 'interrupted') {
-      void this.graph.ctx.resume();
+      void this.graph.ctx.resume().catch(() => {});
     }
     return this.graph;
   }
@@ -221,19 +227,21 @@ export class WebPlatformService implements PlatformService {
     g: AudioGraph,
     node: AudioNode,
     wetMix: number,
-  ): { dryGain: GainNode; wetGain: GainNode | null } {
+  ): { dryGain: GainNode | null; wetGain: GainNode | null } {
+    if (wetMix <= 0) {
+      node.connect(g.dry);
+      return { dryGain: null, wetGain: null };
+    }
+
     const dryGain = g.ctx.createGain();
     dryGain.gain.value = 1 - wetMix * 0.4;
     node.connect(dryGain);
     dryGain.connect(g.dry);
 
-    let wetGain: GainNode | null = null;
-    if (wetMix > 0) {
-      wetGain = g.ctx.createGain();
-      wetGain.gain.value = wetMix;
-      node.connect(wetGain);
-      wetGain.connect(g.wet);
-    }
+    const wetGain = g.ctx.createGain();
+    wetGain.gain.value = wetMix;
+    node.connect(wetGain);
+    wetGain.connect(g.wet);
     return { dryGain, wetGain };
   }
 
@@ -294,7 +302,7 @@ export class WebPlatformService implements PlatformService {
       osc.disconnect();
       filter?.disconnect();
       env.disconnect();
-      dryGain.disconnect();
+      dryGain?.disconnect();
       wetGain?.disconnect();
     };
     osc.start(start);
@@ -345,7 +353,7 @@ export class WebPlatformService implements PlatformService {
       src.disconnect();
       filter.disconnect();
       env.disconnect();
-      dryGain.disconnect();
+      dryGain?.disconnect();
       wetGain?.disconnect();
     };
     src.start(start);
@@ -1003,9 +1011,13 @@ export class WebPlatformService implements PlatformService {
   }
 
   triggerHaptic(type: 'light' | 'medium' | 'heavy'): void {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      const ms = type === 'heavy' ? 35 : type === 'medium' ? 18 : 8;
-      navigator.vibrate(ms);
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        const ms = type === 'heavy' ? 35 : type === 'medium' ? 18 : 8;
+        navigator.vibrate(ms);
+      }
+    } catch {
+      // ignore unsupported or blocked vibration calls in restricted iframes
     }
   }
 }

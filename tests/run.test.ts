@@ -367,4 +367,32 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     }
     expect(signatures.size).toBeGreaterThan(3);
   });
+
+  it('auto-claims an unclaimed Felony bonus relic when picking or skipping a draft card', () => {
+    const base = createRunState(roster, { seed: 505, archetype: 'INVESTIGATOR' }).state;
+    const bonusRelicId = roster.relics.find((r) => !base.relicIds.includes(r.id))?.id;
+    expect(bonusRelicId).toBeDefined();
+
+    const draftState = {
+      ...base,
+      phase: 'DRAFT' as const,
+      currentNodeId: 'node_m1',
+      draftOffer: ['inv_01', 'inv_02', 'inv_03'],
+      draftRelicOffer: bonusRelicId ?? null,
+    };
+
+    const picked = dispatchRun(draftState, { type: 'PICK_DRAFT_CARD', cardId: 'inv_01' }, roster);
+    expect(picked.state.relicIds).toContain(bonusRelicId);
+    expect(picked.state.draftRelicOffer).toBeNull();
+    expect(picked.events.some((e) => e.type === 'RELIC_ACQUIRED' && e.relicId === bonusRelicId)).toBe(
+      true,
+    );
+
+    const skipped = dispatchRun(draftState, { type: 'SKIP_DRAFT' }, roster);
+    expect(skipped.state.relicIds).toContain(bonusRelicId);
+    expect(skipped.state.draftRelicOffer).toBeNull();
+    expect(skipped.events.some((e) => e.type === 'RELIC_ACQUIRED' && e.relicId === bonusRelicId)).toBe(
+      true,
+    );
+  });
 });

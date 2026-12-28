@@ -46,7 +46,12 @@ function parseSavedSession(raw: string | null): RunSession | null {
     return {
       runState: validRunState,
       lastCombatEvents: Array.isArray(obj['lastCombatEvents'])
-        ? (obj['lastCombatEvents'] as CombatEvent[])
+        ? obj['lastCombatEvents'].filter(
+            (e): e is CombatEvent =>
+              typeof e === 'object' &&
+              e !== null &&
+              typeof (e as { type?: unknown }).type === 'string',
+          )
         : [],
       actionSeq:
         typeof obj['actionSeq'] === 'number' && Number.isFinite(obj['actionSeq']) && obj['actionSeq'] >= 0
@@ -125,16 +130,53 @@ interface PendingVictory {
   actionSeq: number;
 }
 
+function generateInitialSeed(): number {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return (buf[0]! % 900_000) + 100;
+  }
+  return Math.floor(Math.random() * 900_000) + 100;
+}
+
 export function App() {
-  const [nextSeed, setNextSeed] = useState(101);
+  const [nextSeed, setNextSeed] = useState<number>(() => generateInitialSeed());
   const [entryScreen, setEntryScreen] = useState<'TITLE' | 'SELECT'>('TITLE');
   const [session, setSession] = useState<RunSession | null>(null);
   const [savedSession, setSavedSession] = useState<RunSession | null>(null);
   const [pendingVictory, setPendingVictory] = useState<PendingVictory | null>(null);
   const [careerRecord, setCareerRecord] = useState<CareerRecord>(() => createEmptyCareerRecord());
+  const careerRecordRef = useRef<CareerRecord>(careerRecord);
+  careerRecordRef.current = careerRecord;
   const [lastRecordedMeta, setLastRecordedMeta] = useState<RecordedRunMeta | null>(null);
   const recordedRunKeyRef = useRef<string | null>(null);
+  const pendingSaveJsonRef = useRef<string | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const payload = pendingSaveJsonRef.current;
+      if (payload !== null) {
+        pendingSaveJsonRef.current = null;
+        void platform.saveRun(payload);
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) flushPendingSave();
+    };
+    window.addEventListener('pagehide', flushPendingSave);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushPendingSave);
+      document.removeEventListener('visibilitychange', onVisibility);
+      flushPendingSave();
+    };
+  }, []);
 
   useEffect(() => {
     void platform.loadRun().then((raw) => {
@@ -153,20 +195,47 @@ export function App() {
     if (!session) return;
     const { phase, seed, totalTurns } = session.runState;
     if (phase === 'RUN_VICTORY' || phase === 'RUN_DEFEAT') {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingSaveJsonRef.current = null;
       void platform.clearRun();
       setSavedSession(null);
       const runKey = `${seed}_${phase}_${totalTurns}`;
       if (recordedRunKeyRef.current !== runKey) {
         recordedRunKeyRef.current = runKey;
-        setCareerRecord((prev) => {
-          const updated = recordRunOutcome(prev, session.runState, Date.now());
-          setLastRecordedMeta(updated.meta);
-          void platform.saveCareer(serializeCareerRecord(updated.record));
-          return updated.record;
-        });
+        const updated = recordRunOutcome(careerRecordRef.current, session.runState, Date.now());
+        careerRecordRef.current = updated.record;
+        setCareerRecord(updated.record);
+        setLastRecordedMeta(updated.meta);
+        void platform.saveCareer(serializeCareerRecord(updated.record));
       }
     } else {
-      void platform.saveRun(JSON.stringify(session));
+      const payload = JSON.stringify({
+        runState: session.runState,
+        lastCombatEvents: [],
+        actionSeq: session.actionSeq,
+      });
+      if (phase === 'COMBAT') {
+        pendingSaveJsonRef.current = payload;
+        if (saveTimerRef.current !== null) {
+          window.clearTimeout(saveTimerRef.current);
+        }
+        saveTimerRef.current = window.setTimeout(() => {
+          saveTimerRef.current = null;
+          const latest = pendingSaveJsonRef.current;
+          pendingSaveJsonRef.current = null;
+          if (latest !== null) void platform.saveRun(latest);
+        }, 150);
+      } else {
+        if (saveTimerRef.current !== null) {
+          window.clearTimeout(saveTimerRef.current);
+          saveTimerRef.current = null;
+        }
+        pendingSaveJsonRef.current = null;
+        void platform.saveRun(payload);
+      }
     }
   }, [session]);
 
@@ -373,6 +442,8 @@ export function App() {
           <DraftView
             runState={runState}
             roster={roster}
+            muted={muted}
+            onToggleMute={toggleMute}
             onClaimRelic={() => applyRunAction({ type: 'CLAIM_DRAFT_RELIC' })}
             onPickCard={(cardId) => applyRunAction({ type: 'PICK_DRAFT_CARD', cardId })}
             onSkip={() => applyRunAction({ type: 'SKIP_DRAFT' })}
@@ -385,6 +456,8 @@ export function App() {
           <EventView
             runState={runState}
             roster={roster}
+            muted={muted}
+            onToggleMute={toggleMute}
             onChooseOption={(optionId) => applyRunAction({ type: 'CHOOSE_EVENT_OPTION', optionId })}
             onPurgeCard={(deckIndex) => applyRunAction({ type: 'PURGE_CARD', deckIndex })}
             onUpgradeCard={(deckIndex) => applyRunAction({ type: 'UPGRADE_CARD', deckIndex })}

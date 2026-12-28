@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import type { RosterData } from '../engine/dataLoader';
+import { getRelicById, type RosterData } from '../engine/dataLoader';
 import type { DocketNode, RunState } from '../engine/run';
 import { getSelectableNodeIds, getTotalTrialCount } from '../engine/run';
 import { DeckViewerModal } from './components/DeckViewerModal';
@@ -55,14 +55,15 @@ function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: bool
   }
 }
 
-function getNodeSubtitle(node: DocketNode, roster: RosterData): string {
+function getNodeSubtitle(node: DocketNode, roster: RosterData, difficulty: RunState['difficulty']): string {
   if (node.kind === 'PLEA_BARGAIN') {
     return 'Stash (-5 Max Sweat) · Notarize · Recess';
   }
   if (node.trialId) {
     const trial = roster.trials.find((t) => t.id === node.trialId);
     if (trial) {
-      const target = Math.round(trial.targetJuryScore * (node.juryTargetMultiplier ?? 1));
+      const supremeMult = difficulty === 'SUPREME' ? 1.1 : 1;
+      const target = Math.round(trial.targetJuryScore * (node.juryTargetMultiplier ?? 1) * supremeMult);
       return `${node.subtitle} · Target ${target} Jury`;
     }
   }
@@ -112,9 +113,7 @@ export function DocketMapView({
     rows.push(runState.mapNodes.filter((n) => n.row === r));
   }
 
-  const activeRelic = activeRelicId
-    ? roster.relics.find((r) => r.id === activeRelicId) ?? null
-    : null;
+  const activeRelic = activeRelicId ? getRelicById(roster, activeRelicId) ?? null : null;
 
   const turnLabel =
     runState.totalTurns === 0
@@ -144,7 +143,7 @@ export function DocketMapView({
                   ? 'docket-stat-pill--warn'
                   : ''
               }`}
-              title="60% of your Sweat cools off after each trial. Take a Recess at a docket stop to clear the rest."
+              title={`${runState.difficulty === 'SUPREME' ? '45%' : '60%'} of your Sweat cools off after each trial. Take a Recess at a docket stop to clear the rest.`}
             >
               <FlameIcon size={13} />
               <span>
@@ -238,7 +237,7 @@ export function DocketMapView({
                         const isSealed = !isDone && !isAvailable;
 
                         let displayTitle = node.label;
-                        let displaySubtitle = getNodeSubtitle(node, roster);
+                        let displaySubtitle = getNodeSubtitle(node, roster, runState.difficulty);
                         let kindLabel = isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind];
 
                         if (isSealed) {
@@ -336,7 +335,7 @@ export function DocketMapView({
         <footer className="run-footer docket-footer">
           <div className="relic-strip">
             {runState.relicIds.map((id) => {
-              const relic = roster.relics.find((r) => r.id === id);
+              const relic = getRelicById(roster, id);
               return (
                 <button
                   key={id}

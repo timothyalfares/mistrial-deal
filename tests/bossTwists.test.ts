@@ -136,4 +136,30 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
     expect(r.state.phase).toBe('VICTORY');
     expect(r.events.some((e) => e.type === 'BOSS_TWIST_TRIGGERED')).toBe(false);
   });
+
+  it('triggers both Supreme twists in one action when a single play jumps from <50% to >=75%', () => {
+    const { base } = setupBoss('twist_gag_order', {
+      targetJuryScore: 100,
+      juryScore: 76, // crossed both 50% and 75% (e.g. big GOTCHA payoff)
+      drama: 40,
+      bossTwistTriggered: false,
+      bossTwist2Id: 'twist_hostile_bench',
+      bossTwist2Name: 'Hostile Bench',
+      bossTwist2Summary: 'Lose Block, +30 Contempt, +1 Energy.',
+      bossTwist2Triggered: false,
+      block: 10,
+      energy: 1,
+      contempt: 0,
+      hand: [{ instanceId: 'j_big', cardId: 'inv_06' }], // +12 Jury -> 88 (<100)
+    });
+    const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(r.state.bossTwistTriggered).toBe(true);
+    expect(r.state.bossTwist2Triggered).toBe(true);
+    const twistEvents = r.events.filter((e) => e.type === 'BOSS_TWIST_TRIGGERED');
+    expect(twistEvents).toHaveLength(2);
+    expect(twistEvents.map((e) => e.twistId)).toEqual(['twist_gag_order', 'twist_hostile_bench']);
+    expect(r.state.drama).toBe(0);
+    expect(r.state.block).toBe(0);
+    expect(r.state.contempt).toBe(55); // 25 + 30
+  });
 });

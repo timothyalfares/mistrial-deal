@@ -84,20 +84,20 @@
     { "id": "sto_01", "name": "Objection!", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6 } },
     { "id": "sto_02", "name": "Request Sidebar", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "drama": -10 } },
     { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 12, "draw": 1 } },
-    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 5, "witness": -3, "jury": 5 } },
+    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 3, "witness": -4, "jury": 7 } },
     { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "contempt": 9 } },
     { "id": "sto_06", "name": "Recess Coffee", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweat": -6, "block": 4, "exhaust": true } },
     { "id": "sto_07", "name": "Bury in Paperwork", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 9, "evidence": 2 } },
-    { "id": "sto_08", "name": "Procedural Trap", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 7, "contempt": -8 } },
-    { "id": "sto_09", "name": "Stonewall Stare", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 7, "drama": -15, "juryFromBlockRatio": 1.0 } },
+    { "id": "sto_08", "name": "Procedural Trap", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 3, "contempt": -8, "jury": 3 } },
+    { "id": "sto_09", "name": "Stonewall Stare", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 4, "drama": -15, "juryFromBlockRatio": 0.8 } },
 
     { "id": "cha_01", "name": "Eat the Evidence", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -8, "contempt": 30, "evidence": -1 } },
     { "id": "cha_02", "name": "Insult the Bailiff", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "drama": 25, "contempt": 35, "jury": 7 } },
     { "id": "cha_03", "name": "Weaponize Sanction", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "RARE", "effects": { "juryPerSanction": 6, "witnessPerSanction": -6 } },
-    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 7, "contempt": 25 } },
+    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "contempt": 25 } },
     { "id": "cha_05", "name": "Sovereign Citizen Rant", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "drama": 40, "contempt": 45, "jury": 16 } },
     { "id": "cha_06", "name": "Cite Bird Law", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "contempt": 20, "draw": 2, "drama": 15 } },
-    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 12, "contempt": 25, "sweat": -4 } },
+    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 11, "contempt": 25, "sweat": -4 } },
     { "id": "cha_08", "name": "Badge of Dishonor", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "blockPerSanction": 5, "drama": 20 } },
     { "id": "cha_09", "name": "Burn the Docket", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 12, "contempt": 50, "refundEnergyIfSanctioned": 2 } }
   ],
@@ -186,7 +186,7 @@
     {
       "id": "jury_chaos_lovers",
       "name": "Hungover Night-Shift",
-      "summary": "Chaos Gremlin cards grant +3 Jury. Sanctions deal +4 Jury. Target Jury +8%.",
+      "summary": "Chaos Gremlin cards grant +3 Jury. Getting a Sanction gives +4 Jury. Target Jury +8%.",
       "targetJuryMultiplier": 1.08
     },
     {
@@ -273,7 +273,7 @@
       "id": "wit_brenda",
       "name": "Meter Maid Brenda",
       "tier": "MISDEMEANOR",
-      "portraitPath": "/assets/witness_brenda.jpg",
+      "portraitPath": "/assets/witness_brenda.webp",
       "idleQuote": "“The curb was CLEARLY painted!”",
       "caseTitle": "The Parking Ticket Felony",
       "prosecutorName": "ADA Chad Vance",
@@ -287,21 +287,21 @@
       "id": "wit_sharon",
       "name": "HOA President Sharon",
       "tier": "MISDEMEANOR",
-      "portraitPath": "/assets/witness_sharon.jpg",
+      "portraitPath": "/assets/witness_sharon.webp",
       "idleQuote": "“The mailbox was 1.4 inches off-spec!”",
       "caseTitle": "The Illegal Lawn Flamingo",
       "prosecutorName": "ADA Chad Vance",
       "intents": [
         { "name": "Ruler Inspection", "sweat": 14, "contempt": 10 },
         { "name": "Bylaw Citation", "sweat": 16 },
-        { "name": "Passive-Aggressive Note", "sweat": 12, "drama": 15 }
+        { "name": "Passive-Aggressive Note", "sweat": 13, "drama": 15 }
       ]
     },
     {
       "id": "wit_gary",
       "name": "Accountant Gary",
       "tier": "FELONY",
-      "portraitPath": "/assets/witness_gary.jpg",
+      "portraitPath": "/assets/witness_gary.webp",
       "idleQuote": "“The alpaca signed the invoice.”",
       "caseTitle": "The Embezzled Alpaca",
       "prosecutorName": "Prosecutor Evelyn Cross",
@@ -316,22 +316,22 @@
       "id": "wit_trevor",
       "name": "Crypto Bro Trevor",
       "tier": "FELONY",
-      "portraitPath": "/assets/witness_trevor.jpg",
+      "portraitPath": "/assets/witness_trevor.webp",
       "idleQuote": "“Technically the alpaca is on the blockchain.”",
       "caseTitle": "The Rug-Pulled Yacht",
       "prosecutorName": "Prosecutor Evelyn Cross",
       "intents": [
-        { "name": "Whitepaper Bluff", "sweat": 14, "drama": 22 },
+        { "name": "Whitepaper Bluff", "sweat": 14, "drama": 18 },
         { "name": "Hype Tweet", "sweat": 16, "drama": 15 },
         { "name": "Terms of Service Wall", "sweat": 18, "contempt": 14 },
-        { "name": "Liquidation Panic", "sweat": 20 }
+        { "name": "Liquidation Panic", "sweat": 18 }
       ]
     },
     {
       "id": "wit_vance",
       "name": "Chief Inspector Vance",
       "tier": "BOSS",
-      "portraitPath": "/assets/witness_vance.jpg",
+      "portraitPath": "/assets/witness_vance.webp",
       "idleQuote": "“Your case is paper-thin, counselor.”",
       "caseTitle": "The Supreme Showdown",
       "prosecutorName": "DA Victoria Sterling",
@@ -346,15 +346,15 @@
       "id": "wit_sharp",
       "name": "Dr. Evelyn Sharp",
       "tier": "BOSS",
-      "portraitPath": "/assets/witness_sharp.jpg",
+      "portraitPath": "/assets/witness_sharp.webp",
       "idleQuote": "“DNA doesn’t lie, darling. You do.”",
       "caseTitle": "The DNA Mix-Up Trial",
       "prosecutorName": "DA Victoria Sterling",
       "intents": [
         { "name": "Microscope Stare", "sweat": 18 },
-        { "name": "Celebrity Press Blitz", "sweat": 14, "drama": 30 },
+        { "name": "Celebrity Press Blitz", "sweat": 14, "drama": 22 },
         { "name": "Peer-Reviewed Burn", "sweat": 16, "contempt": 22 },
-        { "name": "Expert Verdict", "sweat": 22 }
+        { "name": "Expert Verdict", "sweat": 20 }
       ]
     }
   ],

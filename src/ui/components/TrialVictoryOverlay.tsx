@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { CombatState } from '../../engine/state';
 import { GavelIcon } from './Icons';
 
@@ -19,15 +19,31 @@ export function TrialVictoryOverlay({
   maxSweat,
   onContinue,
 }: TrialVictoryOverlayProps) {
+  const continueBtnRef = useRef<HTMLButtonElement>(null);
+  const mountedAtRef = useRef<number>(Date.now());
+
   useEffect(() => {
+    mountedAtRef.current = Date.now();
+    const focusTimer = window.setTimeout(() => {
+      continueBtnRef.current?.focus();
+    }, 350);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.repeat) return;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        continueBtnRef.current?.focus();
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && Date.now() - mountedAtRef.current >= 350) {
         e.preventDefault();
         onContinue();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [onContinue]);
 
   const stampLabel = isFinalBoss
@@ -71,7 +87,12 @@ export function TrialVictoryOverlay({
           </p>
         )}
 
-        <button type="button" className="btn btn--gold trial-win-btn" onClick={onContinue}>
+        <button
+          ref={continueBtnRef}
+          type="button"
+          className="btn btn--gold trial-win-btn"
+          onClick={onContinue}
+        >
           {isFinalBoss ? 'See Final Verdict →' : 'Draft Reward →'}
         </button>
       </div>

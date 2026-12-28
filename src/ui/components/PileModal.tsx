@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import type { RosterData } from '../../engine/dataLoader';
 import { getInstanceCardDef } from '../../engine/dataLoader';
 import type { CardInstance } from '../../types/cards';
 import { CardView } from './CardView';
+import { useModalBehavior } from './useModalBehavior';
 
 interface PileModalProps {
   title: string;
@@ -11,9 +13,13 @@ interface PileModalProps {
 }
 
 export function PileModal({ title, cards, roster, onClose }: PileModalProps) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  useModalBehavior(sheetRef, closeBtnRef, onClose);
+
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+      <div ref={sheetRef} className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="modal-header">
           <div>
             <div className="modal-kicker">Docket Inspection</div>
@@ -21,7 +27,7 @@ export function PileModal({ title, cards, roster, onClose }: PileModalProps) {
               {title} ({cards.length})
             </h2>
           </div>
-          <button type="button" className="btn btn--sm" onClick={onClose}>
+          <button ref={closeBtnRef} type="button" className="btn btn--sm" onClick={onClose}>
             Close
           </button>
         </header>

@@ -36,8 +36,8 @@
   /* Surgical Flat Accents */
   --accent-verdict: #20b476;
   --accent-verdict-dim: rgba(32, 180, 118, 0.16);
-  --accent-crimson: #e63946;
-  --accent-crimson-dim: rgba(230, 57, 70, 0.18);
+  --accent-crimson: #cc2936;
+  --accent-crimson-dim: rgba(204, 41, 54, 0.18);
   --accent-gold: #e8aa24;
   --accent-gold-dim: rgba(232, 170, 36, 0.18);
   --accent-drama: #f2642a;
@@ -118,6 +118,7 @@ button:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

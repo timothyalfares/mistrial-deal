@@ -14,6 +14,7 @@ const PROD_CSP = [
 ].join('; ');
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     {

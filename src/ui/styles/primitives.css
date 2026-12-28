@@ -705,7 +705,7 @@
 
 .stamp-queue {
   position: fixed;
-  top: 76px;
+  top: 128px;
   right: max(18px, var(--safe-right));
   display: flex;
   flex-direction: column;

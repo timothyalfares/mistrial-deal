@@ -22,6 +22,8 @@ interface CardViewProps {
   selected?: boolean;
   preview?: CardPreview;
   hotkey?: string;
+  playIndex?: number;
+  onPlayIndex?: (index: number) => void;
   onClick?: () => void;
 }
 
@@ -66,6 +68,8 @@ export const CardView = memo(function CardView({
   selected = false,
   preview,
   hotkey,
+  playIndex,
+  onPlayIndex,
   onClick,
 }: CardViewProps) {
   const isSanction = card.type === 'SANCTION';
@@ -73,7 +77,8 @@ export const CardView = memo(function CardView({
   const isUpgraded = card.name.endsWith('+');
   const rarity = 'rarity' in card ? card.rarity : undefined;
   const costReduced = effectiveCost < card.cost;
-  const isDimmed = mobileFan ? unaffordable && !focused : Boolean(onClick && !playable);
+  const isInteractive = Boolean(onClick || (onPlayIndex !== undefined && playIndex !== undefined));
+  const isDimmed = mobileFan ? unaffordable && !focused : isInteractive && !playable;
 
   const classes = [
     'md-card',
@@ -86,7 +91,7 @@ export const CardView = memo(function CardView({
     focused ? 'md-card--focused' : '',
     selected ? 'md-card--selected' : '',
     gotchaReady ? 'md-card--gotcha-ready' : '',
-    onClick ? 'md-card--interactive' : '',
+    isInteractive ? 'md-card--interactive' : '',
     isDimmed ? 'md-card--disabled' : '',
   ]
     .filter(Boolean)
@@ -98,6 +103,15 @@ export const CardView = memo(function CardView({
     preview !== undefined && preview.finalBlock !== preview.baseBlock && preview.finalBlock > 0;
   const hasAdjustedContempt =
     preview !== undefined && preview.contemptDelta !== preview.baseContempt;
+  const baseWitness = card.effects.witness ?? 0;
+  const hasAdjustedWitness =
+    preview !== undefined &&
+    card.effects.witnessPerSanction === undefined &&
+    preview.witnessDelta !== baseWitness;
+  const baseDrama = card.effects.drama ?? 0;
+  const hasAdjustedDrama = preview !== undefined && preview.dramaDelta !== baseDrama;
+  const baseEvidence = card.effects.evidence ?? 0;
+  const hasAdjustedEvidence = preview !== undefined && preview.evidenceDelta !== baseEvidence;
 
   const roleLabel = mobileFan
     ? getShortRoleLabel(card, isGotchaPayoff)
@@ -111,6 +125,9 @@ export const CardView = memo(function CardView({
     if (hasBoostedJury && item.metric === 'jury') return false;
     if (hasBoostedBlock && item.metric === 'block') return false;
     if (hasAdjustedContempt && item.metric === 'contempt') return false;
+    if (hasAdjustedWitness && item.metric === 'witness') return false;
+    if (hasAdjustedDrama && item.metric === 'drama') return false;
+    if (hasAdjustedEvidence && item.metric === 'evidence') return false;
     if ((mobileClean || (mobileFan && !focused)) && item.metric === 'gotcha') return false;
     return true;
   });
@@ -161,9 +178,6 @@ export const CardView = memo(function CardView({
           )}
           {!gotchaReady && preview?.willCrackWitness && (
             <span className="md-card__alert md-card__alert--crack">CRACKS!</span>
-          )}
-          {isSanction && !gotchaReady && (
-            <span className="md-card__alert md-card__alert--curse">CURSE</span>
           )}
         </div>
       )}
@@ -230,6 +244,63 @@ export const CardView = memo(function CardView({
             </div>
           )}
 
+          {preview && hasAdjustedWitness && (
+            <div className="md-fx md-fx--witness md-fx--boosted">
+              <span className="md-fx__dot" />
+              <span className="md-fx__boost-row">
+                <span>
+                  <strong className="md-fx__num">
+                    {preview.witnessDelta > 0 ? `+${preview.witnessDelta}` : preview.witnessDelta}
+                  </strong>{' '}
+                  Witness Poise
+                </span>
+                {baseWitness !== 0 && (
+                  <span className="md-fx__delta tnum">
+                    {baseWitness}→{preview.witnessDelta}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
+          {preview && hasAdjustedDrama && preview.dramaDelta !== 0 && (
+            <div className="md-fx md-fx--drama md-fx--boosted">
+              <span className="md-fx__dot" />
+              <span className="md-fx__boost-row">
+                <span>
+                  <strong className="md-fx__num">
+                    {preview.dramaDelta > 0 ? `+${preview.dramaDelta}` : preview.dramaDelta}
+                  </strong>{' '}
+                  Drama
+                </span>
+                {baseDrama !== 0 && (
+                  <span className="md-fx__delta tnum">
+                    {baseDrama}→{preview.dramaDelta}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
+          {preview && hasAdjustedEvidence && preview.evidenceDelta !== 0 && (
+            <div className="md-fx md-fx--evidence md-fx--boosted">
+              <span className="md-fx__dot" />
+              <span className="md-fx__boost-row">
+                <span>
+                  <strong className="md-fx__num">
+                    {preview.evidenceDelta > 0 ? `+${preview.evidenceDelta}` : preview.evidenceDelta}
+                  </strong>{' '}
+                  Evidence
+                </span>
+                {baseEvidence !== 0 && (
+                  <span className="md-fx__delta tnum">
+                    {baseEvidence}→{preview.evidenceDelta}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
           {effectItems.map((item) => (
             <div key={item.text} className={`md-fx md-fx--${item.tone}`}>
               <span className="md-fx__dot" />
@@ -253,9 +324,16 @@ export const CardView = memo(function CardView({
     </div>
   );
 
-  if (onClick) {
+  if (onClick || (onPlayIndex !== undefined && playIndex !== undefined)) {
+    const handleClick =
+      onClick ??
+      (() => {
+        if (onPlayIndex !== undefined && playIndex !== undefined) {
+          onPlayIndex(playIndex);
+        }
+      });
     return (
-      <button type="button" className={classes} onClick={onClick} disabled={!playable && !mobileFan}>
+      <button type="button" className={classes} onClick={handleClick} disabled={!playable && !mobileFan}>
         {content}
       </button>
     );

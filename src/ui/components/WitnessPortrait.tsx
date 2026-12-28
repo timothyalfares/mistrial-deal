@@ -1,5 +1,6 @@
 import { sanitizeAssetPath } from '../../engine/saveValidation';
 import type { CombatEvent } from '../../engine/state';
+import { resolveAssetUrl } from '../assetUrl';
 
 interface WitnessPortraitProps {
   trialId: string;
@@ -15,9 +16,9 @@ const IDLE_QUOTES: Record<string, string> = {
 };
 
 const WITNESS_ART: Record<string, string> = {
-  trial_01: '/assets/witness_brenda.jpg',
-  trial_02: '/assets/witness_gary.jpg',
-  trial_03: '/assets/witness_vance.jpg',
+  trial_01: 'assets/witness_brenda.webp',
+  trial_02: 'assets/witness_gary.webp',
+  trial_03: 'assets/witness_vance.webp',
 };
 
 export function getWitnessQuote(
@@ -44,7 +45,7 @@ export function getWitnessQuote(
 
 export function getWitnessArt(trialId: string, overridePortrait?: string | null): string {
   const safeOverride = sanitizeAssetPath(overridePortrait);
-  return safeOverride ?? WITNESS_ART[trialId] ?? '/assets/witness_brenda.jpg';
+  return resolveAssetUrl(safeOverride ?? WITNESS_ART[trialId] ?? 'assets/witness_brenda.webp');
 }
 
 export function WitnessPortrait({ trialId, witnessBroken }: WitnessPortraitProps) {

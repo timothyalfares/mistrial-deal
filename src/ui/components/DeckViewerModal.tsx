@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { AnyCardDefinition, RosterData } from '../../engine/dataLoader';
 import { getCardById, upgradeCardDefinition } from '../../engine/dataLoader';
 import { CardView } from './CardView';
+import { useModalBehavior } from './useModalBehavior';
 
 interface DeckViewerModalProps {
   title: string;
@@ -27,6 +28,9 @@ export function DeckViewerModal({
   onClose,
 }: DeckViewerModalProps) {
   const isSelectable = onSelectIndex !== undefined;
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  useModalBehavior(sheetRef, closeBtnRef, onClose);
 
   const { grouped, avgCost, upgradedSet } = useMemo(() => {
     const upgSet = new Set(upgradedDeckIndices ?? []);
@@ -58,7 +62,7 @@ export function DeckViewerModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+      <div ref={sheetRef} className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="modal-header">
           <div>
             <div className="modal-kicker">Case File</div>
@@ -68,7 +72,7 @@ export function DeckViewerModal({
           </div>
           <div className="run-header-actions">
             <span className="tag tnum">Avg {avgCost}E</span>
-            <button type="button" className="btn btn--sm" onClick={onClose}>
+            <button ref={closeBtnRef} type="button" className="btn btn--sm" onClick={onClose}>
               Close
             </button>
           </div>

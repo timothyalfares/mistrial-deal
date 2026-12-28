@@ -86,7 +86,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     expect(resCracked.state.sweat).toBe(5);
   });
 
-  it('MISTRIAL DEAL unlocks at >=60% Sweat + 2 Energy, halves Sweat, cools Drama, adds Sanction & +15 Target Jury', () => {
+  it('MISTRIAL DEAL unlocks at >=50% Sweat + 2 Energy, halves Sweat, cools Drama, adds Sanction & +25% Target Jury', () => {
     const init = createCombatState(roster, {
       seed: 4,
       archetype: 'SHOWMAN',
@@ -198,5 +198,73 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const endRes = dispatch({ ...turn8, hand: [] }, { type: 'END_TURN' }, roster);
     // trial_01 intent[0] base sweat 15 + (8 - 7) * 2 = 17
     expect(endRes.state.sweat).toBe(17);
+  });
+
+  it('MISTRIAL DEAL routes through shared Sanction hooks (CIRCUS_BENCH, jury_chaos_lovers, rel_09, rel_19)', () => {
+    const init = createCombatState(roster, {
+      seed: 12,
+      archetype: 'CHAOS_GREMLIN',
+      trialId: 'trial_03',
+      relicIds: ['rel_09', 'rel_19'],
+      judgeName: 'Justice Chaos',
+      judgeRuleId: 'CIRCUS_BENCH',
+      judgeRuleSummary: 'Sanctions deal +5 Sweat.',
+      juryProfileId: 'jury_chaos_lovers',
+      juryProfileName: 'Hungover Night-Shift',
+      juryProfileSummary: 'Sanctions deal +4 Jury.',
+    });
+    const panic = {
+      ...init.state,
+      sweat: 30,
+      energy: 2,
+      drama: 80,
+      witnessBroken: false,
+      targetJuryScore: 96,
+    };
+    const res = dispatch(panic, { type: 'CUT_MISTRIAL_DEAL' }, roster);
+    expect(res.state.sanctionsCount).toBe(1);
+    // Halved sweat: 15, rel_19 heals 4 -> 11, CIRCUS_BENCH adds 5 -> 16
+    expect(res.state.sweat).toBe(16);
+    // rel_09 (+4) + jury_chaos_lovers (+4) = +8 Jury (drama cooled to 0 first)
+    expect(res.state.juryScore).toBe(8);
+    expect(res.state.activeLog.at(-1)).toContain('Target +24 Jury.');
+  });
+
+  it('twist_media_leak routes through shared Sanction hooks (CIRCUS_BENCH, jury_chaos_lovers, rel_09, rel_19)', () => {
+    const init = createCombatState(roster, {
+      seed: 13,
+      archetype: 'CHAOS_GREMLIN',
+      trialId: 'trial_03',
+      deckCardIds: ['inv_06'],
+      relicIds: ['rel_09', 'rel_19'],
+      judgeName: 'Justice Chaos',
+      judgeRuleId: 'CIRCUS_BENCH',
+      judgeRuleSummary: 'Sanctions deal +5 Sweat.',
+      juryProfileId: 'jury_chaos_lovers',
+      juryProfileName: 'Hungover Night-Shift',
+      juryProfileSummary: 'Sanctions deal +4 Jury.',
+    });
+    const nearTwist = {
+      ...init.state,
+      targetJuryScore: 100,
+      juryScore: 45,
+      juryTippingPointTriggered: true,
+      sweat: 10,
+      drama: 0,
+      witnessBroken: false,
+      bossTwistId: 'twist_media_leak' as const,
+      bossTwistName: 'Tabloid Leak',
+      bossTwistSummary: '+1 Sanction & +35 Drama.',
+      bossTwistTriggered: false,
+      hand: [{ instanceId: 'l1', cardId: 'inv_06' }], // +12 Jury -> 57 >= 50% triggers twist
+    };
+    const res = dispatch(nearTwist, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.bossTwistTriggered).toBe(true);
+    expect(res.state.sanctionsCount).toBe(1);
+    // rel_19 (-4) + CIRCUS_BENCH (+5) = +1 net Sweat
+    expect(res.state.sweat).toBe(11);
+    // 45 + 12 + rel_09 (+4) + jury_chaos_lovers (+4) = 65
+    expect(res.state.juryScore).toBe(65);
+    expect(res.state.drama).toBe(35);
   });
 });

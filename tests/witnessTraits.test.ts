@@ -140,4 +140,42 @@ describe('Batch 3 — Witness Traits', () => {
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.drama).toBe(15);
   });
+
+  it('trait_coached clamping a -2 hit to 0 does not count as a hit or trigger Over-Actor', () => {
+    const rosterWithCoached = {
+      ...roster,
+      cards: [
+        ...roster.cards,
+        {
+          id: 'test_ping',
+          name: 'Test Ping',
+          archetype: 'INVESTIGATOR' as const,
+          cost: 0,
+          type: 'ATTACK' as const,
+          rarity: 'COMMON' as const,
+          effects: { witness: -2 },
+        },
+      ],
+    };
+    const init = createCombatState(rosterWithCoached, {
+      seed: 36,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      deckCardIds: ['test_ping'],
+      relicIds: [],
+      witnessTraitId: 'trait_coached',
+    });
+    const start = {
+      ...init.state,
+      judgeRuleId: null,
+      witnessHitsThisTurn: 0,
+      hand: [{ instanceId: 'tp', cardId: 'test_ping' }],
+    };
+    const card = getCardById(rosterWithCoached, 'test_ping');
+    expect(previewCardOutcome(start, card).witnessDelta).toBe(0);
+
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, rosterWithCoached);
+    expect(res.state.witnessHitsThisTurn).toBe(0);
+    expect(res.state.witnessCredibility).toBe(start.witnessCredibility);
+  });
 });

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 
 interface CourtroomAtmosphereProps {
   mode?: 'title' | 'combat' | 'circus' | 'danger';
@@ -31,7 +31,9 @@ const DUST_MOTES: Array<{
   { left: '84%', top: '54%', size: '4px', dur: '6.5s', delay: '-4.4s', drift: '-14px', opacity: 0.58 },
 ];
 
-export function CourtroomAtmosphere({ mode = 'combat' }: CourtroomAtmosphereProps) {
+export const CourtroomAtmosphere = memo(function CourtroomAtmosphere({
+  mode = 'combat',
+}: CourtroomAtmosphereProps) {
   return (
     <div
       className={`court-atmos court-atmos--${mode}`}
@@ -57,4 +59,4 @@ export function CourtroomAtmosphere({ mode = 'combat' }: CourtroomAtmosphereProp
       </div>
     </div>
   );
-}
+});

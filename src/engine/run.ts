@@ -227,6 +227,18 @@ function withWitnessTrait(
   };
 }
 
+function withTierScale(
+  node: DocketNode,
+  juryMult: number,
+  witnessMult: number,
+): DocketNode {
+  return {
+    ...node,
+    juryTargetMultiplier: Number(((node.juryTargetMultiplier ?? 1) * juryMult).toFixed(4)),
+    witnessMaxMultiplier: Number(((node.witnessMaxMultiplier ?? 1) * witnessMult).toFixed(4)),
+  };
+}
+
 function rollJurorSeats(
   roster: RosterData,
   rngState: number,
@@ -438,54 +450,62 @@ export function buildDocketMap(
       0.35,
     ),
     maybeAttachHeadline(
-      withWitnessTrait(
-        withJuryProfile(
-          withJudge(
-            withWitness(
-              {
-                id: 'node_f1',
-                row: 3,
-                label: 'The Embezzled Alpaca',
-                subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom A',
-                kind: 'TRIAL',
-                trialId: 'trial_02',
-                nextIds: ['node_e3', 'node_e4'],
-              },
-              witnessF1,
-              ' · Courtroom A',
+      withTierScale(
+        withWitnessTrait(
+          withJuryProfile(
+            withJudge(
+              withWitness(
+                {
+                  id: 'node_f1',
+                  row: 3,
+                  label: 'The Embezzled Alpaca',
+                  subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom A',
+                  kind: 'TRIAL',
+                  trialId: 'trial_02',
+                  nextIds: ['node_e3', 'node_e4'],
+                },
+                witnessF1,
+                ' · Courtroom A',
+              ),
+              judgeF1,
             ),
-            judgeF1,
+            juryF1,
+            seatsF1.seatIds,
           ),
-          juryF1,
-          seatsF1.seatIds,
+          traitF1,
         ),
-        traitF1,
+        0.9,
+        0.85,
       ),
       0.5,
     ),
     maybeAttachHeadline(
-      withWitnessTrait(
-        withJuryProfile(
-          withJudge(
-            withWitness(
-              {
-                id: 'node_f2',
-                row: 3,
-                label: 'The Embezzled Alpaca',
-                subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom B',
-                kind: 'TRIAL',
-                trialId: 'trial_02',
-                nextIds: ['node_e3', 'node_e4'],
-              },
-              witnessF2,
-              ' · Courtroom B',
+      withTierScale(
+        withWitnessTrait(
+          withJuryProfile(
+            withJudge(
+              withWitness(
+                {
+                  id: 'node_f2',
+                  row: 3,
+                  label: 'The Embezzled Alpaca',
+                  subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom B',
+                  kind: 'TRIAL',
+                  trialId: 'trial_02',
+                  nextIds: ['node_e3', 'node_e4'],
+                },
+                witnessF2,
+                ' · Courtroom B',
+              ),
+              judgeF2,
             ),
-            judgeF2,
+            juryF2,
+            seatsF2.seatIds,
           ),
-          juryF2,
-          seatsF2.seatIds,
+          traitF2,
         ),
-        traitF2,
+        0.9,
+        0.85,
       ),
       0.5,
     ),
@@ -1024,7 +1044,25 @@ function resolveCourthouseOutcome(
   };
 }
 
+const MAX_RUN_LOG = 40;
+
 export function dispatchRun(
+  state: RunState,
+  action: RunAction,
+  roster: RosterData,
+): RunDispatchResult {
+  const result = dispatchRunInner(state, action, roster);
+  if (result.state.runLog.length <= MAX_RUN_LOG) return result;
+  return {
+    ...result,
+    state: {
+      ...result.state,
+      runLog: result.state.runLog.slice(-MAX_RUN_LOG),
+    },
+  };
+}
+
+function dispatchRunInner(
   state: RunState,
   action: RunAction,
   roster: RosterData,
@@ -1296,13 +1334,28 @@ export function dispatchRun(
       }
       const card = getCardById(roster, action.cardId);
       const nodeId = state.currentNodeId ?? '';
+      const autoRelicId = state.draftRelicOffer;
+      const relicIds =
+        autoRelicId !== null && !state.relicIds.includes(autoRelicId)
+          ? [...state.relicIds, autoRelicId]
+          : state.relicIds;
+      const events: RunEvent[] = [];
+      if (autoRelicId !== null) {
+        events.push({ type: 'RELIC_ACQUIRED', relicId: autoRelicId });
+      }
+      events.push({ type: 'CARD_DRAFTED', cardId: card.id });
+      const runLog =
+        autoRelicId !== null
+          ? [...state.runLog, `Claimed bonus stash: ${autoRelicId}.`, `Drafted ${card.name}.`]
+          : [...state.runLog, `Drafted ${card.name}.`];
       return {
         state: {
           ...advanceNodeCompleted(state, nodeId),
           deckCardIds: [...state.deckCardIds, card.id],
-          runLog: [...state.runLog, `Drafted ${card.name}.`],
+          relicIds,
+          runLog,
         },
-        events: [{ type: 'CARD_DRAFTED', cardId: card.id }],
+        events,
         combatEvents: [],
       };
     }
@@ -1312,12 +1365,24 @@ export function dispatchRun(
         return { state, events: [], combatEvents: [] };
       }
       const nodeId = state.currentNodeId ?? '';
+      const autoRelicId = state.draftRelicOffer;
+      const relicIds =
+        autoRelicId !== null && !state.relicIds.includes(autoRelicId)
+          ? [...state.relicIds, autoRelicId]
+          : state.relicIds;
+      const events: RunEvent[] =
+        autoRelicId !== null ? [{ type: 'RELIC_ACQUIRED', relicId: autoRelicId }] : [];
+      const runLog =
+        autoRelicId !== null
+          ? [...state.runLog, `Claimed bonus stash: ${autoRelicId}.`, 'Skipped card draft.']
+          : [...state.runLog, 'Skipped card draft.'];
       return {
         state: {
           ...advanceNodeCompleted(state, nodeId),
-          runLog: [...state.runLog, 'Skipped card draft.'],
+          relicIds,
+          runLog,
         },
-        events: [],
+        events,
         combatEvents: [],
       };
     }
