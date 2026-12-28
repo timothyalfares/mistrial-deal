@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
 import { getInstanceCardDef, getRelicById } from '../engine/dataLoader';
 import {
@@ -137,6 +137,16 @@ export function MobileCombatView({
   });
 
   const [shakeClass, setShakeClass] = useState('');
+  const [meterBump, setMeterBump] = useState({
+    jury: false,
+    sweat: false,
+    drama: false,
+    contempt: false,
+  });
+  const [visibleBanner, setVisibleBanner] = useState<{ seq: number; turn: number } | null>(null);
+  const [visibleHit, setVisibleHit] = useState<typeof juice.enemyHitCallout>(null);
+  const prevPulseRef = useRef(juice.meterPulse);
+
   useEffect(() => {
     if (juice.impactSeq === 0 || !juice.impactKind) return;
     setShakeClass('');
@@ -149,6 +159,41 @@ export function MobileCombatView({
       window.clearTimeout(timer);
     };
   }, [juice.impactSeq, juice.impactKind]);
+
+  useEffect(() => {
+    const prev = prevPulseRef.current;
+    const next = juice.meterPulse;
+    prevPulseRef.current = next;
+    const changed = {
+      jury: next.jury !== prev.jury,
+      sweat: next.sweat !== prev.sweat,
+      drama: next.drama !== prev.drama,
+      contempt: next.contempt !== prev.contempt,
+    };
+    if (!changed.jury && !changed.sweat && !changed.drama && !changed.contempt) return;
+    setMeterBump(changed);
+    const timer = window.setTimeout(
+      () => setMeterBump({ jury: false, sweat: false, drama: false, contempt: false }),
+      280,
+    );
+    return () => window.clearTimeout(timer);
+  }, [juice.meterPulse]);
+
+  useEffect(() => {
+    const tb = juice.turnBanner;
+    if (!tb || tb.turn === 1) return;
+    setVisibleBanner(tb);
+    const timer = window.setTimeout(() => setVisibleBanner(null), 860);
+    return () => window.clearTimeout(timer);
+  }, [juice.turnBanner]);
+
+  useEffect(() => {
+    const hit = juice.enemyHitCallout;
+    if (!hit) return;
+    setVisibleHit(hit);
+    const timer = window.setTimeout(() => setVisibleHit(null), 1150);
+    return () => window.clearTimeout(timer);
+  }, [juice.enemyHitCallout]);
 
   const dismissFocus = () => {
     if (focusedIndex !== null) setFocusedIndex(null);
@@ -236,7 +281,7 @@ export function MobileCombatView({
         {/* 1B: Inline Jury Bar + 5 Live Juror Pips */}
         <button
           type="button"
-          className="m-hud-jury"
+          className={`m-hud-jury ${meterBump.jury ? 'hud-meter-pop' : ''}`}
           onClick={(e) => {
             e.stopPropagation();
             setDetail('JURY');
@@ -303,12 +348,15 @@ export function MobileCombatView({
         <section className="m-hud-vitals" aria-label="Courtroom vitals">
           <button
             type="button"
-            className={`m-vital-btn ${isSweatDanger ? 'm-vital-btn--danger' : ''}`}
+            className={`m-vital-btn ${isSweatDanger ? 'm-vital-btn--danger' : ''} ${
+              meterBump.sweat ? 'hud-meter-pop' : ''
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               setDetail('SWEAT');
             }}
           >
+            <FloatingPopups popups={juice.popups} slot="sweat" />
             <div className="hud-meter-head">
               <span className="m-vital-label">Sweat</span>
               <span className="m-vital-val tnum">
@@ -325,12 +373,15 @@ export function MobileCombatView({
 
           <button
             type="button"
-            className={`m-vital-btn ${isTotalCircus ? 'm-vital-btn--circus' : ''}`}
+            className={`m-vital-btn ${isTotalCircus ? 'm-vital-btn--circus' : ''} ${
+              meterBump.drama ? 'hud-meter-pop' : ''
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               setDetail('DRAMA');
             }}
           >
+            <FloatingPopups popups={juice.popups} slot="drama" />
             <div className="hud-meter-head">
               <span className="m-vital-label">
                 <FlameIcon size={10} /> {isTotalCircus ? 'Circus!' : 'Drama'}
@@ -358,12 +409,13 @@ export function MobileCombatView({
 
           <button
             type="button"
-            className="m-vital-btn"
+            className={`m-vital-btn ${meterBump.contempt ? 'hud-meter-pop' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               setDetail('CONTEMPT');
             }}
           >
+            <FloatingPopups popups={juice.popups} slot="contempt" />
             <div className="hud-meter-head">
               <span className="m-vital-label">
                 Contempt
@@ -533,6 +585,7 @@ export function MobileCombatView({
 
         <footer className="m-console">
           <div className="m-console-res">
+            <FloatingPopups popups={juice.popups} slot="desk" />
             <span className="m-energy-badge" title="Energy available this turn">
               <BoltIcon size={12} />
               <span className="tnum">
@@ -629,6 +682,42 @@ export function MobileCombatView({
           className={`impact-flash impact-flash--${juice.impactKind}`}
           aria-hidden="true"
         />
+      )}
+
+      {visibleHit && (
+        <div
+          key={`mhit_${visibleHit.seq}`}
+          className={`m-hit-callout m-hit-callout--${visibleHit.tone}`}
+          role="status"
+          aria-live="polite"
+        >
+          {visibleHit.tone === 'blocked' ? (
+            <>
+              <strong>BLOCKED!</strong>
+              <span className="m-hit-callout__sub tnum">
+                {visibleHit.sweatBlocked} Sweat stopped
+              </span>
+            </>
+          ) : (
+            <>
+              <strong className="tnum">
+                +{visibleHit.sweatTaken + visibleHit.fineSting} Sweat
+              </strong>
+              <span className="m-hit-callout__sub tnum">
+                {visibleHit.sweatBlocked > 0 ? `Blocked ${visibleHit.sweatBlocked}` : visibleHit.intentName}
+                {visibleHit.fineSting > 0 && visibleHit.sweatTaken > 0
+                  ? ` · Fine +${visibleHit.fineSting}`
+                  : ''}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
+      {visibleBanner && (
+        <div key={`mtb_${visibleBanner.seq}`} className="turn-banner" aria-hidden="true">
+          Turn {visibleBanner.turn}
+        </div>
       )}
 
       <EventStamps stamps={stamps} />

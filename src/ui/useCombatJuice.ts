@@ -5,6 +5,15 @@ import type { FloatingPopup } from './components/FloatingPopups';
 export type ImpactKind = 'hit' | 'gotcha' | 'sweat' | 'sanction' | 'crack' | 'circus' | null;
 export type WitnessAnimKind = 'flinch' | 'crack' | 'smug' | null;
 
+export interface EnemyHitCallout {
+  seq: number;
+  sweatTaken: number;
+  sweatBlocked: number;
+  fineSting: number;
+  intentName: string;
+  tone: 'sweat' | 'mixed' | 'blocked';
+}
+
 export interface CombatJuiceState {
   popups: FloatingPopup[];
   impactSeq: number;
@@ -12,6 +21,7 @@ export interface CombatJuiceState {
   witnessSeq: number;
   witnessKind: WitnessAnimKind;
   enemyAttackSeq: number;
+  enemyHitCallout: EnemyHitCallout | null;
   turnBanner: { seq: number; turn: number } | null;
   triggeredRelicIds: string[];
   relicPulseSeq: number;
@@ -43,6 +53,7 @@ const INITIAL_JUICE: CombatJuiceState = {
   witnessSeq: 0,
   witnessKind: null,
   enemyAttackSeq: 0,
+  enemyHitCallout: null,
   turnBanner: null,
   triggeredRelicIds: [],
   relicPulseSeq: 0,
@@ -145,10 +156,27 @@ export function useCombatJuice(
     const hasCircus = events.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED');
     const hasSanction = events.some((e) => e.type === 'SANCTION_ISSUED');
     const hasFineSting = events.some((e) => e.type === 'UNPLAYED_SANCTION_STING');
+    const fineStingTotal = events.reduce(
+      (sum, e) => sum + (e.type === 'UNPLAYED_SANCTION_STING' ? e.sweatTaken : 0),
+      0,
+    );
     const turnStarted = events.find((e) => e.type === 'TURN_STARTED');
     const triggeredRelicIds = events
       .filter((e): e is Extract<CombatEvent, { type: 'RELIC_TRIGGERED' }> => e.type === 'RELIC_TRIGGERED')
       .map((e) => e.relicId);
+
+    const enemySweatTaken =
+      enemyAction && enemyAction.type === 'ENEMY_ACTION_RESOLVED' ? enemyAction.sweatTaken : 0;
+    const enemySweatBlocked =
+      enemyAction && enemyAction.type === 'ENEMY_ACTION_RESOLVED' ? enemyAction.sweatBlocked : 0;
+    const totalSweatHit = enemySweatTaken + fineStingTotal;
+    const hasHitCallout = totalSweatHit > 0 || enemySweatBlocked > 0;
+    const hitTone: EnemyHitCallout['tone'] =
+      totalSweatHit === 0 && enemySweatBlocked > 0
+        ? 'blocked'
+        : enemySweatBlocked > 0 && totalSweatHit > 0
+          ? 'mixed'
+          : 'sweat';
 
     let impactKind: ImpactKind = null;
     if (hasGotcha) impactKind = 'gotcha';
@@ -170,6 +198,19 @@ export function useCombatJuice(
       witnessSeq: witnessKind ? cur.witnessSeq + 1 : cur.witnessSeq,
       witnessKind: witnessKind ?? cur.witnessKind,
       enemyAttackSeq: enemyAction ? cur.enemyAttackSeq + 1 : cur.enemyAttackSeq,
+      enemyHitCallout: hasHitCallout
+        ? {
+            seq: (cur.enemyHitCallout?.seq ?? 0) + 1,
+            sweatTaken: enemySweatTaken,
+            sweatBlocked: enemySweatBlocked,
+            fineSting: fineStingTotal,
+            intentName:
+              enemyAction && enemyAction.type === 'ENEMY_ACTION_RESOLVED'
+                ? enemyAction.intentName
+                : 'Contempt Fine',
+            tone: hitTone,
+          }
+        : cur.enemyHitCallout,
       turnBanner:
         turnStarted && turnStarted.type === 'TURN_STARTED'
           ? { seq: (cur.turnBanner?.seq ?? 0) + 1, turn: turnStarted.turn }

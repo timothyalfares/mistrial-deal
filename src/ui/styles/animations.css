@@ -1043,3 +1043,135 @@
     display: none;
   }
 }
+
+/* ─── Mobile Card Draw-In Flight & Immediate Sweat Hit Callout ─── */
+.m-vital-btn,
+.m-console-res {
+  position: relative;
+}
+
+.m-card-deal-in {
+  opacity: 0;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+  animation: mCardDealIn 260ms var(--ease-spring) var(--draw-delay, 0ms) forwards;
+}
+
+@keyframes mCardDealIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-124px, 92px, 0) rotate(-22deg) scale(0.36);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.m-hit-callout {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  z-index: 62;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(16, 12, 18, 0.94);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  white-space: nowrap;
+  animation: mHitCallout 1150ms var(--ease-spring) forwards;
+}
+
+.m-hit-callout strong {
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.m-hit-callout__sub {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.m-hit-callout--sweat {
+  border-color: rgba(230, 57, 70, 0.85);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(230, 57, 70, 0.42);
+}
+
+.m-hit-callout--sweat strong {
+  color: #ff7a85;
+}
+
+.m-hit-callout--mixed {
+  border-color: rgba(242, 152, 58, 0.85);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.68),
+    0 0 26px rgba(242, 152, 58, 0.35);
+}
+
+.m-hit-callout--mixed strong {
+  color: #ffae6e;
+}
+
+.m-hit-callout--blocked {
+  border-color: rgba(59, 136, 204, 0.9);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(59, 136, 204, 0.4);
+}
+
+.m-hit-callout--blocked strong {
+  color: #82c8ff;
+}
+
+@keyframes mHitCallout {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -32%) scale(0.72);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  24% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -54%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -72%) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-card-deal-in {
+    opacity: 1;
+    animation: none;
+  }
+  .m-hit-callout {
+    animation: none;
+    opacity: 1;
+  }
+}

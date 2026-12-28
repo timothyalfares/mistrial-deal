@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type PointerEvent,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -75,6 +76,12 @@ export function MobileCardHand({
     scale: number;
   } | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+  const drawTimerRef = useRef<number | null>(null);
+  const seenHandRef = useRef<{ trialId: string; turn: number; ids: Set<string> }>({
+    trialId: '',
+    turn: 0,
+    ids: new Set(),
+  });
 
   const [stageWidth, setStageWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth - 12 : 378,
@@ -84,6 +91,7 @@ export function MobileCardHand({
   );
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [shakingIndex, setShakingIndex] = useState<number | null>(null);
+  const [dealDelays, setDealDelays] = useState<Record<string, number>>({});
 
   const handKey = state.hand.map((c) => c.instanceId).join('|');
 
@@ -145,8 +153,47 @@ export function MobileCardHand({
         window.clearTimeout(shakeTimerRef.current);
         shakeTimerRef.current = null;
       }
+      if (drawTimerRef.current !== null) {
+        window.clearTimeout(drawTimerRef.current);
+        drawTimerRef.current = null;
+      }
     };
   }, []);
+
+  // Animate newly drawn cards (mid-turn draws immediately; new-turn deals after brief hit beat)
+  useLayoutEffect(() => {
+    const prev = seenHandRef.current;
+    const isNewTrial = prev.trialId !== state.trialId;
+    const isNewTurn = !isNewTrial && prev.turn !== state.turn;
+    const currentIds = state.hand.map((c) => c.instanceId);
+    const newlyDrawn = isNewTrial ? currentIds : currentIds.filter((id) => !prev.ids.has(id));
+
+    seenHandRef.current = {
+      trialId: state.trialId,
+      turn: state.turn,
+      ids: new Set(currentIds),
+    };
+
+    if (newlyDrawn.length === 0) return;
+
+    const leadInMs = isNewTurn ? 190 : 0;
+    const nextDelays: Record<string, number> = {};
+    let maxDelay = 0;
+    newlyDrawn.forEach((id, idx) => {
+      const delay = leadInMs + idx * 45;
+      nextDelays[id] = delay;
+      if (delay > maxDelay) maxDelay = delay;
+    });
+
+    setDealDelays(nextDelays);
+    if (drawTimerRef.current !== null) {
+      window.clearTimeout(drawTimerRef.current);
+    }
+    drawTimerRef.current = window.setTimeout(() => {
+      drawTimerRef.current = null;
+      setDealDelays({});
+    }, maxDelay + 360);
+  }, [state.trialId, state.turn, handKey, state.hand]);
 
   useEffect(() => {
     cancelPendingDragRaf();
@@ -491,16 +538,27 @@ export function MobileCardHand({
                   }
                 }}
               >
-                <CardView
-                  card={card}
-                  effectiveCost={effectiveCost}
-                  playable={playable}
-                  gotchaReady={gotchaReady}
-                  mobileFan
-                  focused={isFocused}
-                  unaffordable={unaffordable}
-                  preview={preview}
-                />
+                <div
+                  className={
+                    dealDelays[instance.instanceId] !== undefined ? 'm-card-deal-in' : undefined
+                  }
+                  style={
+                    dealDelays[instance.instanceId] !== undefined
+                      ? ({ '--draw-delay': `${dealDelays[instance.instanceId]}ms` } as CSSProperties)
+                      : undefined
+                  }
+                >
+                  <CardView
+                    card={card}
+                    effectiveCost={effectiveCost}
+                    playable={playable}
+                    gotchaReady={gotchaReady}
+                    mobileFan
+                    focused={isFocused}
+                    unaffordable={unaffordable}
+                    preview={preview}
+                  />
+                </div>
               </div>
             );
           })}
