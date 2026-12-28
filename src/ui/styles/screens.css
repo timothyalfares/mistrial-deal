@@ -3605,6 +3605,8 @@
     border-radius: 0;
     border: none;
     min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
     background: rgba(13, 15, 22, 0.88);
   }
   .run-header {
@@ -3704,7 +3706,18 @@
     font-size: 0.625rem;
   }
   .archetype-grid .dossier-card__cta {
-    display: none;
+    display: flex;
+    padding: 6px 9px;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .archetype-grid .dossier-card--selected .dossier-card__cta {
+    background: var(--arch-accent);
+    border-top-color: transparent;
+    color: #0e1015;
+    font-weight: 800;
   }
   .archetype-grid .dossier-card:hover,
   .archetype-grid .dossier-card:focus-visible {
@@ -3723,17 +3736,19 @@
     --dock-ink: #f4c85d;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     position: sticky;
     bottom: 0;
     z-index: 20;
     margin-top: auto;
-    padding: 12px 14px max(14px, var(--safe-bottom));
-    background: rgba(12, 14, 21, 0.96);
+    padding: 10px 14px max(12px, var(--safe-bottom));
+    background: rgba(12, 14, 21, 0.97);
     backdrop-filter: blur(16px);
-    border-top: 1px solid var(--hairline-dark-strong);
+    border-top: 2px solid var(--dock-accent);
     border-radius: 16px 16px 0 0;
-    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48);
+    box-shadow:
+      0 -10px 28px rgba(0, 0, 0, 0.56),
+      0 -2px 18px color-mix(in srgb, var(--dock-accent) 22%, transparent);
   }
   .m-defender-dock--INVESTIGATOR {
     --dock-accent: var(--accent-gold);
@@ -3777,29 +3792,46 @@
     flex-direction: column;
     gap: 1px;
   }
+  .m-defender-dock__kicker {
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dock-ink);
+  }
   .m-defender-dock__name {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 0.96rem;
     font-weight: 700;
     line-height: 1.15;
     color: var(--text-bright);
   }
+  .m-defender-dock__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+    font-size: 0.68rem;
+    color: var(--text-soft);
+    line-height: 1.25;
+  }
   .m-defender-dock__relic {
     font-family: var(--font-sans);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--dock-ink);
   }
   .m-defender-dock__deck {
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: 0.6rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--text-soft);
   }
   .m-defender-dock__cta {
     width: 100%;
-    height: 46px;
+    height: 48px;
     padding: 0 18px;
     border: none;
     border-radius: var(--radius-sm);
@@ -3810,11 +3842,13 @@
     justify-content: center;
     gap: 10px;
     font-family: var(--font-mono);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    box-shadow: 0 3px 0 rgba(8, 10, 15, 0.78);
+    box-shadow:
+      0 3px 0 rgba(8, 10, 15, 0.82),
+      0 0 18px color-mix(in srgb, var(--dock-accent) 30%, transparent);
     cursor: pointer;
     transition: transform 150ms var(--ease-spring), filter 140ms ease;
   }

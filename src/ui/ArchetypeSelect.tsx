@@ -108,12 +108,19 @@ export function ArchetypeSelect({
   }, [roster]);
 
   function handleCardClick(arch: Archetype) {
+    const archSupreme =
+      careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
     if (isMobile) {
+      if (arch === selectedArch) {
+        if (difficulty === 'SUPREME' && !archSupreme) {
+          return;
+        }
+        onSelectArchetype(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
+        return;
+      }
       setSelectedArch(arch);
       return;
     }
-    const archSupreme =
-      careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
     if (difficulty === 'SUPREME' && !archSupreme) {
       return;
     }
@@ -234,7 +241,9 @@ export function ArchetypeSelect({
           <div className="run-intro run-intro--select">
             <h1 className="run-heading">Choose Your Public Defender</h1>
             <p className="run-lead">
-              Survive 2 Misdemeanors, beat 2 Felonies, and overturn the Supreme Showdown.
+              {isMobile
+                ? 'Tap a defender to select, then tap Take the Case below—or tap the selected card again.'
+                : 'Survive 2 Misdemeanors, beat 2 Felonies, and overturn the Supreme Showdown.'}
             </p>
             <div className="difficulty-bar" role="group" aria-label="Run difficulty">
               <button
@@ -336,13 +345,21 @@ export function ArchetypeSelect({
 
                   <div className="dossier-card__cta">
                     <span>
-                      {supremeLockedHere
-                        ? 'Locked — Win Standard'
-                        : difficulty === 'SUPREME' && archSupremeUnlocked
-                          ? 'Take Supreme Appeal'
-                          : 'Take the Case'}
+                      {isMobile
+                        ? supremeLockedHere
+                          ? 'Locked'
+                          : isSelected
+                            ? '✓ Selected · Start'
+                            : 'Tap to select'
+                        : supremeLockedHere
+                          ? 'Locked — Win Standard'
+                          : difficulty === 'SUPREME' && archSupremeUnlocked
+                            ? 'Take Supreme Appeal'
+                            : 'Take the Case'}
                     </span>
-                    <span aria-hidden="true">{supremeLockedHere ? '🔒' : '→'}</span>
+                    <span aria-hidden="true">
+                      {supremeLockedHere ? '🔒' : isMobile && !isSelected ? '' : '→'}
+                    </span>
                   </div>
                 </button>
               );
@@ -357,12 +374,16 @@ export function ArchetypeSelect({
               <ArchetypeIcon archetype={selectedArch} size={18} />
             </div>
             <div className="m-defender-dock__text">
+              <div className="m-defender-dock__kicker">Ready to Defend</div>
               <div className="m-defender-dock__name">{selectedInfo.name}</div>
-              {selectedRelic && (
-                <div className="m-defender-dock__relic">{selectedRelic.name}</div>
-              )}
-              <div className="m-defender-dock__deck tnum">
-                {deckSummaries.get(selectedArch) ?? ''}
+              <div className="m-defender-dock__meta">
+                {selectedRelic && (
+                  <span className="m-defender-dock__relic">{selectedRelic.name}</span>
+                )}
+                {selectedRelic && <span aria-hidden="true"> · </span>}
+                <span className="m-defender-dock__deck tnum">
+                  {deckSummaries.get(selectedArch) ?? ''}
+                </span>
               </div>
             </div>
           </div>
