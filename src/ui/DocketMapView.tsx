@@ -26,14 +26,23 @@ interface DocketMapViewProps {
 const NODE_KIND_LABEL: Record<DocketNode['kind'], string> = {
   TRIAL: 'Trial',
   PLEA_BARGAIN: 'Plea Deal',
-  RELIC_CACHE: 'Evidence',
+  RELIC_CACHE: 'Item',
   PURGE: 'Purge',
-  NOTARIZE: 'Notarize',
+  NOTARIZE: 'Upgrade',
   RECESS: 'Recess',
-  COURTHOUSE_EVENT: '? Incident',
+  COURTHOUSE_EVENT: 'Event',
 };
 
-const ROW_RAIL_LABEL = ['01', '02', '03', '04', '05', '06', 'FINALE'] as const;
+const STOP_SIMPLE_SUBTITLE: Partial<Record<DocketNode['kind'], string>> = {
+  PLEA_BARGAIN: 'Item deal, upgrade, or heal',
+  RELIC_CACHE: 'Pick a bonus item',
+  PURGE: 'Remove a card',
+  NOTARIZE: 'Upgrade a card',
+  RECESS: 'Heal Sweat or +10 Max',
+  COURTHOUSE_EVENT: 'Mystery event',
+};
+
+const ROW_RAIL_LABEL = ['01', '02', '03', '04', '05', '06', 'BOSS'] as const;
 
 function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: boolean }) {
   if (isBoss) return <GavelIcon size={13} />;
@@ -55,43 +64,74 @@ function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: bool
   }
 }
 
-function getNodeSubtitle(node: DocketNode, roster: RosterData, difficulty: RunState['difficulty']): string {
-  if (node.kind === 'PLEA_BARGAIN') {
-    return 'Stash (-5 Max Sweat) · Notarize · Recess';
-  }
-  if (node.trialId) {
-    const trial = roster.trials.find((t) => t.id === node.trialId);
-    if (trial) {
-      const supremeMult = difficulty === 'SUPREME' ? 1.1 : 1;
-      const target = Math.round(trial.targetJuryScore * (node.juryTargetMultiplier ?? 1) * supremeMult);
-      return `${node.subtitle} · Target ${target} Jury`;
-    }
-  }
+function LockGlyph() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+function getTargetJury(
+  node: DocketNode,
+  roster: RosterData,
+  difficulty: RunState['difficulty'],
+): number | null {
+  if (!node.trialId) return null;
+  const trial = roster.trials.find((t) => t.id === node.trialId);
+  if (!trial) return null;
+  const supremeMult = difficulty === 'SUPREME' ? 1.1 : 1;
+  return Math.round(trial.targetJuryScore * (node.juryTargetMultiplier ?? 1) * supremeMult);
+}
+
+function getNodeSubtitle(
+  node: DocketNode,
+  roster: RosterData,
+  difficulty: RunState['difficulty'],
+): string {
+  const stopLine = STOP_SIMPLE_SUBTITLE[node.kind];
+  if (stopLine) return stopLine;
+  const target = getTargetJury(node, roster, difficulty);
+  if (target !== null) return `Target ${target} Jury`;
   return node.subtitle;
 }
 
-function getNodeJuryHint(node: DocketNode): string | null {
-  if (node.juryProfileName && node.juryProfileSummary) {
-    return `Jury: ${node.juryProfileName} — ${node.juryProfileSummary}`;
-  }
-  return null;
-}
-
-function getNodeWitnessHint(node: DocketNode): string | null {
-  if (node.witnessTraitName && node.witnessTraitSummary) {
-    return `Witness: ${node.witnessTraitName} — ${node.witnessTraitSummary}`;
-  }
-  return null;
-}
-
-function getNodeJudgeHint(node: DocketNode, roster: RosterData): string | null {
+function getJudgeInfo(
+  node: DocketNode,
+  roster: RosterData,
+): { name: string; summary: string } | null {
   if (node.judgeName && node.judgeRuleSummary) {
-    return `${node.judgeName}: ${node.judgeRuleSummary}`;
+    return { name: node.judgeName, summary: node.judgeRuleSummary };
   }
   if (!node.trialId) return null;
   const trial = roster.trials.find((t) => t.id === node.trialId);
-  if (!trial || !trial.judgeName || !trial.judgeRuleSummary) return null;
-  return `${trial.judgeName}: ${trial.judgeRuleSummary}`;
+  if (!trial?.judgeName || !trial.judgeRuleSummary) return null;
+  return { name: trial.judgeName, summary: trial.judgeRuleSummary };
+}
+
+function getJuryInfo(node: DocketNode): { name: string; summary: string } | null {
+  if (node.juryProfileName && node.juryProfileSummary) {
+    return { name: node.juryProfileName, summary: node.juryProfileSummary };
+  }
+  return null;
+}
+
+function getWitnessTraitInfo(node: DocketNode): { name: string; summary: string } | null {
+  if (node.witnessTraitName && node.witnessTraitSummary) {
+    return { name: node.witnessTraitName, summary: node.witnessTraitSummary };
+  }
+  return null;
 }
 
 export function DocketMapView({
@@ -105,6 +145,7 @@ export function DocketMapView({
   const [deckOpen, setDeckOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
+  const [rulesNodeId, setRulesNodeId] = useState<string | null>(null);
   const selectableIds = new Set(getSelectableNodeIds(runState));
 
   const maxRow = Math.max(...runState.mapNodes.map((n) => n.row));
@@ -113,7 +154,15 @@ export function DocketMapView({
     rows.push(runState.mapNodes.filter((n) => n.row === r));
   }
 
-  const activeRelic = activeRelicId ? getRelicById(roster, activeRelicId) ?? null : null;
+  const activeRelic = activeRelicId ? (getRelicById(roster, activeRelicId) ?? null) : null;
+  const rulesNode = rulesNodeId
+    ? (runState.mapNodes.find((n) => n.id === rulesNodeId) ?? null)
+    : null;
+  const rulesJudge = rulesNode ? getJudgeInfo(rulesNode, roster) : null;
+  const rulesJury = rulesNode ? getJuryInfo(rulesNode) : null;
+  const rulesTrait = rulesNode ? getWitnessTraitInfo(rulesNode) : null;
+  const rulesTarget = rulesNode ? getTargetJury(rulesNode, roster, runState.difficulty) : null;
+  const rulesIsBoss = rulesNode ? rulesNode.nextIds.length === 0 : false;
 
   const turnLabel =
     runState.totalTurns === 0
@@ -130,9 +179,7 @@ export function DocketMapView({
             </div>
             <div>
               <h1 className="brand-title">Court Docket</h1>
-              <p className="brand-sub">
-                {runState.archetype.replace('_', ' ')} · Case #{runState.seed}
-              </p>
+              <p className="brand-sub">{runState.archetype.replace('_', ' ')}</p>
             </div>
           </div>
 
@@ -143,7 +190,7 @@ export function DocketMapView({
                   ? 'docket-stat-pill--warn'
                   : ''
               }`}
-              title={`${runState.difficulty === 'SUPREME' ? '45%' : '60%'} of your Sweat cools off after each trial. Take a Recess at a docket stop to clear the rest.`}
+              title={`${runState.difficulty === 'SUPREME' ? '45%' : '60%'} of your Sweat cools off after each trial. Take a Recess to clear the rest.`}
             >
               <FlameIcon size={13} />
               <span>
@@ -151,7 +198,11 @@ export function DocketMapView({
               </span>
             </span>
 
-            <button type="button" className="btn btn--sm docket-hdr-btn" onClick={() => setDeckOpen(true)}>
+            <button
+              type="button"
+              className="btn btn--sm docket-hdr-btn"
+              onClick={() => setDeckOpen(true)}
+            >
               <FolderIcon size={14} />
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
@@ -194,11 +245,8 @@ export function DocketMapView({
         </header>
 
         <main className="run-main run-main--docket">
-          <div className="run-intro">
-            <h2 className="run-heading">Select Your Next Proceeding</h2>
-            <p className="run-lead">
-              Highlighted proceedings are open on the docket. Review upcoming rulings to plan your path to the Supreme Showdown.
-            </p>
+          <div className="docket-intro">
+            <p className="docket-prompt">Pick your next stop.</p>
           </div>
 
           <div className="docket-track">
@@ -219,8 +267,7 @@ export function DocketMapView({
                 .filter(Boolean)
                 .join(' ');
 
-              const railLabel =
-                ROW_RAIL_LABEL[rowIdx] ?? String(rowIdx + 1).padStart(2, '0');
+              const railLabel = ROW_RAIL_LABEL[rowIdx] ?? String(rowIdx + 1).padStart(2, '0');
 
               return (
                 <Fragment key={`row-${rowIdx}`}>
@@ -237,34 +284,38 @@ export function DocketMapView({
                         const isSealed = !isDone && !isAvailable;
 
                         let displayTitle = node.label;
-                        let displaySubtitle = getNodeSubtitle(node, roster, runState.difficulty);
+                        let displaySubtitle: string | null = getNodeSubtitle(
+                          node,
+                          roster,
+                          runState.difficulty,
+                        );
                         let kindLabel = isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind];
 
                         if (isSealed) {
+                          displaySubtitle = null;
                           if (isBoss) {
-                            displayTitle = node.witnessName
-                              ? `${node.witnessName}`
-                              : 'The Supreme Showdown';
-                            displaySubtitle = 'Case file sealed · Random Bombshell at 50% Jury';
+                            displayTitle = node.witnessName || 'The Supreme Showdown';
                           } else if (node.kind === 'TRIAL') {
-                            kindLabel = 'Sealed Trial';
+                            kindLabel = 'Trial';
                             if (node.id === 'node_m2') displayTitle = 'Misdemeanor II';
                             else if (node.id === 'node_f1') displayTitle = 'Felony · Courtroom A';
                             else if (node.id === 'node_f2') displayTitle = 'Felony · Courtroom B';
                             else if (node.id === 'node_f3') displayTitle = 'Felony II';
-                            else displayTitle = 'Sealed Proceeding';
-                            displaySubtitle = 'Witness, Judge & Jury unseal when reached';
+                            else displayTitle = 'Upcoming Trial';
                           } else {
-                            kindLabel = 'Sealed Stop';
+                            kindLabel = 'Stop';
                             displayTitle = 'Docket Stop';
-                            displaySubtitle = 'Unseals when this row opens';
                           }
                         }
 
-                        const showRules = isAvailable;
-                        const judgeHint = showRules ? getNodeJudgeHint(node, roster) : null;
-                        const juryHint = showRules ? getNodeJuryHint(node) : null;
-                        const witnessHint = showRules ? getNodeWitnessHint(node) : null;
+                        const judgeInfo = isAvailable ? getJudgeInfo(node, roster) : null;
+                        const juryInfo = isAvailable ? getJuryInfo(node) : null;
+                        const witnessTrait = isAvailable ? getWitnessTraitInfo(node) : null;
+                        const hasTwist = Boolean(isAvailable && isBoss && node.bossTwistId);
+                        const hasModifiers = Boolean(
+                          judgeInfo || juryInfo || witnessTrait || hasTwist,
+                        );
+
                         const classes = [
                           'docket-node',
                           isSealed && node.kind !== 'TRIAL'
@@ -279,49 +330,68 @@ export function DocketMapView({
                           .join(' ');
 
                         return (
-                          <button
-                            key={node.id}
-                            type="button"
-                            className={classes}
-                            disabled={!isAvailable}
-                            onClick={() => onSelectNode(node.id)}
-                          >
-                            <div className="docket-node__top">
-                              <span className="docket-node__kind">
-                                <NodeKindIcon kind={node.kind} isBoss={isBoss} />
-                                <span>{kindLabel}</span>
-                              </span>
-                              <span className="docket-node__status">
-                                {isDone ? (
-                                  <span className="docket-stamp">Cleared</span>
-                                ) : isAvailable ? (
-                                  'Proceed →'
-                                ) : (
-                                  <span className="docket-sealed-tag">Sealed</span>
-                                )}
-                              </span>
-                            </div>
-                            <div className="docket-node__title">{displayTitle}</div>
-                            <div className="docket-node__sub">{displaySubtitle}</div>
-                            {judgeHint && <div className="docket-node__rule">{judgeHint}</div>}
-                            {juryHint && (
-                              <div className="docket-node__rule docket-node__rule--jury">
-                                {juryHint}
+                          <div key={node.id} className={classes}>
+                            <button
+                              type="button"
+                              className="docket-node__main"
+                              disabled={!isAvailable}
+                              onClick={() => onSelectNode(node.id)}
+                            >
+                              <div className="docket-node__top">
+                                <span className="docket-node__kind">
+                                  <NodeKindIcon kind={node.kind} isBoss={isBoss} />
+                                  <span>{kindLabel}</span>
+                                </span>
+                                <span className="docket-node__status">
+                                  {isDone ? (
+                                    <span className="docket-stamp">Cleared</span>
+                                  ) : isAvailable ? (
+                                    <span className="docket-enter-pill">Enter →</span>
+                                  ) : (
+                                    <span className="docket-lock-icon" aria-label="Locked">
+                                      <LockGlyph />
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                              <div className="docket-node__title">{displayTitle}</div>
+                              {displaySubtitle && (
+                                <div className="docket-node__sub">{displaySubtitle}</div>
+                              )}
+                            </button>
+
+                            {hasModifiers && (
+                              <div className="docket-node__meta">
+                                <div className="docket-chip-row">
+                                  {judgeInfo && (
+                                    <span className="docket-mod-chip">{judgeInfo.name}</span>
+                                  )}
+                                  {juryInfo && (
+                                    <span className="docket-mod-chip docket-mod-chip--jury">
+                                      {juryInfo.name}
+                                    </span>
+                                  )}
+                                  {witnessTrait && (
+                                    <span className="docket-mod-chip docket-mod-chip--witness">
+                                      {witnessTrait.name}
+                                    </span>
+                                  )}
+                                  {hasTwist && (
+                                    <span className="docket-mod-chip docket-mod-chip--twist">
+                                      {node.bossTwist2Id ? 'Double Twist' : 'Boss Twist'}
+                                    </span>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  className="docket-rules-btn"
+                                  onClick={() => setRulesNodeId(node.id)}
+                                >
+                                  Rules
+                                </button>
                               </div>
                             )}
-                            {witnessHint && (
-                              <div className="docket-node__rule docket-node__rule--witness">
-                                {witnessHint}
-                              </div>
-                            )}
-                            {showRules && isBoss && node.bossTwistId && (
-                              <div className="docket-node__rule docket-node__rule--twist">
-                                {node.bossTwist2Id
-                                  ? 'Supreme Double Twist: 2 Bombshells at 50% & 75% Jury'
-                                  : 'Halfway Twist: Random Courtroom Bombshell at 50% Jury'}
-                              </div>
-                            )}
-                          </button>
+                          </div>
                         );
                       })}
                     </div>
@@ -349,7 +419,8 @@ export function DocketMapView({
             })}
           </div>
           <span className="brand-sub tnum">
-            Trials {runState.trialsWon}/{getTotalTrialCount(runState)} · {turnLabel}
+            Trials {runState.trialsWon}/{getTotalTrialCount(runState)} · {turnLabel} · #
+            {runState.seed}
           </span>
         </footer>
       </div>
@@ -374,6 +445,60 @@ export function DocketMapView({
             <span className="detail-label">Effect</span>
             <div>{activeRelic.effect}</div>
           </div>
+        </DetailModal>
+      )}
+
+      {rulesNode && (
+        <DetailModal
+          kicker={rulesIsBoss ? 'Final Boss Rules' : 'Trial Rules'}
+          title={rulesNode.label}
+          onClose={() => setRulesNodeId(null)}
+        >
+          {rulesTarget !== null && (
+            <div className="detail-section">
+              <span className="detail-label">Goal</span>
+              <div>Reach {rulesTarget} Jury score.</div>
+            </div>
+          )}
+          {rulesJudge && (
+            <div className="detail-section">
+              <span className="detail-label">Judge · {rulesJudge.name}</span>
+              <div>{rulesJudge.summary}</div>
+            </div>
+          )}
+          {rulesJury && (
+            <div className="detail-section">
+              <span className="detail-label">Jury · {rulesJury.name}</span>
+              <div>{rulesJury.summary}</div>
+            </div>
+          )}
+          {rulesTrait && (
+            <div className="detail-section">
+              <span className="detail-label">Witness · {rulesTrait.name}</span>
+              <div>{rulesTrait.summary}</div>
+            </div>
+          )}
+          {rulesIsBoss && rulesNode.bossTwistId && (
+            <div className="detail-section">
+              <span className="detail-label">Twist</span>
+              <div>
+                {rulesNode.bossTwist2Id
+                  ? 'Two courtroom bombshells trigger at 50% and 75% Jury.'
+                  : 'A courtroom bombshell triggers at 50% Jury.'}
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn--gold btn--sm docket-modal-enter"
+            onClick={() => {
+              const targetId = rulesNode.id;
+              setRulesNodeId(null);
+              onSelectNode(targetId);
+            }}
+          >
+            Enter Trial →
+          </button>
         </DetailModal>
       )}
     </div>

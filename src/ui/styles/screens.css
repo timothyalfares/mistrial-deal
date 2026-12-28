@@ -2687,23 +2687,58 @@
   background: var(--accent-verdict);
 }
 
+.docket-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.docket-prompt {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
 .docket-node {
   --node-accent: var(--accent-gold);
   --node-ink: #f4c85d;
   min-width: 220px;
   max-width: 340px;
   flex: 1 1 220px;
-  padding: 11px 14px;
+  padding: 0;
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline-dark-strong);
   border-left: 3px solid var(--node-accent);
   background: var(--bg-surface-elevated);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  overflow: hidden;
   text-align: left;
-  cursor: pointer;
   transition: transform 180ms var(--ease-spring), border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.docket-node__main {
+  width: 100%;
+  padding: 11px 14px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.docket-node__main:disabled {
+  cursor: inherit;
+}
+
+.docket-node__main:focus-visible {
+  outline: 2px solid var(--node-accent);
+  outline-offset: -2px;
 }
 
 .docket-node--kind-TRIAL {
@@ -2779,42 +2814,109 @@
   color: var(--text-soft);
 }
 
-.docket-node__rule {
-  margin-top: 2px;
-  padding-top: 5px;
-  border-top: 1px dashed var(--hairline-dark);
-  font-size: 0.72rem;
-  line-height: 1.32;
-  color: #b4bacb;
+.docket-enter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(32, 180, 118, 0.22);
+  border: 1px solid rgba(32, 180, 118, 0.55);
+  color: #82efc0;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
-.docket-node__rule--jury {
+.docket-node--boss.docket-node--available .docket-enter-pill {
+  background: rgba(230, 57, 70, 0.24);
+  border-color: rgba(230, 57, 70, 0.58);
+  color: #ff9aa2;
+}
+
+.docket-lock-icon {
+  display: inline-flex;
+  color: var(--text-dim);
+  opacity: 0.72;
+}
+
+.docket-node__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px 10px;
+  border-top: 1px dashed var(--hairline-dark);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.docket-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.docket-mod-chip {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #d4d9e6;
+  white-space: nowrap;
+}
+
+.docket-mod-chip--jury {
+  background: rgba(32, 180, 118, 0.14);
+  border-color: rgba(32, 180, 118, 0.34);
   color: #8ee6bd;
 }
 
-.docket-node__rule--witness {
-  color: #f3b0c3;
+.docket-mod-chip--witness {
+  background: rgba(243, 176, 195, 0.14);
+  border-color: rgba(243, 176, 195, 0.34);
+  color: #f6bdcc;
 }
 
-.docket-node__rule--twist {
-  color: #ffb27d;
+.docket-mod-chip--twist {
+  background: rgba(242, 100, 42, 0.16);
+  border-color: rgba(242, 100, 42, 0.38);
+  color: #ffb888;
+}
+
+.docket-rules-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-dark-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-bright);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.docket-rules-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--node-accent);
+}
+
+.docket-modal-enter {
+  width: 100%;
+  margin-top: 6px;
+  justify-content: center;
 }
 
 .docket-node--sealed {
   border-style: dashed;
-  background: rgba(18, 22, 32, 0.56);
-}
-
-.docket-sealed-tag {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 3px;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  color: var(--text-dim);
+  background: rgba(18, 22, 32, 0.5);
 }
 
 .docket-node--available {
@@ -3840,7 +3942,16 @@
   .docket-node {
     min-width: 0;
     max-width: none;
+  }
+  .docket-node__main {
     padding: 10px 11px;
+  }
+  .docket-node__meta {
+    flex-wrap: wrap;
+    padding: 7px 11px 9px;
+  }
+  .docket-rules-btn {
+    min-height: 28px;
   }
   .docket-node__title {
     font-size: 0.9rem;
