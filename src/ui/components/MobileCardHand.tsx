@@ -540,7 +540,9 @@ export function MobileCardHand({
               >
                 <div
                   className={
-                    dealDelays[instance.instanceId] !== undefined ? 'm-card-deal-in' : undefined
+                    dealDelays[instance.instanceId] !== undefined
+                      ? 'm-card-deal-wrap m-card-deal-in'
+                      : 'm-card-deal-wrap'
                   }
                   style={
                     dealDelays[instance.instanceId] !== undefined

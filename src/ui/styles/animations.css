@@ -1050,6 +1050,11 @@
   position: relative;
 }
 
+.m-card-deal-wrap {
+  width: 100%;
+  height: 100%;
+}
+
 .m-card-deal-in {
   opacity: 0;
   transform-origin: center bottom;
