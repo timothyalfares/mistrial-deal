@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { DetailModal } from './DetailModal';
 import { AlertIcon, BoltIcon, FlameIcon, GavelIcon, ScaleIcon, ShieldIcon } from './Icons';
 
@@ -6,6 +6,7 @@ interface QuickGuideModalProps {
   onClose: () => void;
   finalActionLabel?: string;
   onFinalAction?: () => void;
+  onStepChange?: () => void;
 }
 
 interface GuideSlide {
@@ -112,11 +113,64 @@ export function QuickGuideModal({
   onClose,
   finalActionLabel = 'Start Playing →',
   onFinalAction,
+  onStepChange,
 }: QuickGuideModalProps) {
   const [step, setStep] = useState(0);
+  const [swipeDir, setSwipeDir] = useState<'next' | 'prev' | null>(null);
+  const pointerStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const slide = SLIDES[step] ?? SLIDES[0]!;
   const isFirst = step === 0;
   const isLast = step === SLIDES.length - 1;
+
+  function goToStep(next: number) {
+    const clamped = Math.max(0, Math.min(SLIDES.length - 1, next));
+    if (clamped === step) return;
+    setSwipeDir(clamped > step ? 'next' : 'prev');
+    setStep(clamped);
+    onStepChange?.();
+  }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToStep(step + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToStep(step - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointerStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events
+    }
+  }
+
+  function handlePointerUp(e: PointerEvent<HTMLDivElement>) {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+    pointerStartRef.current = null;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) goToStep(step + 1);
+      else goToStep(step - 1);
+    }
+  }
+
+  function handlePointerCancel(e: PointerEvent<HTMLDivElement>) {
+    if (pointerStartRef.current?.id === e.pointerId) {
+      pointerStartRef.current = null;
+    }
+  }
 
   function handleFinish() {
     if (onFinalAction) {
@@ -132,7 +186,15 @@ export function QuickGuideModal({
       title={slide.title}
       onClose={onClose}
     >
-      <div className={`guide-slide guide-slide--${slide.accent}`}>
+      <div
+        key={`${slide.id}_${swipeDir ?? 'init'}`}
+        className={`guide-slide guide-slide--${slide.accent} ${
+          swipeDir ? `guide-slide--enter-${swipeDir}` : ''
+        }`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
         <div className="guide-slide__head">
           <div className="guide-slide__icon">{slide.icon}</div>
           <p className="guide-slide__body">{slide.body}</p>
@@ -149,7 +211,7 @@ export function QuickGuideModal({
             aria-selected={idx === step}
             aria-label={`Step ${idx + 1}: ${s.title}`}
             className={`guide-dot ${idx === step ? 'guide-dot--active' : ''}`}
-            onClick={() => setStep(idx)}
+            onClick={() => goToStep(idx)}
           />
         ))}
       </div>
@@ -160,7 +222,7 @@ export function QuickGuideModal({
             Skip
           </button>
         ) : (
-          <button type="button" className="btn btn--sm" onClick={() => setStep((s) => s - 1)}>
+          <button type="button" className="btn btn--sm" onClick={() => goToStep(step - 1)}>
             ← Back
           </button>
         )}
@@ -170,7 +232,7 @@ export function QuickGuideModal({
             {finalActionLabel}
           </button>
         ) : (
-          <button type="button" className="btn btn--gold btn--sm" onClick={() => setStep((s) => s + 1)}>
+          <button type="button" className="btn btn--gold btn--sm" onClick={() => goToStep(step + 1)}>
             Next →
           </button>
         )}

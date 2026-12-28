@@ -20,15 +20,27 @@ function summarizeUpgradeDiff(base: AnyCardDefinition, upgraded: AnyCardDefiniti
     ['Contempt', base.effects.contempt, upgraded.effects.contempt],
     ['Draw', base.effects.draw, upgraded.effects.draw],
     ['Sweat', base.effects.sweat, upgraded.effects.sweat],
+    ['Jury/S', base.effects.juryPerSanction, upgraded.effects.juryPerSanction],
+    ['Poise/S', base.effects.witnessPerSanction, upgraded.effects.witnessPerSanction],
+    ['Block/S', base.effects.blockPerSanction, upgraded.effects.blockPerSanction],
+    ['Circus+', base.effects.bonusAtTotalCircus, upgraded.effects.bonusAtTotalCircus],
   ];
   for (const [label, before, after] of pairs) {
-    if (before !== after && after !== undefined && after !== 0) {
+    if (before === after || after === undefined) continue;
+    if (after === 0 && before !== undefined && before !== 0) {
+      parts.push(`No ${label}`);
+    } else if (after !== 0) {
       parts.push(
         before !== undefined && before !== 0
           ? `${before > 0 ? `+${before}` : before}→${after > 0 ? `+${after}` : after} ${label}`
           : `${after > 0 ? `+${after}` : after} ${label}`,
       );
     }
+  }
+  if (base.effects.juryFromBlockRatio !== upgraded.effects.juryFromBlockRatio) {
+    const beforePct = Math.round((base.effects.juryFromBlockRatio ?? 0) * 100);
+    const afterPct = Math.round((upgraded.effects.juryFromBlockRatio ?? 0) * 100);
+    parts.push(`${beforePct}%→${afterPct}% Blk→Jury`);
   }
   return parts.length > 0 ? parts.join(' · ') : 'Enhanced';
 }
@@ -373,11 +385,7 @@ export function EventView({
                     ← Back
                   </button>
                 )}
-                {eventResult ? (
-                  <button type="button" className="btn btn--sm" onClick={onDismissResult}>
-                    {eventResult.pendingPurge ? 'Shred 1 Card →' : 'Continue →'}
-                  </button>
-                ) : (
+                {!eventResult && (
                   <button type="button" className="btn btn--sm" onClick={onSkip}>
                     Leave &amp; Continue →
                   </button>

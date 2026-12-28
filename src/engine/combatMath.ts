@@ -61,5 +61,5 @@ export function computeBaseEnemySweat(
 ): number {
   const hotHeaded = state.witnessTraitId === 'trait_hot_headed';
   const closingBonus = getClosingArgumentsSweatBonus(state.turn);
-  return (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 2) : (intent.sweat ?? 0)) + closingBonus;
+  return (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 1) : (intent.sweat ?? 0)) + closingBonus;
 }

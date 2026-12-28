@@ -28,9 +28,9 @@ describe('Batch 2A — Jury Profiles', () => {
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // base 12 + (2 * 3) + 4 (True-Crime Addicts) = 22
-    expect(res.state.juryScore).toBe(22);
-    expect(preview.finalJury).toBe(22);
+    // base 9 + (2 * 3) + 4 (True-Crime Addicts) = 19
+    expect(res.state.juryScore).toBe(19);
+    expect(preview.finalJury).toBe(19);
     expect(
       res.events.some(
         (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_true_crime',
@@ -78,7 +78,7 @@ describe('Batch 2A — Jury Profiles', () => {
     });
     const armed = {
       ...init.state,
-      witnessCredibility: 4, // sto_04 deals -4 witness -> exact CRACK
+      witnessCredibility: 3, // sto_04 deals -3 witness -> exact CRACK
       judgeRuleId: null,
       hand: [{ instanceId: 'st1', cardId: 'sto_04' }],
     };
@@ -86,10 +86,10 @@ describe('Batch 2A — Jury Profiles', () => {
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // Crack +15, plus sto_04 base Jury 7 + Stonewall card bonus +2 = 24
+    // Crack +15, plus sto_04 base Jury 8 + Stonewall card bonus +2 = 25
     expect(res.state.witnessBroken).toBe(true);
-    expect(res.state.juryScore).toBe(24);
-    expect(preview.finalJury).toBe(9);
+    expect(res.state.juryScore).toBe(25);
+    expect(preview.finalJury).toBe(10);
     expect(preview.willCrackWitness).toBe(true);
   });
 

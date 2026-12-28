@@ -12,6 +12,7 @@ import { canCutMistrialDeal } from '../engine/resolver';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { createCombatState, getDramaTier } from '../engine/state';
 import type { Archetype } from '../types/cards';
+import type { PlaySfxOptions, SfxId } from '../types/platform';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { CardView } from './components/CardView';
 import { CombatFxLayer, type PlayedCardGhost } from './components/CombatFxLayer';
@@ -120,6 +121,8 @@ export interface CombatScreenProps {
     muted?: boolean;
     onToggleMute?: () => void;
     onOpenGuide?: () => void;
+    onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
+    onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
     onPlayCard: (handIndex: number) => void;
     onCutMistrialDeal: () => void;
     onEndTurn: () => void;
@@ -344,6 +347,9 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         if (state.energy >= cost) {
           e.preventDefault();
           handlePlayCard(idx);
+        } else {
+          externalCombat?.onPlaySfx?.('error_buzz');
+          externalCombat?.onHaptic?.('medium');
         }
       }
     } else if (e.key === 'e' || e.key === 'E' || (e.key === ' ' && !isInteractiveTarget)) {
@@ -351,7 +357,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       handleEndTurn();
     } else if (e.key.toLowerCase() === 'd' && dealReady) {
       e.preventDefault();
-      handleCutMistrialDeal();
+      setInspect({ kind: 'DEAL' });
     }
   };
 
@@ -413,6 +419,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           {...(externalCombat?.muted !== undefined ? { muted: externalCombat.muted } : {})}
           {...(externalCombat?.onToggleMute ? { onToggleMute: externalCombat.onToggleMute } : {})}
           {...(externalCombat?.onOpenGuide ? { onOpenGuide: externalCombat.onOpenGuide } : {})}
+          {...(externalCombat?.onPlaySfx ? { onPlaySfx: externalCombat.onPlaySfx } : {})}
+          {...(externalCombat?.onHaptic ? { onHaptic: externalCombat.onHaptic } : {})}
           onPlayCard={handlePlayCard}
           onCutMistrialDeal={handleCutMistrialDeal}
           onEndTurn={handleEndTurn}
@@ -483,11 +491,37 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             </span>
           </div>
 
-          <div className="meter-track meter-track--lg">
-            <div
-              className="meter-fill meter-fill--jury"
-              style={{ transform: `scaleX(${juryPct / 100})` }}
-            />
+          <div className="meter-track-wrap">
+            <div className="meter-track meter-track--lg">
+              <div
+                className="meter-fill meter-fill--jury"
+                style={{ transform: `scaleX(${juryPct / 100})` }}
+              />
+            </div>
+            {state.bossTwistId !== null && (
+              <span
+                className={`twist-notch ${state.bossTwistTriggered ? 'twist-notch--triggered' : ''}`}
+                style={{ left: '50%' }}
+                title={
+                  state.bossTwistTriggered
+                    ? `Boss Twist Triggered (50%): ${state.bossTwistName ?? 'Bombshell'}`
+                    : 'Boss Twist at 50% Jury'
+                }
+                aria-label={state.bossTwistTriggered ? 'Boss twist triggered at 50%' : 'Boss twist threshold at 50%'}
+              />
+            )}
+            {state.bossTwist2Id !== null && (
+              <span
+                className={`twist-notch twist-notch--supreme ${state.bossTwist2Triggered ? 'twist-notch--triggered' : ''}`}
+                style={{ left: '75%' }}
+                title={
+                  state.bossTwist2Triggered
+                    ? `Supreme Twist Triggered (75%): ${state.bossTwist2Name ?? 'Bombshell'}`
+                    : 'Supreme Boss Twist at 75% Jury'
+                }
+                aria-label={state.bossTwist2Triggered ? 'Supreme boss twist triggered at 75%' : 'Supreme boss twist threshold at 75%'}
+              />
+            )}
           </div>
 
           <div className="hud-jurors" aria-label={`Jury mood: ${Math.round(juryPct)}% convinced`}>
@@ -567,9 +601,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         {/* Right: Sweat / Drama / Contempt + Utilities */}
         <div className="hud-right">
           <div className="hud-glass hud-meters-grid">
-            <div
-              className={`hud-mini-meter ${isSweatDanger ? 'hud-mini-meter--danger' : ''} ${meterBump.sweat ? 'hud-meter-pop' : ''}`}
-              title="Reaching max Sweat loses the trial. Block absorbs incoming Sweat."
+            <button
+              type="button"
+              className={`hud-mini-meter hud-mini-meter--btn ${isSweatDanger ? 'hud-mini-meter--danger' : ''} ${meterBump.sweat ? 'hud-meter-pop' : ''}`}
+              onClick={() => setInspect({ kind: 'SWEAT' })}
+              title="Click to inspect Sweat & Mistrial Deal rules"
             >
               <FloatingPopups popups={juice.popups} slot="sweat" />
               <div className="hud-meter-head">
@@ -584,11 +620,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   style={{ transform: `scaleX(${sweatPct / 100})` }}
                 />
               </div>
-            </div>
+            </button>
 
-            <div
-              className={`hud-mini-meter ${isTotalCircus ? 'hud-mini-meter--circus' : ''} ${meterBump.drama ? 'hud-meter-pop' : ''}`}
-              title="Showman Jury bonus at 25/50/75. At 100 (TOTAL CIRCUS): ×1.5 Jury & ×1.5 Sweat."
+            <button
+              type="button"
+              className={`hud-mini-meter hud-mini-meter--btn ${isTotalCircus ? 'hud-mini-meter--circus' : ''} ${meterBump.drama ? 'hud-meter-pop' : ''}`}
+              onClick={() => setInspect({ kind: 'DRAMA' })}
+              title="Click to inspect Drama & TOTAL CIRCUS rules"
             >
               <FloatingPopups popups={juice.popups} slot="drama" />
               <div className="hud-meter-head">
@@ -614,11 +652,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   <span />
                 </div>
               </div>
-            </div>
+            </button>
 
-            <div
-              className={`hud-mini-meter ${meterBump.contempt ? 'hud-meter-pop' : ''}`}
-              title={`Sanctions issued: ${state.sanctionsCount}. At 100 Contempt: resets to 0 and adds a Contempt Fine.`}
+            <button
+              type="button"
+              className={`hud-mini-meter hud-mini-meter--btn ${meterBump.contempt ? 'hud-meter-pop' : ''}`}
+              onClick={() => setInspect({ kind: 'CONTEMPT' })}
+              title="Click to inspect Contempt & Sanction rules"
             >
               <FloatingPopups popups={juice.popups} slot="contempt" />
               <div className="hud-meter-head">
@@ -633,7 +673,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   style={{ transform: `scaleX(${clampPct(state.contempt, 100) / 100})` }}
                 />
               </div>
-            </div>
+            </button>
           </div>
 
           <div className="hud-util-row">
@@ -936,10 +976,19 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               type="button"
               className={`deal-btn ${dealReady ? 'deal-btn--ready' : ''}`}
               disabled={!dealReady}
-              onClick={handleCutMistrialDeal}
+              onClick={() => setInspect({ kind: 'DEAL' })}
               title={`Unlocks at ${dealThreshold} Sweat (50%) + 2 Energy: halves Sweat, resets Drama & Contempt, +1 Sanction, +${dealPenalty} target Jury (+25%, min 15).`}
             >
-              {dealReady ? 'Cut a Deal · 2E' : `Deal @ ${dealThreshold} Sweat`}
+              {dealReady ? (
+                <>
+                  <span>Cut a Deal · 2E</span>
+                  <span className="deal-btn__sub tnum">
+                    −{Math.floor(state.sweat / 2)} Sw · +{dealPenalty} Jury · +1S
+                  </span>
+                </>
+              ) : (
+                `Deal @ ${dealThreshold} Sweat`
+              )}
             </button>
           )}
 
@@ -1000,6 +1049,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         trialKey={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
         headlineText={state.mediaHeadlineText}
         statTag={state.mediaHeadlineStatTag}
+        {...(externalCombat?.onPlaySfx ? { onDismiss: () => externalCombat.onPlaySfx?.('ui_click') } : {})}
       />
 
       {openPile === 'DRAW' && (
@@ -1022,9 +1072,12 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         witnessQuote={witnessQuote}
         isTotalCircus={isTotalCircus}
         crackBonus={crackBonus}
+        dealThreshold={dealThreshold}
+        dealPenalty={dealPenalty}
         nextIntent={nextIntent}
         intentPreview={intentPreview}
         relicById={relicById}
+        onConfirmDeal={handleCutMistrialDeal}
         onClose={() => setInspect(null)}
       />
 

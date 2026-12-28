@@ -25,6 +25,11 @@ export interface CardEffects {
   unplayedEndOfTurnSweat?: number;
 }
 
+export interface CardUpgradeOverride {
+  cost?: number;
+  effects?: Partial<CardEffects>;
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -34,6 +39,7 @@ export interface CardDefinition {
   rarity?: CardRarity;
   isGotchaPayoff?: boolean;
   effects: CardEffects;
+  upgrade?: CardUpgradeOverride;
 }
 
 export interface SanctionCardDefinition {

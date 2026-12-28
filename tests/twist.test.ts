@@ -26,30 +26,30 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const preview = previewCardOutcome(state, card);
     const res = dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    expect(res.state.juryScore).toBe(Math.floor(12 * 1.25));
+    expect(res.state.juryScore).toBe(Math.floor(9 * 1.25));
     expect(preview.finalJury).toBe(res.state.juryScore);
     expect(res.events.some((e) => e.type === 'JUDGE_RULE_TRIGGERED' && e.ruleId === 'WAKE_UP_JURY')).toBe(true);
   });
 
-  it('Judge Stickler (STRICT_PROCEDURE) adds +8 Contempt for repeating card type in a turn', () => {
+  it('Judge Stickler (STRICT_PROCEDURE) adds +8 Contempt for repeating non-Defense card type in a turn', () => {
     const init = createCombatState(roster, {
       seed: 2,
-      archetype: 'STONEWALL',
+      archetype: 'SHOWMAN',
       trialId: 'trial_02',
-      deckCardIds: ['sto_01', 'sto_01'],
+      deckCardIds: ['sho_01', 'sho_01'],
       relicIds: [],
     });
     const start = {
       ...init.state,
       hand: [
-        { instanceId: 's1', cardId: 'sto_01' },
-        { instanceId: 's2', cardId: 'sto_01' },
+        { instanceId: 's1', cardId: 'sho_01' },
+        { instanceId: 's2', cardId: 'sho_01' },
       ],
       contempt: 0,
     };
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r1.state.contempt).toBe(0);
-    expect(r1.state.lastPlayedCardType).toBe('DEFENSE');
+    expect(r1.state.lastPlayedCardType).toBe('ATTACK');
 
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r2.state.contempt).toBe(8);
@@ -58,7 +58,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     ).toBe(true);
   });
 
-  it('Justice Chaos (CIRCUS_BENCH) opens trial at 50 Drama and deals +5 Sweat on uncracked Sanction', () => {
+  it('Justice Chaos (CIRCUS_BENCH) opens trial at 40 Drama and deals +3 Sweat on uncracked Sanction', () => {
     const init = createCombatState(roster, {
       seed: 3,
       archetype: 'CHAOS_GREMLIN',
@@ -66,7 +66,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
       deckCardIds: ['cha_01'],
       relicIds: [],
     });
-    expect(init.state.drama).toBe(50);
+    expect(init.state.drama).toBe(40);
 
     const armed = {
       ...init.state,
@@ -77,9 +77,9 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     };
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    expect(res.state.sweat).toBe(10); // 5 + 5 from Justice Chaos
+    expect(res.state.sweat).toBe(8); // 5 + 3 from Justice Chaos
 
-    // When witness IS cracked, no +5 Sweat penalty from Justice Chaos
+    // When witness IS cracked, no +3 Sweat penalty from Justice Chaos
     const cracked = { ...armed, witnessBroken: true };
     const resCracked = dispatch(cracked, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resCracked.state.sanctionsCount).toBe(1);
@@ -223,8 +223,9 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     };
     const res = dispatch(panic, { type: 'CUT_MISTRIAL_DEAL' }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    // Halved sweat: 15, rel_19 heals 4 -> 11, CIRCUS_BENCH adds 5 -> 16
-    expect(res.state.sweat).toBe(16);
+    // Halved sweat: 15, rel_19 heals 2 -> 13, CIRCUS_BENCH skips Mistrial Deal bailout!
+    expect(res.state.sweat).toBe(13);
+    expect(res.state.evidenceStacks).toBe(1);
     // rel_09 (+4) + jury_chaos_lovers (+4) = +8 Jury (drama cooled to 0 first)
     expect(res.state.juryScore).toBe(8);
     expect(res.state.activeLog.at(-1)).toContain('Target +24 Jury.');
@@ -261,10 +262,10 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const res = dispatch(nearTwist, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.bossTwistTriggered).toBe(true);
     expect(res.state.sanctionsCount).toBe(1);
-    // rel_19 (-4) + CIRCUS_BENCH (+5) = +1 net Sweat
+    // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    // 45 + 12 + rel_09 (+4) + jury_chaos_lovers (+4) = 65
-    expect(res.state.juryScore).toBe(65);
+    // 45 + 9 + rel_09 (+4) + jury_chaos_lovers (+4) = 62
+    expect(res.state.juryScore).toBe(62);
     expect(res.state.drama).toBe(35);
   });
 });

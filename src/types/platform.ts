@@ -1,12 +1,20 @@
 export type SfxId =
   | 'card_play'
+  | 'card_draw'
+  | 'card_focus'
+  | 'card_arm'
+  | 'error_buzz'
   | 'gavel'
   | 'block'
+  | 'sweat_hit'
+  | 'fine_sting'
   | 'gotcha'
   | 'sanction'
   | 'deal'
   | 'circus'
   | 'crack'
+  | 'witness_recover'
+  | 'turn_start'
   | 'trial_won'
   | 'trial_lost'
   | 'victory'
@@ -18,11 +26,19 @@ export type SfxId =
   | 'notarize'
   | 'purge'
   | 'relic_ping'
+  | 'relic_proc'
+  | 'event_good'
+  | 'event_bad'
+  | 'node_enter'
+  | 'modal_open'
+  | 'page_turn'
   | 'ui_click';
 
 export interface PlaySfxOptions {
   delaySec?: number;
   volumeScale?: number;
+  pitchScale?: number;
+  pan?: number;
 }
 
 export interface PlatformService {

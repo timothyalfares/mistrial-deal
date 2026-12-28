@@ -1,27 +1,69 @@
 import { useEffect, useState } from 'react';
 
+const SEEN_STORAGE_KEY = 'mistrial_deal_seen_headlines_v1';
+const seenHeadlineKeys = new Set<string>();
+
+function loadSeenHeadlines(): void {
+  try {
+    const raw = window.sessionStorage.getItem(SEEN_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (typeof item === 'string') seenHeadlineKeys.add(item);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function hasSeenHeadline(key: string): boolean {
+  if (seenHeadlineKeys.size === 0) {
+    loadSeenHeadlines();
+  }
+  return seenHeadlineKeys.has(key);
+}
+
+function markHeadlineSeen(key: string): void {
+  seenHeadlineKeys.add(key);
+  try {
+    window.sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenHeadlineKeys].slice(-40)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 interface BreakingNewsBannerProps {
   trialKey: string;
   headlineText: string | null;
   statTag: string | null;
+  onDismiss?: () => void;
 }
 
 export function BreakingNewsBanner({
   trialKey,
   headlineText,
   statTag,
+  onDismiss,
 }: BreakingNewsBannerProps) {
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [dismissedKey, setDismissedKey] = useState<string | null>(() =>
+    hasSeenHeadline(trialKey) ? trialKey : null,
+  );
 
   useEffect(() => {
-    if (!headlineText) return;
+    if (!headlineText || hasSeenHeadline(trialKey)) {
+      if (hasSeenHeadline(trialKey)) setDismissedKey(trialKey);
+      return;
+    }
     const timer = window.setTimeout(() => {
+      markHeadlineSeen(trialKey);
       setDismissedKey(trialKey);
     }, 2050);
     return () => window.clearTimeout(timer);
   }, [trialKey, headlineText]);
 
-  if (!headlineText || dismissedKey === trialKey) return null;
+  if (!headlineText || dismissedKey === trialKey || hasSeenHeadline(trialKey)) return null;
 
   return (
     <div className="breaking-overlay" aria-live="polite">
@@ -29,7 +71,11 @@ export function BreakingNewsBanner({
       <button
         type="button"
         className="breaking-strip"
-        onClick={() => setDismissedKey(trialKey)}
+        onClick={() => {
+          markHeadlineSeen(trialKey);
+          setDismissedKey(trialKey);
+          onDismiss?.();
+        }}
         title="Tap to dismiss"
       >
         <span className="breaking-strip__kicker">Breaking News</span>

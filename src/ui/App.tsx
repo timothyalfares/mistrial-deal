@@ -14,7 +14,7 @@ import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { WebPlatformService } from '../services/WebPlatformService';
 import type { Archetype } from '../types/cards';
-import type { SfxId } from '../types/platform';
+import type { PlaySfxOptions, SfxId } from '../types/platform';
 import { ArchetypeSelect } from './ArchetypeSelect';
 import { CombatScreen } from './CombatScreen';
 import { DocketMapView } from './DocketMapView';
@@ -65,57 +65,198 @@ function parseSavedSession(raw: string | null): RunSession | null {
 }
 
 function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): void {
-  const queue: Array<{ id: SfxId; delaySec: number; haptic?: 'light' | 'medium' | 'heavy' }> = [];
-  const push = (id: SfxId, haptic?: 'light' | 'medium' | 'heavy') => {
-    if (queue.length >= 3) return;
-    if (queue.some((q) => q.id === id)) return;
-    const delaySec = queue.length === 0 ? 0 : queue.length === 1 ? 0.065 : 0.14;
-    queue.push({ id, delaySec, ...(haptic ? { haptic } : {}) });
+  interface QueuedSfx {
+    id: SfxId;
+    priority: number;
+    volumeScale?: number;
+    pitchScale?: number;
+    pan?: number;
+    delaySec?: number;
+    haptic?: 'light' | 'medium' | 'heavy';
+  }
+  const items: QueuedSfx[] = [];
+  const push = (item: QueuedSfx) => {
+    if (items.some((q) => q.id === item.id && q.delaySec === item.delaySec)) return;
+    items.push(item);
   };
 
-  // Terminal / high-drama run outcomes first
+  const hasHeroPayoff = combatEvents.some(
+    (e) =>
+      e.type === 'TRIAL_WON' ||
+      e.type === 'TRIAL_LOST' ||
+      e.type === 'GOTCHA_TRIGGERED' ||
+      e.type === 'WITNESS_CRACKED' ||
+      e.type === 'TOTAL_CIRCUS_TRIGGERED' ||
+      e.type === 'SANCTION_ISSUED' ||
+      e.type === 'BOSS_TWIST_TRIGGERED' ||
+      e.type === 'MISTRIAL_DEAL_CUT',
+  );
+
+  // Terminal / high-drama run outcomes
   if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'VICTORY')) {
-    push('victory', 'heavy');
+    push({ id: 'victory', priority: 100, haptic: 'heavy' });
   } else if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'DEFEAT')) {
-    push('defeat', 'heavy');
+    push({ id: 'defeat', priority: 100, haptic: 'heavy' });
   } else if (combatEvents.some((e) => e.type === 'TRIAL_WON')) {
-    push('trial_won', 'heavy');
+    push({ id: 'trial_won', priority: 95, delaySec: hasHeroPayoff ? 0.24 : 0, haptic: 'heavy' });
   } else if (combatEvents.some((e) => e.type === 'TRIAL_LOST')) {
-    push('trial_lost', 'heavy');
+    push({ id: 'trial_lost', priority: 95, haptic: 'heavy' });
   }
 
-  // Run-level actions (draft, notarize, purge, relics, events)
-  if (runEvents.some((e) => e.type === 'CARD_UPGRADED')) push('notarize', 'medium');
-  if (runEvents.some((e) => e.type === 'CARD_PURGED')) push('purge', 'medium');
-  if (runEvents.some((e) => e.type === 'CARD_DRAFTED')) push('draft_pick', 'light');
-  if (runEvents.some((e) => e.type === 'RELIC_ACQUIRED')) push('relic_ping', 'light');
+  // Run-level actions (draft, notarize, purge, relics, events, nodes)
+  if (runEvents.some((e) => e.type === 'CARD_UPGRADED')) {
+    push({ id: 'notarize', priority: 80, haptic: 'medium' });
+  }
+  if (runEvents.some((e) => e.type === 'CARD_PURGED')) {
+    push({ id: 'purge', priority: 80, haptic: 'medium' });
+  }
+  if (runEvents.some((e) => e.type === 'PLEA_SIGNED')) {
+    push({ id: 'notarize', priority: 78, volumeScale: 0.85, haptic: 'medium' });
+  }
+  if (runEvents.some((e) => e.type === 'CARD_DRAFTED')) {
+    push({ id: 'draft_pick', priority: 72, haptic: 'light' });
+  }
+  if (runEvents.some((e) => e.type === 'RELIC_ACQUIRED')) {
+    push({ id: 'relic_ping', priority: 76, haptic: 'light' });
+  }
+  if (runEvents.some((e) => e.type === 'NODE_ENTERED')) {
+    const nodeEv = runEvents.find((e) => e.type === 'NODE_ENTERED');
+    const isTrial = nodeEv?.type === 'NODE_ENTERED' && nodeEv.kind === 'TRIAL';
+    push({
+      id: 'node_enter',
+      priority: 65,
+      pitchScale: isTrial ? 0.92 : 1.05,
+      haptic: isTrial ? 'medium' : 'light',
+    });
+  }
+  const eventResolved = runEvents.find((e) => e.type === 'COURTHOUSE_EVENT_RESOLVED');
+  if (eventResolved && eventResolved.type === 'COURTHOUSE_EVENT_RESOLVED') {
+    if (eventResolved.tone === 'GOOD') push({ id: 'event_good', priority: 70, haptic: 'light' });
+    else if (eventResolved.tone === 'BAD') push({ id: 'event_bad', priority: 70, haptic: 'medium' });
+    else push({ id: 'page_turn', priority: 50, haptic: 'light' });
+  }
+  if (runEvents.some((e) => e.type === 'DRAFT_OPENED')) {
+    push({ id: 'card_draw', priority: 55, delaySec: 0.04, pan: -0.2 });
+    push({ id: 'card_draw', priority: 54, delaySec: 0.1, pan: 0 });
+    push({ id: 'card_draw', priority: 53, delaySec: 0.16, pan: 0.2 });
+  }
 
-  // Causal combat cues (layered instead of early-returning!)
-  if (combatEvents.some((e) => e.type === 'CARD_PLAYED')) push('card_play', 'light');
-  if (combatEvents.some((e) => e.type === 'MEDIA_HEADLINE_ACTIVE')) push('breaking_news', 'light');
-  if (combatEvents.some((e) => e.type === 'MISTRIAL_DEAL_CUT')) push('deal', 'heavy');
-  if (combatEvents.some((e) => e.type === 'BOSS_TWIST_TRIGGERED')) push('boss_twist', 'heavy');
-  if (combatEvents.some((e) => e.type === 'GOTCHA_TRIGGERED')) push('gotcha', 'medium');
-  if (combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) push('crack', 'medium');
-  if (combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) push('circus', 'medium');
-  if (combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) push('sanction', 'heavy');
-  if (combatEvents.some((e) => e.type === 'JURY_TIPPING_POINT')) push('tipping_point', 'medium');
+  // Causal combat cues — sorted by impact priority (so card_play never starves payoffs!)
+  const gotchaEv = combatEvents.find((e) => e.type === 'GOTCHA_TRIGGERED');
+  if (gotchaEv && gotchaEv.type === 'GOTCHA_TRIGGERED') {
+    const bonusSemis = Math.min(7, Math.floor(gotchaEv.consumedEvidence / 2));
+    push({
+      id: 'gotcha',
+      priority: 90,
+      pitchScale: Math.pow(2, bonusSemis / 12),
+      pan: -0.1,
+      delaySec: 0.045,
+      haptic: 'medium',
+    });
+  }
+  if (combatEvents.some((e) => e.type === 'BOSS_TWIST_TRIGGERED')) {
+    push({ id: 'boss_twist', priority: 92, haptic: 'heavy' });
+  }
+  if (combatEvents.some((e) => e.type === 'MISTRIAL_DEAL_CUT')) {
+    push({ id: 'deal', priority: 88, haptic: 'heavy' });
+  }
+  if (combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) {
+    push({ id: 'crack', priority: 86, pan: 0.12, delaySec: gotchaEv ? 0.14 : 0.04, haptic: 'medium' });
+  }
+  if (combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) {
+    push({ id: 'circus', priority: 84, delaySec: 0.12, haptic: 'medium' });
+  }
+  if (combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) {
+    push({ id: 'sanction', priority: 82, pan: 0.2, haptic: 'heavy' });
+  }
+  if (combatEvents.some((e) => e.type === 'JURY_TIPPING_POINT')) {
+    push({ id: 'tipping_point', priority: 78, pan: -0.24, delaySec: 0.1, haptic: 'medium' });
+  }
+  if (combatEvents.some((e) => e.type === 'MEDIA_HEADLINE_ACTIVE')) {
+    push({ id: 'breaking_news', priority: 74, haptic: 'light' });
+  }
+  if (combatEvents.some((e) => e.type === 'UNPLAYED_SANCTION_STING')) {
+    push({ id: 'fine_sting', priority: 72, pan: 0.24, haptic: 'medium' });
+  }
+  if (combatEvents.some((e) => e.type === 'JUDGE_RULE_TRIGGERED')) {
+    push({ id: 'gavel', priority: 66, volumeScale: 0.45, pitchScale: 1.15, delaySec: 0.09, haptic: 'light' });
+  }
+  if (combatEvents.some((e) => e.type === 'WITNESS_RECOVERED')) {
+    push({ id: 'witness_recover', priority: 52, pan: 0.12, delaySec: 0.16 });
+  }
+  if (combatEvents.some((e) => e.type === 'RELIC_TRIGGERED')) {
+    push({ id: 'relic_proc', priority: 58, pan: -0.28, delaySec: 0.08 });
+  }
+  if (combatEvents.some((e) => e.type === 'CARD_PLAYED')) {
+    push({
+      id: 'card_play',
+      priority: hasHeroPayoff ? 40 : 75,
+      volumeScale: hasHeroPayoff ? 0.48 : 1,
+      delaySec: 0,
+      haptic: 'light',
+    });
+  }
 
   const enemyAction = combatEvents.find((e) => e.type === 'ENEMY_ACTION_RESOLVED');
   if (enemyAction && enemyAction.type === 'ENEMY_ACTION_RESOLVED') {
     if (enemyAction.sweatBlocked > 0 && enemyAction.sweatTaken === 0) {
-      push('block', 'light');
-    } else {
-      push('gavel', 'light');
+      push({ id: 'block', priority: 74, pan: -0.1, haptic: 'light' });
+    } else if (enemyAction.sweatBlocked > 0 && enemyAction.sweatTaken > 0) {
+      push({ id: 'block', priority: 70, volumeScale: 0.72, pan: -0.12, haptic: 'light' });
+      push({
+        id: 'sweat_hit',
+        priority: 75,
+        volumeScale: Math.min(1.15, 0.75 + enemyAction.sweatTaken * 0.025),
+        pan: 0.24,
+        delaySec: 0.05,
+        haptic: 'medium',
+      });
+    } else if (enemyAction.sweatTaken > 0) {
+      push({
+        id: 'sweat_hit',
+        priority: 75,
+        volumeScale: Math.min(1.15, 0.8 + enemyAction.sweatTaken * 0.025),
+        pan: 0.24,
+        haptic: 'medium',
+      });
     }
   }
 
-  for (const item of queue) {
-    platform.playSfx(item.id, { delaySec: item.delaySec });
+  const turnStarted = combatEvents.find((e) => e.type === 'TURN_STARTED');
+  if (turnStarted && turnStarted.type === 'TURN_STARTED' && turnStarted.turn > 1) {
+    if (turnStarted.turn === 8) {
+      // Closing Arguments dramatic bench cue!
+      push({ id: 'tipping_point', priority: 85, delaySec: 0.1, pitchScale: 1.0, haptic: 'medium' });
+      push({ id: 'gavel', priority: 83, delaySec: 0.2, volumeScale: 0.7, pitchScale: 0.94, haptic: 'medium' });
+    } else {
+      push({ id: 'turn_start', priority: 48, delaySec: 0.16 });
+    }
+    const drawTicks = Math.min(3, turnStarted.drawnCount);
+    for (let i = 0; i < drawTicks; i++) {
+      push({
+        id: 'card_draw',
+        priority: 30 - i,
+        volumeScale: 0.65,
+        pan: -0.22 + i * 0.22,
+        delaySec: 0.22 + i * 0.055,
+      });
+    }
   }
-  const strongestHaptic = queue.find((q) => q.haptic === 'heavy')?.haptic
-    ?? queue.find((q) => q.haptic === 'medium')?.haptic
-    ?? queue.find((q) => q.haptic === 'light')?.haptic;
+
+  items.sort((a, b) => b.priority - a.priority);
+  const selected = items.slice(0, 4);
+
+  for (const item of selected) {
+    const opts: PlaySfxOptions = {};
+    if (item.delaySec !== undefined) opts.delaySec = item.delaySec;
+    if (item.volumeScale !== undefined) opts.volumeScale = item.volumeScale;
+    if (item.pitchScale !== undefined) opts.pitchScale = item.pitchScale;
+    if (item.pan !== undefined) opts.pan = item.pan;
+    platform.playSfx(item.id, opts);
+  }
+  const strongestHaptic = selected.find((q) => q.haptic === 'heavy')?.haptic
+    ?? selected.find((q) => q.haptic === 'medium')?.haptic
+    ?? selected.find((q) => q.haptic === 'light')?.haptic;
   if (strongestHaptic) {
     platform.triggerHaptic(strongestHaptic);
   }
@@ -291,7 +432,18 @@ export function App() {
     const next = !muted;
     setMuted(next);
     platform.setMuted(next);
+    if (!next) {
+      platform.playSfx('ui_click', { volumeScale: 0.75 });
+      platform.triggerHaptic('light');
+    }
   }
+
+  const handlePlaySfx = (id: SfxId, opts?: PlaySfxOptions) => {
+    platform.playSfx(id, opts);
+  };
+  const handleHaptic = (type: 'light' | 'medium' | 'heavy') => {
+    platform.triggerHaptic(type);
+  };
 
   function applyRunAction(action: RunAction) {
     if (!session) return;
@@ -444,6 +596,8 @@ export function App() {
                 muted,
                 onToggleMute: toggleMute,
                 onOpenGuide: openGuide,
+                onPlaySfx: handlePlaySfx,
+                onHaptic: handleHaptic,
                 onPlayCard: (handIndex) =>
                   applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex } }),
                 onCutMistrialDeal: () =>
@@ -505,7 +659,13 @@ export function App() {
   return (
     <>
       {content}
-      {guideOpen && <QuickGuideModal onClose={closeGuide} finalActionLabel="Got It →" />}
+      {guideOpen && (
+        <QuickGuideModal
+          onClose={closeGuide}
+          finalActionLabel="Got It →"
+          onStepChange={() => platform.playSfx('page_turn')}
+        />
+      )}
     </>
   );
 }

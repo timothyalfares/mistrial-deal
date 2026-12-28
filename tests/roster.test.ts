@@ -72,11 +72,24 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(init.state.evidenceStacks).toBe(2);
   });
 
-  it('rel_02 Cheap Polyester Suit: +1 Block on Stonewall card', () => {
+  it('rel_02 Cheap Polyester Suit: +2 Jury on Defense card while holding Block', () => {
     const sto01 = roster.cards.find((c) => c.id === 'sto_01');
     const baseBlock = sto01?.effects.block ?? 0;
-    const res = dispatch(makeState(['sto_01'], { relicIds: ['rel_02'] }), { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.block).toBe(baseBlock + 1);
+    const noBlockRes = dispatch(
+      makeState(['sto_01'], { relicIds: ['rel_02'], block: 0 }),
+      { type: 'PLAY_CARD', handIndex: 0 },
+      roster,
+    );
+    expect(noBlockRes.state.block).toBe(baseBlock);
+    expect(noBlockRes.state.juryScore).toBe(0);
+
+    const withBlockRes = dispatch(
+      makeState(['sto_01'], { relicIds: ['rel_02'], block: 3 }),
+      { type: 'PLAY_CARD', handIndex: 0 },
+      roster,
+    );
+    expect(withBlockRes.state.block).toBe(3 + baseBlock);
+    expect(withBlockRes.state.juryScore).toBe(2);
   });
 
   it('rel_03 Squeaky Gavel: +1 Energy first time Contempt hits 50+ per trial', () => {
@@ -89,15 +102,15 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 12 + (1*3) + 4 = 19
-    expect(res.state.juryScore).toBe(19);
+    // base 9 + (1*3) + 4 = 16
+    expect(res.state.juryScore).toBe(16);
   });
 
-  it('rel_05 Stress Ball: reduce end-of-turn Sweat taken by 1', () => {
-    const start = makeState([], { relicIds: ['rel_05'], block: 0 });
+  it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {
+    const start = makeState([], { relicIds: ['rel_05'], turn: 3, block: 100, sweat: 12 });
     const res = dispatch(start, { type: 'END_TURN' }, roster);
-    const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
-    expect(res.state.sweat).toBe(Math.max(0, baseSweat - 1));
+    expect(res.state.turn).toBe(4);
+    expect(res.state.sweat).toBe(7); // 12 - 5
   });
 
   it('rel_06 Pocket Statute Book: draw +1 card on Turn 1', () => {
@@ -147,14 +160,19 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.energy).toBe(2); // 2 - 1 + 1
   });
 
-  it('rel_12 Lucky Tie Pin: start trial with +5 Block', () => {
+  it('rel_12 Lucky Tie Pin: +2 starting Block and +2 Block on Witness Crack', () => {
     const init = createCombatState(roster, {
       seed: 1,
       archetype: 'STONEWALL',
       trialId: 'trial_01',
       relicIds: ['rel_12'],
     });
-    expect(init.state.block).toBe(5);
+    expect(init.state.block).toBe(2);
+
+    const crackStart = makeState(['inv_05'], { relicIds: ['rel_12'], witnessCredibility: 4, block: 0 });
+    const crackRes = dispatch(crackStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(crackRes.state.witnessBroken).toBe(true);
+    expect(crackRes.state.block).toBe(2);
   });
 
   it('rel_13 Broken Watch: Motion to Delay (sto_03) costs 1 less Energy', () => {
@@ -172,20 +190,20 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.witnessCredibility).toBe(12); // 20 - (6 + 2)
   });
 
-  it("rel_15 Bailiff's Donut: reduce incoming Contempt by 3 on every card", () => {
-    const sto05 = roster.cards.find((c) => c.id === 'sto_05');
-    const baseContempt = sto05?.effects.contempt ?? 0;
-    const start = makeState(['sto_05'], { relicIds: ['rel_15'], contempt: 0 });
+  it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +8 Jury", () => {
+    const start = makeState(['snc_01'], { relicIds: ['rel_15'], energy: 1, juryScore: 0 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.contempt).toBe(Math.max(0, baseContempt - 3));
+    expect(res.state.energy).toBe(1); // cost 0E
+    expect(res.state.juryScore).toBe(8);
+    expect(res.state.triggeredRelicsThisTrial).toContain('rel_15');
   });
 
-  it('rel_16 Folded Note: keep up to 2 Block between turns', () => {
+  it('rel_16 Folded Note: keep 50% of unused Block between turns (max 6)', () => {
     const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
-    const start = makeState([], { relicIds: ['rel_16'], block: baseSweat + 5 });
+    const start = makeState([], { relicIds: ['rel_16'], block: baseSweat + 10 });
     const res = dispatch(start, { type: 'END_TURN' }, roster);
-    // (baseSweat + 5) - baseSweat = 5 remaining -> retained up to 2
-    expect(res.state.block).toBe(2);
+    // (baseSweat + 10) - baseSweat = 10 remaining -> retained 50% = 5
+    expect(res.state.block).toBe(5);
   });
 
   it('rel_17 Tape Recorder: +1 Evidence when triggering TOTAL CIRCUS', () => {
@@ -200,12 +218,12 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.juryScore).toBe(10); // 7 + 3
   });
 
-  it("rel_19 Judge's Cold Coffee: first Sanction heals 4 Sweat", () => {
-    const start = makeState(['cha_01'], { relicIds: ['rel_19'], contempt: 80, sweat: 10 });
+  it("rel_19 Judge's Cold Coffee: each Sanction grants +1 Evidence and heals 2 Sweat", () => {
+    const start = makeState(['cha_02'], { relicIds: ['rel_19'], contempt: 80, sweat: 10, evidenceStacks: 0 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    expect(res.state.sweat).toBe(6);
-    expect(res.state.triggeredRelicsThisTrial).toContain('rel_19');
+    expect(res.state.sweat).toBe(8);
+    expect(res.state.evidenceStacks).toBe(1);
   });
 
   it('rel_20 Public Defender Badge: +5 Max Sweat capacity', () => {

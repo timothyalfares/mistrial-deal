@@ -101,21 +101,20 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     expect(preview.contemptDelta).toBe(pressureIntent.contempt ?? 0);
   });
 
-  it('tracks baseContempt vs Donut-adjusted contemptDelta and firstCardBonusApplied', () => {
+  it('tracks Donut-adjusted Contempt Fine cost/Jury and firstCardBonusApplied', () => {
     const init = createCombatState(roster, {
       seed: 15,
       archetype: 'CHAOS_GREMLIN',
       trialId: 'trial_01',
-      deckCardIds: ['cha_01'],
+      deckCardIds: ['snc_01'],
       relicIds: ['rel_15'],
       mediaHeadlineId: 'news_vip_watching',
     });
-    const card = getCardById(roster, 'cha_01'); // +30 Contempt, 0 base Jury
+    const card = getCardById(roster, 'snc_01'); // +8 Jury + 1 first-card bonus, 0E with rel_15
     const preview = previewCardOutcome(init.state, card);
-    expect(preview.baseContempt).toBe(30);
-    expect(preview.contemptDelta).toBe(27);
+    expect(preview.cost).toBe(0);
     expect(preview.firstCardBonusApplied).toBe(true);
-    expect(preview.finalJury).toBe(1);
+    expect(preview.finalJury).toBe(9);
   });
 
   it('fires universal Jury Tipping Point (-3 Sweat) once at 55% Jury when jurorSeats is empty', () => {
@@ -148,7 +147,7 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     expect(r2.events.some((e) => e.type === 'JURY_TIPPING_POINT')).toBe(false);
   });
 
-  it('previewUnplayedFinesSweat matches resolveEndTurn under TOTAL CIRCUS and rel_05', () => {
+  it('previewUnplayedFinesSweat matches resolveEndTurn under TOTAL CIRCUS', () => {
     const base = createCombatState(roster, {
       seed: 9,
       archetype: 'CHAOS_GREMLIN',
@@ -166,14 +165,6 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
       .filter((e) => e.type === 'UNPLAYED_SANCTION_STING')
       .reduce((acc, e) => acc + e.sweatTaken, 0);
     expect(circusSting).toBe(5);
-
-    const stressBallState = { ...circusState, relicIds: ['rel_05'] };
-    expect(previewUnplayedFinesSweat(stressBallState, roster)).toBe(4);
-    const endStress = dispatch(stressBallState, { type: 'END_TURN' }, roster);
-    const stressSting = endStress.events
-      .filter((e) => e.type === 'UNPLAYED_SANCTION_STING')
-      .reduce((acc, e) => acc + e.sweatTaken, 0);
-    expect(stressSting).toBe(4);
   });
 
   it('getWitnessCrackBonus reflects jury_paralegals, trait_smug, and TOTAL CIRCUS', () => {

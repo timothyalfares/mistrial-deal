@@ -13,6 +13,7 @@ import type { CardPreview } from '../../engine/preview';
 import { previewCardOutcome } from '../../engine/preview';
 import { getEffectiveCardCost } from '../../engine/relics';
 import type { CombatState } from '../../engine/state';
+import type { PlaySfxOptions, SfxId } from '../../types/platform';
 import { CardView } from './CardView';
 
 export interface MobileDragCue {
@@ -32,6 +33,8 @@ interface MobileCardHandProps {
   onFocusChange: (index: number | null) => void;
   onPlayCard: (handIndex: number) => void;
   onDragCueChange: (cue: MobileDragCue | null) => void;
+  onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
+  onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
 }
 
 interface GestureTracker {
@@ -64,6 +67,8 @@ export function MobileCardHand({
   onFocusChange,
   onPlayCard,
   onDragCueChange,
+  onPlaySfx,
+  onHaptic,
 }: MobileCardHandProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gestureRef = useRef<GestureTracker | null>(null);
@@ -241,13 +246,15 @@ export function MobileCardHand({
   const rad = (maxHalfSpread * Math.PI) / 180;
   const rotExtraHalf =
     Math.max(0, Math.cos(rad) * (cardWidth / 2) + Math.sin(rad) * (cardHeight / 2) - cardWidth / 2);
-  const availWidth = Math.max(240, stageWidth - 16 - rotExtraHalf * 2);
+  const availWidth = Math.max(240, stageWidth - 24 - rotExtraHalf * 2);
   const maxSpan = Math.max(0, availWidth - cardWidth);
   const idealStep = cardWidth * (count <= 3 ? 1.03 : 0.84);
   const stepX = count <= 1 ? 0 : Math.min(idealStep, maxSpan / (count - 1));
   const maxArcDrop = count <= 3 ? Math.min(8, Math.max(0, count - 1) * 3.5) : Math.min(18, Math.max(0, count - 1) * 4);
 
   function triggerShake(idx: number) {
+    onPlaySfx?.('error_buzz');
+    onHaptic?.('medium');
     if (shakeTimerRef.current !== null) {
       window.clearTimeout(shakeTimerRef.current);
     }
@@ -337,6 +344,10 @@ export function MobileCardHand({
         scheduleDragTransform(g.slotEl, g.baseX + nextDx, g.baseY + dy, rot, scale);
 
         if (!g.cueSent || armed !== g.armed) {
+          if (armed && !g.armed) {
+            onPlaySfx?.('card_arm');
+            onHaptic?.('light');
+          }
           g.armed = armed;
           g.blocked = false;
           g.cueSent = true;
@@ -364,6 +375,8 @@ export function MobileCardHand({
       const nextIdx = resolveNearestCardIndex(e.clientX, g.stageCenterX);
       if (nextIdx !== focusedIndex) {
         onFocusChange(nextIdx);
+        onPlaySfx?.('card_focus', { pan: count > 1 ? ((nextIdx / (count - 1)) - 0.5) * 0.5 : 0 });
+        onHaptic?.('light');
       }
     }
   }

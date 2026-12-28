@@ -9,6 +9,10 @@ export type DesktopInspect =
   | { kind: 'WITNESS' }
   | { kind: 'JUDGE' }
   | { kind: 'JURY' }
+  | { kind: 'SWEAT' }
+  | { kind: 'DRAMA' }
+  | { kind: 'CONTEMPT' }
+  | { kind: 'DEAL' }
   | { kind: 'RELIC'; relicId: string }
   | null;
 
@@ -22,9 +26,12 @@ interface CombatInspectModalsProps {
   witnessQuote: string;
   isTotalCircus: boolean;
   crackBonus: number;
+  dealThreshold: number;
+  dealPenalty: number;
   nextIntent: EnemyIntent | undefined;
   intentPreview: IntentPreview | null;
   relicById: Map<string, { name: string; effect: string }>;
+  onConfirmDeal?: () => void;
   onClose: () => void;
 }
 
@@ -38,9 +45,12 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   witnessQuote,
   isTotalCircus,
   crackBonus,
+  dealThreshold,
+  dealPenalty,
   nextIntent,
   intentPreview,
   relicById,
+  onConfirmDeal,
   onClose,
 }: CombatInspectModalsProps) {
   if (!inspect) return null;
@@ -171,6 +181,107 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             </div>
           </div>
         )}
+      </DetailModal>
+    );
+  }
+
+  if (inspect.kind === 'SWEAT') {
+    return (
+      <DetailModal kicker="Composure" title="Sweat & Mistrial Deal" onClose={onClose}>
+        <div className="detail-section">
+          <span>
+            <strong>{state.sweat} / {state.maxSweat}</strong> — Lose the trial if Sweat reaches max.
+            Block absorbs incoming enemy Sweat this turn.
+          </span>
+        </div>
+        <div className="detail-section">
+          <span className="detail-label">Mistrial Deal</span>
+          <span>
+            {state.mistrialDealUsed
+              ? 'Already used this trial.'
+              : `Unlocks at ${dealThreshold} Sweat (50%) + 2 Energy: halves Sweat, resets Drama & Contempt to 0, +1 Sanction, +${dealPenalty} target Jury (+25%, min 15).`}
+          </span>
+        </div>
+      </DetailModal>
+    );
+  }
+
+  if (inspect.kind === 'DRAMA') {
+    return (
+      <DetailModal kicker="Push Your Luck" title="Drama & TOTAL CIRCUS" onClose={onClose}>
+        <div className="detail-section">
+          <span>
+            Current Drama: <strong>{state.drama} / 100</strong>. Cools by 5 each turn.
+          </span>
+          <span>
+            Showman Jury bonus thresholds: <strong>25→+1</strong>, <strong>50→+2</strong>,{' '}
+            <strong>75→+4</strong>. At <strong>100 (TOTAL CIRCUS)</strong>: ×1.5 Jury gain{' '}
+            <em>and</em> ×1.5 enemy Sweat!
+          </span>
+        </div>
+      </DetailModal>
+    );
+  }
+
+  if (inspect.kind === 'CONTEMPT') {
+    return (
+      <DetailModal kicker="Bench Patience" title="Contempt & Sanctions" onClose={onClose}>
+        <div className="detail-section">
+          <span>
+            Current Contempt: <strong>{state.contempt} / 100</strong> · Sanctions issued:{' '}
+            <strong>{state.sanctionsCount}</strong>.
+          </span>
+          <span>
+            At 100 Contempt, resets to 0 and adds a <strong>Contempt Fine</strong> (1E &amp; 2 Sweat
+            to clear, or +3 unblocked Sweat if left in hand).
+          </span>
+        </div>
+      </DetailModal>
+    );
+  }
+
+  if (inspect.kind === 'DEAL') {
+    const sweatSaved = Math.floor(state.sweat / 2);
+    const hasCircusBench = state.judgeRuleId === 'CIRCUS_BENCH' && !state.witnessBroken;
+    return (
+      <DetailModal kicker="Emergency Exit · 2 Energy" title="Cut a Mistrial Deal?" onClose={onClose}>
+        <div className="detail-section">
+          <span className="detail-label">Immediate Trade-Off</span>
+          <span>
+            <strong>−{sweatSaved} Sweat</strong> ({state.sweat} → {state.sweat - sweatSaved})
+          </span>
+          <span>
+            <strong>Reset Drama &amp; Contempt</strong> ({state.drama} → 0, {state.contempt} → 0)
+          </span>
+          <span>
+            <strong>+{dealPenalty} Target Jury</strong> ({state.targetJuryScore} →{' '}
+            {state.targetJuryScore + dealPenalty})
+          </span>
+          <span>
+            <strong>+1 Sanction</strong> (adds a Contempt Fine to your deck)
+          </span>
+          {hasCircusBench && (
+            <span style={{ color: '#ff808b' }}>
+              <strong>Warning — {state.judgeName ?? 'Justice Chaos'}:</strong> +5 Sweat on Sanction
+              while Witness is not cracked!
+            </span>
+          )}
+        </div>
+        <div className="guide-actions">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn--gold btn--sm"
+            onClick={() => {
+              onClose();
+              onConfirmDeal?.();
+            }}
+          >
+            Sign Deal · 2E
+          </button>
+        </div>
       </DetailModal>
     );
   }

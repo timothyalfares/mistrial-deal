@@ -99,7 +99,7 @@ describe('Batch 3 — Witness Traits', () => {
     expect(res.state.contempt).toBe(23);
   });
 
-  it('Hot-Headed shifts enemy intent by -2 Sweat and +6 Contempt and matches preview', () => {
+  it('Hot-Headed shifts enemy intent by -1 Sweat and +10 Contempt and matches preview', () => {
     const init = createCombatState(roster, {
       seed: 34,
       archetype: 'STONEWALL',
@@ -111,12 +111,12 @@ describe('Batch 3 — Witness Traits', () => {
     const trial = getTrialById(roster, 'trial_01');
     const intent = trial.intents[0]!; // sweat: 15, contempt: undefined
     const preview = previewEnemyIntent(init.state, intent);
-    expect(preview.baseSweat).toBe(13);
-    expect(preview.contemptDelta).toBe(6);
+    expect(preview.baseSweat).toBe(14);
+    expect(preview.contemptDelta).toBe(10);
 
     const res = dispatch({ ...init.state, hand: [] }, { type: 'END_TURN' }, roster);
-    expect(res.state.sweat).toBe(13);
-    expect(res.state.contempt).toBe(6);
+    expect(res.state.sweat).toBe(14);
+    expect(res.state.contempt).toBe(10);
   });
 
   it('Over-Actor adds +5 Drama on every Witness hit and matches preview', () => {

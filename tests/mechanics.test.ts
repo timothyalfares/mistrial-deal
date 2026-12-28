@@ -114,10 +114,10 @@ describe('Core combat mechanics', () => {
     const noEv = setupCombat({
       evidenceStacks: 0,
       energy: 2,
-      handIds: ['inv_06'], // cost 1, jury 12, witness -8, refundEnergyOnGotcha 1
+      handIds: ['inv_06'], // cost 1, jury 9, witness -6, refundEnergyOnGotcha 1
     });
     const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(resNoEv.state.juryScore).toBe(12);
+    expect(resNoEv.state.juryScore).toBe(9);
     expect(resNoEv.state.energy).toBe(1);
     expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
 
@@ -129,7 +129,7 @@ describe('Core combat mechanics', () => {
     });
     const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resWithEv.state.evidenceStacks).toBe(0);
-    expect(resWithEv.state.juryScore).toBe(21); // 12 + 3*3
+    expect(resWithEv.state.juryScore).toBe(18); // 9 + 3*3
     expect(resWithEv.state.energy).toBe(2); // 2 - 1 + 1 refund
     expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
   });
@@ -180,15 +180,15 @@ describe('Core combat mechanics', () => {
     expect(playRes.state.exhaustPile.some((c) => c.cardId === 'snc_01')).toBe(true);
   });
 
-  it('Burn the Docket (cha_09) refunds 2 Energy if sanctioned anytime this trial', () => {
+  it('Burn the Docket (cha_09) refunds 1 Energy if sanctioned anytime this trial', () => {
     const start = setupCombat({
       energy: 2,
       sanctionsCount: 1,
       contempt: 0,
-      handIds: ['cha_09'], // cost 2, jury 12, contempt 50, refundEnergyIfSanctioned 2
+      handIds: ['cha_09'], // cost 2, jury 12, contempt 50, refundEnergyIfSanctioned 1
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.energy).toBe(2); // 2 - 2 + 2
+    expect(res.state.energy).toBe(1); // 2 - 2 + 1
     expect(res.state.juryScore).toBe(12);
     expect(res.state.contempt).toBe(50);
   });

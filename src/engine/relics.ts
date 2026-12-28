@@ -5,6 +5,13 @@ import { hasRelic } from './state';
 export function getEffectiveCardCost(state: CombatState, card: AnyCardDefinition): number {
   let cost = card.cost;
   if (
+    card.id === 'snc_01' &&
+    hasRelic(state, 'rel_15') &&
+    !state.triggeredRelicsThisTrial.includes('rel_15')
+  ) {
+    return 0;
+  }
+  if (
     card.cost === 2 &&
     hasRelic(state, 'rel_13') &&
     !state.triggeredRelicsThisTurn.includes('rel_13')
@@ -21,9 +28,13 @@ export function getRelicDramaBonus(state: CombatState, card: AnyCardDefinition):
   return 0;
 }
 
-export function getRelicBlockBonus(state: CombatState, card: AnyCardDefinition): number {
-  if ('archetype' in card && card.archetype === 'STONEWALL' && hasRelic(state, 'rel_02')) {
-    return 1;
+export function getRelicBlockBonus(_state: CombatState, _card: AnyCardDefinition): number {
+  return 0;
+}
+
+export function getRelicDefenseJuryBonus(state: CombatState, card: AnyCardDefinition): number {
+  if (card.type === 'DEFENSE' && state.block > 0 && hasRelic(state, 'rel_02')) {
+    return 2;
   }
   return 0;
 }
@@ -35,10 +46,7 @@ export function getRelicChaosJuryBonus(state: CombatState, card: AnyCardDefiniti
   return 0;
 }
 
-export function applyRelicContemptReduction(state: CombatState, rawDelta: number): number {
-  if (rawDelta > 0 && hasRelic(state, 'rel_15')) {
-    return Math.max(0, rawDelta - 3);
-  }
+export function applyRelicContemptReduction(_state: CombatState, rawDelta: number): number {
   return rawDelta;
 }
 
@@ -53,16 +61,13 @@ export function getRelicGotchaJuryBonus(state: CombatState): number {
   return hasRelic(state, 'rel_04') ? 4 : 0;
 }
 
-export function applyRelicEndOfTurnSweatReduction(state: CombatState, sweat: number): number {
-  if (sweat > 0 && hasRelic(state, 'rel_05')) {
-    return Math.max(0, sweat - 1);
-  }
+export function applyRelicEndOfTurnSweatReduction(_state: CombatState, sweat: number): number {
   return sweat;
 }
 
 export function getStartOfTurnRetainedBlock(state: CombatState, currentBlock: number): number {
   if (hasRelic(state, 'rel_16')) {
-    return Math.min(currentBlock, 2);
+    return Math.min(6, Math.floor(currentBlock * 0.5));
   }
   return 0;
 }

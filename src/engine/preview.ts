@@ -11,6 +11,7 @@ import {
   getEffectiveCardCost,
   getRelicBlockBonus,
   getRelicChaosJuryBonus,
+  getRelicDefenseJuryBonus,
   getRelicDramaBonus,
   getRelicGotchaJuryBonus,
   getRelicWitnessBonusDamage,
@@ -57,7 +58,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     state.lastPlayedCardType !== null &&
     state.lastPlayedCardType === card.type
   ) {
-    contemptDelta += 8;
+    contemptDelta += card.type === 'DEFENSE' ? 5 : 8;
   }
   const nextContempt = Math.max(0, state.contempt + contemptDelta);
   const willTriggerSanction = nextContempt >= 100;
@@ -120,6 +121,14 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const totalCircusCardBonus =
     nextDrama === 100 && fx.bonusAtTotalCircus !== undefined ? fx.bonusAtTotalCircus : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
+  const defenseRelicJuryBonus =
+    state.block > 0 ? getRelicDefenseJuryBonus(state, card) : 0;
+  const donutJuryBonus =
+    card.id === 'snc_01' &&
+    hasRelic(state, 'rel_15') &&
+    !state.triggeredRelicsThisTrial.includes('rel_15')
+      ? 8
+      : 0;
 
   const firstCardBonusApplied = impatientBonus > 0;
   const baseJury = fx.jury ?? 0;
@@ -133,7 +142,9 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     impatientBonus +
     fastDocketBonus +
     totalCircusCardBonus +
-    chaosRelicBonus;
+    chaosRelicBonus +
+    defenseRelicJuryBonus +
+    donutJuryBonus;
   let finalJury =
     rawJury > 0 && nextDrama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
   if (finalJury > 0 && state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0) {
@@ -195,7 +206,7 @@ export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): Int
     blocked,
     unblocked,
     dramaDelta: intent.drama ?? 0,
-    contemptDelta: (intent.contempt ?? 0) + (hotHeaded ? 6 : 0),
+    contemptDelta: (intent.contempt ?? 0) + (hotHeaded ? 10 : 0),
     halvedByCrack,
     amplifiedByCircus,
   };

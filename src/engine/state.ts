@@ -263,19 +263,19 @@ export function createCombatState(
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_10', detail: '+25 starting Drama' });
   }
   if (relicIds.includes('rel_12')) {
-    block += 5;
-    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+5 starting Block' });
+    block += 2;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+2 starting Block' });
   }
   const judgeRuleId =
     options.judgeRuleId !== undefined ? options.judgeRuleId : (trial.judgeRuleId ?? null);
   const judgeName = options.judgeName ?? trial.judgeName ?? null;
   const judgeRuleSummary = options.judgeRuleSummary ?? trial.judgeRuleSummary ?? null;
   if (judgeRuleId === 'CIRCUS_BENCH') {
-    drama = Math.max(drama, 50);
+    drama = Math.max(drama, 40);
     events.push({
       type: 'JUDGE_RULE_TRIGGERED',
       ruleId: 'CIRCUS_BENCH',
-      detail: `${judgeName ?? 'The Bench'} opens court at 50 Drama!`,
+      detail: `${judgeName ?? 'The Bench'} opens court at 40 Drama!`,
     });
   }
 

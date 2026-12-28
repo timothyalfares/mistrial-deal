@@ -382,7 +382,8 @@ export function buildDocketMap(
   const witnessM2 = misdWitnessRoll.value[1] ?? witnessM1;
   const witnessF1 = felonyWitnessRoll.value[0];
   const witnessF2 = felonyWitnessRoll.value[1] ?? witnessF1;
-  const witnessF3 = felonyWitnessRoll.value[1] ?? witnessF1;
+  // node_f3 always dynamically faces the Felony witness NOT fought on row 3 (synced on SELECT_NODE)
+  const witnessF3 = witnessF2;
   const witnessB1 = bossWitnessRoll.value[0];
 
   const nodes: DocketNode[] = [
@@ -604,16 +605,23 @@ function rollDraftOffer(
   roster: RosterData,
   isFelonyReward = false,
   deckCardIds: string[] = [],
+  relicIds: string[] = [],
 ): { cardIds: string[]; nextRngState: number } {
   const deckCards = deckCardIds.map((id) => getCardById(roster, id));
-  const hasEvidenceSetup = deckCards.some((c) => (c.effects.evidence ?? 0) > 0);
+  const hasEvidenceSetup =
+    deckCards.some((c) => (c.effects.evidence ?? 0) > 0) ||
+    relicIds.includes('rel_01') ||
+    relicIds.includes('rel_08') ||
+    relicIds.includes('rel_17');
   const hasChaosEngine = deckCards.some(
     (c) => 'archetype' in c && c.archetype === 'CHAOS_GREMLIN',
   );
   const isPlayableWildcard = (c: (typeof roster.cards)[number]): boolean => {
     if (c.isGotchaPayoff && !hasEvidenceSetup) return false;
     if (
-      ((c.effects.juryPerSanction ?? 0) > 0 || (c.effects.blockPerSanction ?? 0) > 0) &&
+      ((c.effects.juryPerSanction ?? 0) > 0 ||
+        (c.effects.blockPerSanction ?? 0) > 0 ||
+        (c.effects.refundEnergyIfSanctioned ?? 0) > 0) &&
       !hasChaosEngine
     ) {
       return false;
@@ -1131,9 +1139,21 @@ function dispatchRunInner(
             ? { mediaHeadlineText: node.mediaHeadlineText }
             : {}),
         });
+        let nextMapNodes = state.mapNodes;
+        if (node.row === 3 && combatInit.state.witnessId) {
+          const otherFelonyWitness = roster.witnesses.find(
+            (w) => w.tier === 'FELONY' && w.id !== combatInit.state.witnessId,
+          );
+          if (otherFelonyWitness) {
+            nextMapNodes = state.mapNodes.map((n) =>
+              n.id === 'node_f3' ? withWitness(n, otherFelonyWitness) : n,
+            );
+          }
+        }
         return {
           state: {
             ...state,
+            mapNodes: nextMapNodes,
             rngState: combatInit.state.rngState,
             phase: 'COMBAT',
             currentNodeId: node.id,
@@ -1220,6 +1240,7 @@ function dispatchRunInner(
           roster,
           isFelonyReward,
           state.deckCardIds,
+          state.relicIds,
         );
         // Ensure Felony II (node_f3) always faces the OTHER Felony witness
         let nextMapNodes = state.mapNodes;

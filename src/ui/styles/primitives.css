@@ -152,8 +152,36 @@
   overflow: hidden;
 }
 
+.meter-track-wrap {
+  position: relative;
+}
+
 .meter-track--lg {
   height: 9px;
+}
+
+.twist-notch {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--accent-gold);
+  border: 1.5px solid #14120c;
+  box-shadow: 0 0 8px rgba(232, 170, 36, 0.7);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.twist-notch--supreme {
+  background: var(--accent-crimson);
+  box-shadow: 0 0 8px rgba(230, 57, 70, 0.78);
+}
+
+.twist-notch--triggered {
+  opacity: 0.4;
+  box-shadow: none;
+  background: var(--text-soft);
 }
 
 .meter-fill {

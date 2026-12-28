@@ -6,6 +6,7 @@ import type {
   CardInstance,
   CardRarity,
   CardType,
+  CardUpgradeOverride,
   SanctionCardDefinition,
   StarterDeckDefinition,
 } from '../types/cards';
@@ -300,6 +301,24 @@ export function validateRosterData(raw: unknown): RosterData {
         throw new Error(`Invalid roster data: unknown card rarity "${rarity}" in ${label}`);
       }
       card.rarity = rarity as CardRarity;
+    }
+    if (entry['upgrade'] !== undefined) {
+      const rawUpgrade = entry['upgrade'];
+      if (!isRecord(rawUpgrade)) {
+        throw new Error(`Invalid roster data: ${label}.upgrade must be an object`);
+      }
+      const upgrade: CardUpgradeOverride = {};
+      if (rawUpgrade['cost'] !== undefined) {
+        const upgCost = assertNumber(rawUpgrade['cost'], `${label}.upgrade.cost`);
+        if (upgCost < 0) {
+          throw new Error(`Invalid roster data: upgrade.cost cannot be negative in ${label}`);
+        }
+        upgrade.cost = upgCost;
+      }
+      if (rawUpgrade['effects'] !== undefined) {
+        upgrade.effects = validateEffects(rawUpgrade['effects'], `${label}.upgrade.effects`);
+      }
+      card.upgrade = upgrade;
     }
     return card;
   });
@@ -867,6 +886,20 @@ export function getCardById(roster: RosterData, cardId: string): AnyCardDefiniti
 export function upgradeCardDefinition(card: AnyCardDefinition): AnyCardDefinition {
   if (card.type === 'SANCTION') return card;
 
+  const upgradedName = card.name.endsWith('+') ? card.name : `${card.name}+`;
+  if ('upgrade' in card && card.upgrade) {
+    const nextEffects: CardEffects = {
+      ...card.effects,
+      ...(card.upgrade.effects ?? {}),
+    };
+    return {
+      ...card,
+      name: upgradedName,
+      cost: card.upgrade.cost ?? card.cost,
+      effects: nextEffects,
+    };
+  }
+
   const nextEffects: CardEffects = { ...card.effects };
   if (nextEffects.jury !== undefined && nextEffects.jury > 0) {
     nextEffects.jury += 3;
@@ -888,7 +921,7 @@ export function upgradeCardDefinition(card: AnyCardDefinition): AnyCardDefinitio
 
   return {
     ...card,
-    name: card.name.endsWith('+') ? card.name : `${card.name}+`,
+    name: upgradedName,
     effects: nextEffects,
   };
 }

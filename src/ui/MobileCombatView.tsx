@@ -8,6 +8,7 @@ import {
 } from '../engine/preview';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { getDramaTier } from '../engine/state';
+import type { PlaySfxOptions, SfxId } from '../types/platform';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
@@ -57,6 +58,8 @@ interface MobileCombatViewProps {
   muted?: boolean;
   onToggleMute?: () => void;
   onOpenGuide?: () => void;
+  onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
+  onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
   onPlayCard: (handIndex: number) => void;
   onCutMistrialDeal: () => void;
   onEndTurn: () => void;
@@ -86,6 +89,8 @@ export function MobileCombatView({
   muted,
   onToggleMute,
   onOpenGuide,
+  onPlaySfx,
+  onHaptic,
   onPlayCard,
   onCutMistrialDeal,
   onEndTurn,
@@ -297,11 +302,27 @@ export function MobileCombatView({
                 {state.juryScore}/{state.targetJuryScore}
               </span>
             </div>
-            <div className="meter-track">
-              <div
-                className="meter-fill meter-fill--jury"
-                style={{ transform: `scaleX(${juryPct / 100})` }}
-              />
+            <div className="meter-track-wrap">
+              <div className="meter-track">
+                <div
+                  className="meter-fill meter-fill--jury"
+                  style={{ transform: `scaleX(${juryPct / 100})` }}
+                />
+              </div>
+              {state.bossTwistId !== null && (
+                <span
+                  className={`twist-notch ${state.bossTwistTriggered ? 'twist-notch--triggered' : ''}`}
+                  style={{ left: '50%' }}
+                  aria-label={state.bossTwistTriggered ? 'Boss twist triggered at 50%' : 'Boss twist threshold at 50%'}
+                />
+              )}
+              {state.bossTwist2Id !== null && (
+                <span
+                  className={`twist-notch twist-notch--supreme ${state.bossTwist2Triggered ? 'twist-notch--triggered' : ''}`}
+                  style={{ left: '75%' }}
+                  aria-label={state.bossTwist2Triggered ? 'Supreme boss twist triggered at 75%' : 'Supreme boss twist threshold at 75%'}
+                />
+              )}
             </div>
           </div>
 
@@ -581,6 +602,8 @@ export function MobileCombatView({
           onFocusChange={handleFocusChange}
           onPlayCard={onPlayCard}
           onDragCueChange={handleDragCueChange}
+          {...(onPlaySfx ? { onPlaySfx } : {})}
+          {...(onHaptic ? { onHaptic } : {})}
         />
 
         <footer className="m-console">

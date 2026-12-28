@@ -239,6 +239,27 @@
   min-width: 0;
 }
 
+.hud-mini-meter--btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: 2px 4px;
+  margin: -2px -4px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.hud-mini-meter--btn:hover,
+.hud-mini-meter--btn:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(232, 170, 36, 0.35);
+  outline: none;
+}
+
 .hud-meter-head {
   white-space: nowrap;
 }
@@ -259,6 +280,8 @@
 }
 
 .hud-util-row {
+  position: relative;
+  z-index: 42;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1112,12 +1135,24 @@
 }
 
 .deal-btn--ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   border-style: solid;
   border-color: var(--accent-gold);
   background: var(--accent-gold);
   color: #161106;
   box-shadow: 0 3px 0 rgba(10, 12, 17, 0.85);
   cursor: pointer;
+}
+
+.deal-btn__sub {
+  font-size: 0.56rem;
+  font-weight: 800;
+  opacity: 0.82;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 /* Compact Desktop Heights (<= 780px tall) */
@@ -2931,6 +2966,43 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--hairline-dark-strong);
   border-left: 3px solid var(--guide-accent);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.guide-slide:active {
+  cursor: grabbing;
+}
+
+.guide-slide--enter-next {
+  animation: guideSlideNext 190ms var(--ease-spring);
+}
+
+.guide-slide--enter-prev {
+  animation: guideSlidePrev 190ms var(--ease-spring);
+}
+
+@keyframes guideSlideNext {
+  from {
+    opacity: 0.35;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes guideSlidePrev {
+  from {
+    opacity: 0.35;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .guide-slide--verdict {
@@ -3821,7 +3893,14 @@
 
 @media (max-width: 960px) {
   .draft-cards-row {
-    grid-template-columns: repeat(auto-fit, minmax(190px, 230px));
+    grid-template-columns: repeat(3, minmax(0, 210px));
+    gap: 14px;
+  }
+}
+
+@media (max-height: 820px) {
+  .draft-cards-row .md-card {
+    min-height: 256px;
   }
 }
 

@@ -515,22 +515,21 @@
 }
 
 .float-layer--sweat {
-  top: 100%;
-  left: 16%;
-  margin-top: 6px;
+  top: calc(100% + 44px);
+  left: 0;
+  align-items: flex-start;
 }
 
 .float-layer--drama {
-  top: 100%;
+  top: calc(100% + 44px);
   left: 50%;
   transform: translateX(-50%);
-  margin-top: 6px;
 }
 
 .float-layer--contempt {
-  top: 100%;
-  right: 8%;
-  margin-top: 6px;
+  top: calc(100% + 44px);
+  right: 0;
+  align-items: flex-end;
 }
 
 .float-layer--desk {
