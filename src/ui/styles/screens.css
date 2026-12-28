@@ -3706,12 +3706,16 @@
     font-size: 0.625rem;
   }
   .archetype-grid .dossier-card__cta {
+    display: none;
+  }
+  .archetype-grid .dossier-card--selected .dossier-card__cta,
+  .archetype-grid .dossier-card--supreme-locked .dossier-card__cta {
     display: flex;
-    padding: 6px 9px;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 8px;
     font-size: 0.62rem;
-    letter-spacing: 0.04em;
-    color: var(--text-dim);
-    background: rgba(255, 255, 255, 0.025);
+    letter-spacing: 0.05em;
   }
   .archetype-grid .dossier-card--selected .dossier-card__cta {
     background: var(--arch-accent);
@@ -3734,21 +3738,16 @@
     --dock-accent: var(--accent-gold);
     --dock-dim: var(--accent-gold-dim);
     --dock-ink: #f4c85d;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: block;
     position: sticky;
     bottom: 0;
     z-index: 20;
     margin-top: auto;
     padding: 10px 14px max(12px, var(--safe-bottom));
-    background: rgba(12, 14, 21, 0.97);
-    backdrop-filter: blur(16px);
-    border-top: 2px solid var(--dock-accent);
-    border-radius: 16px 16px 0 0;
-    box-shadow:
-      0 -10px 28px rgba(0, 0, 0, 0.56),
-      0 -2px 18px color-mix(in srgb, var(--dock-accent) 22%, transparent);
+    background: rgba(12, 14, 21, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--hairline-dark-strong);
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.5);
   }
   .m-defender-dock--INVESTIGATOR {
     --dock-accent: var(--accent-gold);
@@ -3770,65 +3769,6 @@
     --dock-dim: var(--accent-chaos-dim);
     --dock-ink: #cca3ff;
   }
-  .m-defender-dock__info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .m-defender-dock__icon {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-sm);
-    background: var(--dock-dim);
-    color: var(--dock-ink);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
-  .m-defender-dock__text {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .m-defender-dock__kicker {
-    font-family: var(--font-mono);
-    font-size: 0.56rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dock-ink);
-  }
-  .m-defender-dock__name {
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 700;
-    line-height: 1.15;
-    color: var(--text-bright);
-  }
-  .m-defender-dock__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 5px;
-    font-size: 0.68rem;
-    color: var(--text-soft);
-    line-height: 1.25;
-  }
-  .m-defender-dock__relic {
-    font-family: var(--font-sans);
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--dock-ink);
-  }
-  .m-defender-dock__deck {
-    font-family: var(--font-mono);
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--text-soft);
-  }
   .m-defender-dock__cta {
     width: 100%;
     height: 48px;
@@ -3844,7 +3784,7 @@
     font-family: var(--font-mono);
     font-size: 0.84rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     box-shadow:
       0 3px 0 rgba(8, 10, 15, 0.82),

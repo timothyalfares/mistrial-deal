@@ -22,32 +22,36 @@ interface ArchetypeSelectProps {
 
 const ARCHETYPE_INFO: Record<
   Archetype,
-  { name: string; pitch: string; tag: string; shortTag: string; image: string }
+  { name: string; shortName: string; pitch: string; tag: string; shortTag: string; image: string }
 > = {
   INVESTIGATOR: {
     name: 'The Investigator',
-    pitch: 'Build Evidence across turns and slam down high-multiplier GOTCHA! payoffs.',
+    shortName: 'Investigator',
+    pitch: 'Stack Evidence for GOTCHA! combos.',
     tag: 'Setup → Payoff',
     shortTag: 'Combos',
     image: resolveAssetUrl('assets/card_investigator.webp'),
   },
   SHOWMAN: {
     name: 'The Showman',
-    pitch: 'Crank Drama toward TOTAL CIRCUS for ×1.5 Jury swings—before Sweat catches up.',
+    shortName: 'Showman',
+    pitch: 'Raise Drama for ×1.5 Jury swings.',
     tag: 'Push Your Luck',
     shortTag: 'Drama',
     image: resolveAssetUrl('assets/card_showman.webp'),
   },
   STONEWALL: {
     name: 'The Stonewall',
-    pitch: 'Block incoming Sweat with objections, then convert your Block into Jury score.',
+    shortName: 'Stonewall',
+    pitch: 'Block Sweat, turn Block into Jury.',
     tag: 'Defense → Jury',
     shortTag: 'Defense',
     image: resolveAssetUrl('assets/card_stonewall.webp'),
   },
   CHAOS_GREMLIN: {
     name: 'The Chaos Gremlin',
-    pitch: 'Antagonize the bench into Sanctions and scale every payoff off your Sanction count.',
+    shortName: 'Chaos Gremlin',
+    pitch: 'Trigger Sanctions to power up.',
     tag: 'Sanction Scaling',
     shortTag: 'Sanctions',
     image: resolveAssetUrl('assets/card_chaos.webp'),
@@ -98,7 +102,6 @@ export function ArchetypeSelect({
     careerRecord !== undefined && isSupremeUnlocked(careerRecord, selectedArch);
   const effectiveDifficulty: RunDifficulty =
     difficulty === 'SUPREME' && canPlaySupremeSelected ? 'SUPREME' : 'STANDARD';
-  const selectedRelic = getRelicById(roster, roster.starterDecks[selectedArch].startingRelicId);
   const deckSummaries = useMemo(() => {
     const map = new Map<Archetype, string>();
     for (const arch of roster.archetypes) {
@@ -239,12 +242,8 @@ export function ArchetypeSelect({
           )}
 
           <div className="run-intro run-intro--select">
-            <h1 className="run-heading">Choose Your Public Defender</h1>
-            <p className="run-lead">
-              {isMobile
-                ? 'Tap a defender to select, then tap Take the Case below—or tap the selected card again.'
-                : 'Survive 2 Misdemeanors, beat 2 Felonies, and overturn the Supreme Showdown.'}
-            </p>
+            <h1 className="run-heading">Pick Your Defender</h1>
+            <p className="run-lead">5 trials to the Supreme Showdown.</p>
             <div className="difficulty-bar" role="group" aria-label="Run difficulty">
               <button
                 type="button"
@@ -260,12 +259,10 @@ export function ArchetypeSelect({
                 }`}
                 onClick={() => setDifficulty('SUPREME')}
               >
-                Supreme Appeals
+                Supreme
               </button>
               {difficulty === 'SUPREME' && (
-                <span className="difficulty-hint">
-                  +10% Jury · +12% Poise · 55% Sweat carry · Double Boss Twist (50% &amp; 75%)
-                </span>
+                <span className="difficulty-hint">Harder trials · Double boss twist</span>
               )}
             </div>
           </div>
@@ -273,7 +270,7 @@ export function ArchetypeSelect({
           <div
             className="archetype-grid"
             role={isMobile ? 'radiogroup' : undefined}
-            aria-label={isMobile ? 'Choose Your Public Defender' : undefined}
+            aria-label={isMobile ? 'Pick Your Defender' : undefined}
           >
             {roster.archetypes.map((arch, index) => {
               const info = ARCHETYPE_INFO[arch];
@@ -330,14 +327,12 @@ export function ArchetypeSelect({
                       )}
                     </div>
                     {supremeLockedHere && (
-                      <div className="dossier-card__supreme-lock">
-                        Win once on Standard to unlock Supreme Appeals
-                      </div>
+                      <div className="dossier-card__supreme-lock">Win Standard to unlock</div>
                     )}
                     <p className="dossier-card__pitch">{info.pitch}</p>
                     <div className="dossier-card__deck tnum">{deckSummary}</div>
                     <div className="dossier-card__relic">
-                      <span className="dossier-card__relic-label">Starter Stash</span>
+                      <span className="dossier-card__relic-label">Stash</span>
                       <strong>{relic?.name ?? starter.startingRelicId}</strong>
                       <div className="dossier-card__relic-effect">{relic?.effect}</div>
                     </div>
@@ -349,8 +344,8 @@ export function ArchetypeSelect({
                         ? supremeLockedHere
                           ? 'Locked'
                           : isSelected
-                            ? '✓ Selected · Start'
-                            : 'Tap to select'
+                            ? '✓ Selected'
+                            : ''
                         : supremeLockedHere
                           ? 'Locked — Win Standard'
                           : difficulty === 'SUPREME' && archSupremeUnlocked
@@ -358,7 +353,7 @@ export function ArchetypeSelect({
                             : 'Take the Case'}
                     </span>
                     <span aria-hidden="true">
-                      {supremeLockedHere ? '🔒' : isMobile && !isSelected ? '' : '→'}
+                      {supremeLockedHere ? '🔒' : isMobile ? '' : '→'}
                     </span>
                   </div>
                 </button>
@@ -367,26 +362,8 @@ export function ArchetypeSelect({
           </div>
         </main>
 
-        {/* Mobile-only Sticky Thumb-Zone Launch Dock */}
+        {/* Mobile-only Sticky Action Bar */}
         <footer className={`m-defender-dock m-defender-dock--${selectedArch}`}>
-          <div className="m-defender-dock__info">
-            <div className="m-defender-dock__icon">
-              <ArchetypeIcon archetype={selectedArch} size={18} />
-            </div>
-            <div className="m-defender-dock__text">
-              <div className="m-defender-dock__kicker">Ready to Defend</div>
-              <div className="m-defender-dock__name">{selectedInfo.name}</div>
-              <div className="m-defender-dock__meta">
-                {selectedRelic && (
-                  <span className="m-defender-dock__relic">{selectedRelic.name}</span>
-                )}
-                {selectedRelic && <span aria-hidden="true"> · </span>}
-                <span className="m-defender-dock__deck tnum">
-                  {deckSummaries.get(selectedArch) ?? ''}
-                </span>
-              </div>
-            </div>
-          </div>
           <button
             type="button"
             className="m-defender-dock__cta"
@@ -395,10 +372,10 @@ export function ArchetypeSelect({
           >
             <span>
               {difficulty === 'SUPREME' && !canPlaySupremeSelected
-                ? 'Locked on Supreme'
+                ? 'Locked · Win Standard'
                 : effectiveDifficulty === 'SUPREME'
-                  ? 'Supreme Appeal'
-                  : 'Take the Case'}
+                  ? `Supreme · ${selectedInfo.shortName}`
+                  : `Take Case · ${selectedInfo.shortName}`}
             </span>
             <span aria-hidden="true">
               {difficulty === 'SUPREME' && !canPlaySupremeSelected ? '🔒' : '→'}
