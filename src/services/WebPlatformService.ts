@@ -3,6 +3,7 @@ import type { PlatformService, PlaySfxOptions, SfxId } from '../types/platform';
 const STORAGE_KEY = 'mistrial_deal_run_v1';
 const CAREER_KEY = 'mistrial_deal_career_v1';
 const MUTE_KEY = 'mistrial_deal_muted_v1';
+const GUIDE_KEY = 'mistrial_deal_guide_seen_v1';
 
 interface AudioGraph {
   ctx: AudioContext;
@@ -1018,6 +1019,22 @@ export class WebPlatformService implements PlatformService {
       }
     } catch {
       // ignore unsupported or blocked vibration calls in restricted iframes
+    }
+  }
+
+  hasSeenGuide(): boolean {
+    try {
+      return window.localStorage.getItem(GUIDE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  markGuideSeen(): void {
+    try {
+      window.localStorage.setItem(GUIDE_KEY, '1');
+    } catch {
+      // ignore storage quota errors
     }
   }
 }

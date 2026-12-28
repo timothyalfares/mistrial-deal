@@ -3,17 +3,8 @@ import type { CareerRecord } from '../engine/career';
 import { resolveAssetUrl } from './assetUrl';
 import { CaseHistoryModal } from './components/CaseHistoryModal';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
-import { DetailModal } from './components/DetailModal';
-import {
-  AlertIcon,
-  BoltIcon,
-  FlameIcon,
-  GavelIcon,
-  ScaleIcon,
-  ShieldIcon,
-  VolumeIcon,
-  VolumeOffIcon,
-} from './components/Icons';
+import { GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
+import { QuickGuideModal } from './components/QuickGuideModal';
 
 interface TitleScreenProps {
   savedRunLabel?: string | null;
@@ -221,121 +212,18 @@ export function TitleScreen({
       </footer>
 
       {showRules && (
-        <DetailModal
-          kicker="Courtroom Briefing"
-          title="How to Play"
-          size="briefing"
+        <QuickGuideModal
           onClose={() => setShowRules(false)}
-        >
-          <div className="rules-loop" role="note" aria-label="Turn loop">
-            <span className="rules-loop__kicker">Each Turn</span>
-            <span>
-              Spend <strong>Energy</strong> to play cards · Read the Prosecutor&apos;s next-turn{' '}
-              <strong>intent</strong> · Hit <strong>End Turn</strong>
-            </span>
-          </div>
-
-          <div className="rules-grid">
-            <div className="rules-item rules-item--verdict">
-              <div className="rules-item__head">
-                <ScaleIcon size={16} />
-                <strong>Jury &amp; Sweat</strong>
-              </div>
-              <p>
-                Fill the Jury meter to win the trial before Sweat hits max.{' '}
-                <strong>Block</strong> absorbs incoming enemy Sweat, and winning beats losing on a
-                simultaneous hit.
-              </p>
-            </div>
-
-            <div className="rules-item rules-item--stonewall">
-              <div className="rules-item__head">
-                <ShieldIcon size={16} />
-                <strong>Witness Poise</strong>
-              </div>
-              <p>
-                Cross-examine witnesses down to 0 Poise to <strong>CRACK</strong> them for an
-                instant <strong>+10 Jury</strong> burst and halve their next Sweat attack.
-              </p>
-            </div>
-
-            <div className="rules-item rules-item--gold">
-              <div className="rules-item__head">
-                <BoltIcon size={16} />
-                <strong>GOTCHA! Combos</strong>
-              </div>
-              <p>
-                Play <strong>Evidence-building</strong> cards to stack Evidence, then play a{' '}
-                <strong>GOTCHA! payoff</strong> card to spend every stack for{' '}
-                <strong>+3 bonus Jury per stack</strong> plus combo bonuses.
-              </p>
-            </div>
-
-            <div className="rules-item rules-item--drama">
-              <div className="rules-item__head">
-                <FlameIcon size={16} />
-                <strong>Drama &amp; TOTAL CIRCUS</strong>
-              </div>
-              <p>
-                Drama boosts Showman Jury cards. At <strong>100 Drama</strong>,{' '}
-                <strong>TOTAL CIRCUS</strong> amplifies all positive Jury gains and incoming enemy
-                Sweat by <strong>+50%</strong>.
-              </p>
-            </div>
-
-            <div className="rules-item rules-item--chaos rules-item--full">
-              <div className="rules-item__head">
-                <AlertIcon size={16} />
-                <strong>Contempt &amp; Sanctions</strong>
-              </div>
-              <p>
-                At <strong>100% Contempt</strong>, the Judge issues a <strong>Sanction</strong>,
-                resets Contempt to 0, and puts a <strong>Contempt Fine</strong> curse in your
-                discard. Spend <strong>1 Energy &amp; 2 Sweat</strong> to exhaust it (removed for
-                this trial)—or leave it unplayed in hand for <strong>+3 unblocked Sweat</strong>.{' '}
-                <em>Chaos Gremlin</em> decks turn Sanctions into fuel.
-              </p>
-            </div>
-          </div>
-
-          <div className="detail-actions">
-            {savedRunLabel && onResumeRun ? (
-              <>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setShowRules(false);
-                    onStartSelect();
-                  }}
-                >
-                  New Run →
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--gold"
-                  onClick={() => {
-                    setShowRules(false);
-                    onResumeRun();
-                  }}
-                >
-                  Continue Case
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  setShowRules(false);
-                  onStartSelect();
-                }}
-              >
-                Choose Your Defender →
-              </button>
-            )}
-          </div>
-        </DetailModal>
+          finalActionLabel={savedRunLabel && onResumeRun ? 'Continue Case' : 'Pick Your Defender →'}
+          onFinalAction={() => {
+            setShowRules(false);
+            if (savedRunLabel && onResumeRun) {
+              onResumeRun();
+            } else {
+              onStartSelect();
+            }
+          }}
+        />
       )}
 
       {showRecord && careerRecord && (

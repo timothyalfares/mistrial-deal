@@ -119,6 +119,7 @@ export interface CombatScreenProps {
     runLabel: string;
     muted?: boolean;
     onToggleMute?: () => void;
+    onOpenGuide?: () => void;
     onPlayCard: (handIndex: number) => void;
     onCutMistrialDeal: () => void;
     onEndTurn: () => void;
@@ -411,6 +412,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           {...(externalCombat ? { runLabel: externalCombat.runLabel } : {})}
           {...(externalCombat?.muted !== undefined ? { muted: externalCombat.muted } : {})}
           {...(externalCombat?.onToggleMute ? { onToggleMute: externalCombat.onToggleMute } : {})}
+          {...(externalCombat?.onOpenGuide ? { onOpenGuide: externalCombat.onOpenGuide } : {})}
           onPlayCard={handlePlayCard}
           onCutMistrialDeal={handleCutMistrialDeal}
           onEndTurn={handleEndTurn}
@@ -635,6 +637,17 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </div>
 
           <div className="hud-util-row">
+            {externalCombat?.onOpenGuide && (
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={externalCombat.onOpenGuide}
+                aria-label="Quick guide"
+                title="Quick guide"
+              >
+                <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
+              </button>
+            )}
             {externalCombat?.onToggleMute && (
               <button
                 type="button"

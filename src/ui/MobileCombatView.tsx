@@ -56,6 +56,7 @@ interface MobileCombatViewProps {
   runLabel?: string;
   muted?: boolean;
   onToggleMute?: () => void;
+  onOpenGuide?: () => void;
   onPlayCard: (handIndex: number) => void;
   onCutMistrialDeal: () => void;
   onEndTurn: () => void;
@@ -84,6 +85,7 @@ export function MobileCombatView({
   dealReady,
   muted,
   onToggleMute,
+  onOpenGuide,
   onPlayCard,
   onCutMistrialDeal,
   onEndTurn,
@@ -189,6 +191,20 @@ export function MobileCombatView({
               <SparkIcon size={11} />
               <span className="tnum">{state.relicIds.length}</span>
             </button>
+
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="m-micro-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenGuide();
+                }}
+                aria-label="Quick guide"
+              >
+                <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
+              </button>
+            )}
 
             {onToggleMute && (
               <button

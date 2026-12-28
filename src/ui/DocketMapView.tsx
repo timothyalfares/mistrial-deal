@@ -19,6 +19,7 @@ interface DocketMapViewProps {
   roster: RosterData;
   muted?: boolean;
   onToggleMute?: () => void;
+  onOpenGuide?: () => void;
   onSelectNode: (nodeId: string) => void;
   onAbandonRun: () => void;
 }
@@ -103,8 +104,20 @@ function getNodeSubtitle(
   const stopLine = STOP_SIMPLE_SUBTITLE[node.kind];
   if (stopLine) return stopLine;
   const target = getTargetJury(node, roster, difficulty);
-  if (target !== null) return `Target ${target} Jury`;
-  return node.subtitle;
+  const cleanSub = node.subtitle.replace(/\s*·\s*Courtroom [AB]$/i, '');
+  if (target !== null) return `${cleanSub} · ${target} Jury`;
+  return cleanSub;
+}
+
+function getSealedPreview(node: DocketNode, isBoss: boolean): string {
+  if (isBoss) return 'Boss · Twist at 50% Jury';
+  if (node.kind === 'TRIAL') {
+    if (node.id === 'node_m2') return 'Trial · Tougher witness';
+    if (node.id === 'node_f1' || node.id === 'node_f2') return 'Pick 1 of 2 paths';
+    if (node.id === 'node_f3') return 'Trial · Harder witness';
+    return 'Upcoming trial';
+  }
+  return 'Item, upgrade, purge, or heal';
 }
 
 function getJudgeInfo(
@@ -139,6 +152,7 @@ export function DocketMapView({
   roster,
   muted = false,
   onToggleMute,
+  onOpenGuide,
   onSelectNode,
   onAbandonRun,
 }: DocketMapViewProps) {
@@ -207,6 +221,18 @@ export function DocketMapView({
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
 
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="btn btn--sm docket-hdr-btn"
+                onClick={onOpenGuide}
+                aria-label="Quick guide"
+                title="Quick guide"
+              >
+                <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
+              </button>
+            )}
+
             {onToggleMute && (
               <button
                 type="button"
@@ -246,7 +272,9 @@ export function DocketMapView({
 
         <main className="run-main run-main--docket">
           <div className="docket-intro">
-            <p className="docket-prompt">Pick your next stop.</p>
+            <p className="docket-prompt">
+              Win {getTotalTrialCount(runState)} trials to clear the case · Pick your next stop.
+            </p>
           </div>
 
           <div className="docket-track">
@@ -292,7 +320,7 @@ export function DocketMapView({
                         let kindLabel = isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind];
 
                         if (isSealed) {
-                          displaySubtitle = null;
+                          displaySubtitle = getSealedPreview(node, isBoss);
                           if (isBoss) {
                             displayTitle = node.witnessName || 'The Supreme Showdown';
                           } else if (node.kind === 'TRIAL') {
@@ -307,6 +335,10 @@ export function DocketMapView({
                             displayTitle = 'Docket Stop';
                           }
                         }
+
+                        const isFelonySealed =
+                          isSealed &&
+                          (node.id === 'node_f1' || node.id === 'node_f2' || node.id === 'node_f3');
 
                         const judgeInfo = isAvailable ? getJudgeInfo(node, roster) : null;
                         const juryInfo = isAvailable ? getJuryInfo(node) : null;
@@ -323,6 +355,7 @@ export function DocketMapView({
                             : `docket-node--kind-${node.kind}`,
                           isAvailable ? 'docket-node--available' : '',
                           isBoss ? 'docket-node--boss' : '',
+                          isFelonySealed ? 'docket-node--tier-felony' : '',
                           isDone ? 'docket-node--done' : '',
                           isSealed ? 'docket-node--locked docket-node--sealed' : '',
                         ]

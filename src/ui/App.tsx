@@ -22,6 +22,7 @@ import { DraftView } from './DraftView';
 import { EventView } from './EventView';
 import { RunSummaryView } from './RunSummaryView';
 import { TitleScreen } from './TitleScreen';
+import { QuickGuideModal } from './components/QuickGuideModal';
 import { TrialVictoryOverlay } from './components/TrialVictoryOverlay';
 
 const roster = loadRosterData();
@@ -153,6 +154,24 @@ export function App() {
   const pendingSaveJsonRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const openGuide = () => setGuideOpen(true);
+  const closeGuide = () => {
+    setGuideOpen(false);
+    platform.markGuideSeen?.();
+  };
+
+  useEffect(() => {
+    if (
+      session?.runState.phase === 'COMBAT' &&
+      session.runState.trialsWon === 0 &&
+      pendingVictory === null &&
+      !platform.hasSeenGuide?.()
+    ) {
+      setGuideOpen(true);
+    }
+  }, [session?.runState.phase, session?.runState.trialsWon, pendingVictory]);
 
   useEffect(() => {
     const flushPendingSave = () => {
@@ -405,6 +424,7 @@ export function App() {
             roster={roster}
             muted={muted}
             onToggleMute={toggleMute}
+            onOpenGuide={openGuide}
             onSelectNode={(nodeId) => applyRunAction({ type: 'SELECT_NODE', nodeId })}
             onAbandonRun={abandonRun}
           />
@@ -423,6 +443,7 @@ export function App() {
                 runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon + 1}/${getTotalTrialCount(runState)}`,
                 muted,
                 onToggleMute: toggleMute,
+                onOpenGuide: openGuide,
                 onPlayCard: (handIndex) =>
                   applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex } }),
                 onCutMistrialDeal: () =>
@@ -481,5 +502,10 @@ export function App() {
     }
   }
 
-  return <>{content}</>;
+  return (
+    <>
+      {content}
+      {guideOpen && <QuickGuideModal onClose={closeGuide} finalActionLabel="Got It →" />}
+    </>
+  );
 }

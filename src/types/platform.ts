@@ -33,4 +33,6 @@ export interface PlatformService {
   loadCareer(): Promise<string | null>;
   playSfx(sfxId: SfxId | string, options?: PlaySfxOptions): void;
   triggerHaptic(type: 'light' | 'medium' | 'heavy'): void;
+  hasSeenGuide?(): boolean;
+  markGuideSeen?(): void;
 }
