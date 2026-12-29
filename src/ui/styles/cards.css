@@ -741,7 +741,7 @@
   }
   .combat-hand .md-card__banner {
     padding: 3px 5px;
-    height: 26px;
+    height: 30px;
     gap: 4px;
   }
   .combat-hand .md-card__cost {
@@ -751,9 +751,9 @@
     border-width: 1px;
   }
   .combat-hand .md-card__name {
-    font-size: 0.66rem;
+    font-size: 0.6rem;
     line-height: 1.08;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
   }
   .combat-hand .md-card__role {
     display: none;
@@ -762,15 +762,15 @@
     display: none;
   }
   .combat-hand .md-card__body {
-    padding: 5px 6px;
-    min-height: 36px;
+    padding: 4px 6px;
+    min-height: 30px;
   }
   .combat-hand .md-card__effects {
-    gap: 2px;
+    gap: 1.5px;
   }
   .combat-hand .md-fx {
-    font-size: 0.625rem;
-    line-height: 1.18;
+    font-size: 0.6rem;
+    line-height: 1.15;
     gap: 4px;
   }
   .combat-hand .md-fx__dot {

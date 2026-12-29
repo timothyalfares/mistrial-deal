@@ -102,8 +102,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 16 + (1*3) + 4 = 23
-    expect(res.state.juryScore).toBe(23);
+    // base 18 + (1*3) + 4 = 25
+    expect(res.state.juryScore).toBe(25);
   });
 
   it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {
@@ -187,7 +187,7 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_14 Red Marker: +2 extra Witness damage', () => {
     const start = makeState(['inv_05'], { relicIds: ['rel_14'], witnessCredibility: 20 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.witnessCredibility).toBe(12); // 20 - (6 + 2)
+    expect(res.state.witnessCredibility).toBe(13); // 20 - (5 + 2)
   });
 
   it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +8 Jury", () => {

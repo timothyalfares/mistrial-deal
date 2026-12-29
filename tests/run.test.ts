@@ -212,7 +212,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       Math.round(32 * (m1?.witnessMaxMultiplier ?? 1)),
     );
     expect(entered.state.activeCombat?.targetJuryScore).toBe(
-      Math.round(90 * (m1?.juryTargetMultiplier ?? 1)),
+      Math.round(94 * (m1?.juryTargetMultiplier ?? 1)),
     );
     // Boss node always rolls a halfway Boss Twist and propagates it to combat
     const b1 = init.state.mapNodes.find((n) => n.id === 'node_b1');
@@ -396,5 +396,28 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(skipped.events.some((e) => e.type === 'RELIC_ACQUIRED' && e.relicId === bonusRelicId)).toBe(
       true,
     );
+  });
+
+  it('never offers cross-archetype relics in Evidence Lockers or Felony rewards', () => {
+    for (const archetype of roster.archetypes) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const init = createRunState(roster, { seed, archetype }).state;
+        const afterM1 = {
+          ...init,
+          mapNodes: init.mapNodes.map((n) =>
+            n.id === 'node_e2' ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' } : n,
+          ),
+          currentNodeId: 'node_m1',
+          completedNodeIds: ['node_m1'],
+        };
+        const stop = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: 'node_e2' }, roster).state;
+        for (const opt of stop.eventOptions) {
+          if (!opt.relicId) continue;
+          const relic = roster.relics.find((r) => r.id === opt.relicId);
+          expect(relic).toBeDefined();
+          expect(relic?.archetype === undefined || relic?.archetype === archetype).toBe(true);
+        }
+      }
+    }
   });
 });

@@ -472,6 +472,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 700;
@@ -5135,28 +5136,30 @@
   }
 
   .witness-card {
-    gap: 3px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
   }
 
   .witness-portrait {
-    width: 66px;
-    height: 70px;
+    width: 56px;
+    height: 60px;
     border-radius: 8px;
   }
 
   .portrait-cracked-stamp {
-    bottom: 4px;
-    font-size: 0.46rem;
-    padding: 1.5px 5px;
+    bottom: 3px;
+    font-size: 0.44rem;
+    padding: 1.5px 4px;
   }
 
   .witness-meta {
-    min-width: 108px;
-    max-width: 152px;
+    min-width: 112px;
+    max-width: 162px;
     width: auto;
-    padding: 2px 6px;
-    gap: 1px;
+    padding: 4px 8px;
+    gap: 2px;
   }
 
   .witness-name {
@@ -5165,7 +5168,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-align: center;
+    text-align: left;
   }
 
   .witness-poise-row {
@@ -5270,25 +5273,20 @@
   }
 
   .combat-hand {
-    min-height: 176px;
-    padding: 6px 6px 4px;
+    min-height: 0;
+    padding: 2px 6px 2px;
     gap: 6px;
     align-items: flex-end;
   }
 
   .combat-hand-slot {
-    width: 146px;
-    height: 178px;
-    flex: 0 1 146px;
-  }
-
-  .combat-hand-slot .md-card__art {
-    flex: 0 0 66px;
-    height: 66px;
+    width: 142px;
+    height: 118px;
+    flex: 0 1 142px;
   }
 
   .combat-hand-slot:hover {
-    transform: translateY(-8px) rotate(0deg) scale(1.04);
+    transform: translateY(-6px) rotate(0deg) scale(1.03);
   }
 
   .combat-hand--crowded .combat-hand-slot:not(:first-child) {

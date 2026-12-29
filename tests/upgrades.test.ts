@@ -29,7 +29,7 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const starePlus = upgradeCardDefinition(getCardById(roster, 'sto_09'));
     expect(starePlus.name).toBe('Stonewall Stare+');
-    expect(starePlus.effects.juryFromBlockRatio).toBe(1.15); // custom ratio override
+    expect(starePlus.effects.juryFromBlockRatio).toBe(0.85); // custom ratio override
 
     const digPlus = upgradeCardDefinition(getCardById(roster, 'inv_08'));
     expect(digPlus.name).toBe('Deposition Dig+');
@@ -37,7 +37,7 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const leadPlus = upgradeCardDefinition(getCardById(roster, 'inv_05'));
     expect(leadPlus.name).toBe('Lead the Witness+');
-    expect(leadPlus.effects.witness).toBe(-9); // fallback: -6 -> -9
+    expect(leadPlus.effects.witness).toBe(-8); // fallback: -5 -> -8
 
     const paperPlus = upgradeCardDefinition(getCardById(roster, 'inv_02'));
     expect(paperPlus.name).toBe('Paper Trail+');

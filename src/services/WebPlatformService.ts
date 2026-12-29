@@ -5,7 +5,7 @@ const CAREER_KEY = 'mistrial_deal_career_v1';
 const MUTE_KEY = 'mistrial_deal_muted_v1';
 const GUIDE_KEY = 'mistrial_deal_guide_seen_v1';
 
-const MASTER_GAIN_LEVEL = 0.86;
+const MASTER_GAIN_LEVEL = 0.46;
 const MAX_ACTIVE_VOICES = 32;
 const PENDING_SFX_MAX = 4;
 const PENDING_SFX_TTL_MS = 320;

@@ -26,7 +26,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const preview = previewCardOutcome(state, card);
     const res = dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    expect(res.state.juryScore).toBe(Math.floor(16 * 1.25));
+    expect(res.state.juryScore).toBe(Math.floor(18 * 1.25));
     expect(preview.finalJury).toBe(res.state.juryScore);
     expect(res.events.some((e) => e.type === 'JUDGE_RULE_TRIGGERED' && e.ruleId === 'WAKE_UP_JURY')).toBe(true);
   });
@@ -196,8 +196,8 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     expect(dispatch(turn8Show, { type: 'PLAY_CARD', handIndex: 0 }, roster).state.juryScore).toBe(12);
 
     const endRes = dispatch({ ...turn8, hand: [] }, { type: 'END_TURN' }, roster);
-    // trial_01 intent[0] base sweat 15 + (8 - 7) * 2 = 17
-    expect(endRes.state.sweat).toBe(17);
+    // trial_01 intent[0] base sweat 14 + (8 - 7) * 2 = 16
+    expect(endRes.state.sweat).toBe(16);
   });
 
   it('MISTRIAL DEAL routes through shared Sanction hooks (CIRCUS_BENCH, jury_chaos_lovers, rel_09, rel_19)', () => {
@@ -264,8 +264,8 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     expect(res.state.sanctionsCount).toBe(1);
     // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    // 45 + 16 + rel_09 (+4) + jury_chaos_lovers (+4) = 69
-    expect(res.state.juryScore).toBe(69);
+    // 45 + 18 + rel_09 (+4) + jury_chaos_lovers (+4) = 71
+    expect(res.state.juryScore).toBe(71);
     expect(res.state.drama).toBe(35);
   });
 });

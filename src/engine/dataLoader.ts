@@ -372,10 +372,19 @@ export function validateRosterData(raw: unknown): RosterData {
       throw new Error(`Invalid roster data: duplicate relic id "${id}"`);
     }
     relicIds.add(id);
+    const rawArch = entry['archetype'];
+    let archetype: Archetype | undefined;
+    if (rawArch !== undefined) {
+      if (typeof rawArch !== 'string' || !VALID_ARCHETYPES.has(rawArch)) {
+        throw new Error(`Invalid roster data: invalid archetype "${String(rawArch)}" in ${label}.archetype`);
+      }
+      archetype = rawArch as Archetype;
+    }
     return {
       id,
       name: assertString(entry['name'], `${label}.name`),
       effect: assertString(entry['effect'], `${label}.effect`),
+      ...(archetype !== undefined ? { archetype } : {}),
     };
   });
 

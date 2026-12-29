@@ -60,19 +60,19 @@ describe('Batch 3 — Witness Traits', () => {
       judgeRuleId: null,
       witnessCredibility: 20,
       hand: [
-        { instanceId: 'c1', cardId: 'inv_05' }, // -6 witness -> reduced to -4
-        { instanceId: 'c2', cardId: 'inv_05' }, // -6 full on 2nd hit
+        { instanceId: 'c1', cardId: 'inv_05' }, // -5 witness -> reduced to -3
+        { instanceId: 'c2', cardId: 'inv_05' }, // -5 full on 2nd hit
       ],
     };
     const card = getCardById(roster, 'inv_05');
-    expect(previewCardOutcome(start, card).witnessDelta).toBe(-4);
+    expect(previewCardOutcome(start, card).witnessDelta).toBe(-3);
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r1.state.witnessCredibility).toBe(16);
+    expect(r1.state.witnessCredibility).toBe(17);
     expect(r1.state.witnessHitsThisTurn).toBe(1);
 
-    expect(previewCardOutcome(r1.state, card).witnessDelta).toBe(-6);
+    expect(previewCardOutcome(r1.state, card).witnessDelta).toBe(-5);
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r2.state.witnessCredibility).toBe(10);
+    expect(r2.state.witnessCredibility).toBe(12);
 
     const nextTurn = dispatch(r2.state, { type: 'END_TURN' }, roster);
     expect(nextTurn.state.witnessHitsThisTurn).toBe(0);
@@ -91,12 +91,12 @@ describe('Batch 3 — Witness Traits', () => {
       ...init.state,
       judgeRuleId: null,
       contempt: 30,
-      witnessCredibility: 6,
-      hand: [{ instanceId: 'l1', cardId: 'inv_05' }], // +8 contempt -> 38, then -15 -> 23
+      witnessCredibility: 5,
+      hand: [{ instanceId: 'l1', cardId: 'inv_05' }], // +6 contempt -> 36, then -15 -> 21
     };
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.witnessBroken).toBe(true);
-    expect(res.state.contempt).toBe(23);
+    expect(res.state.contempt).toBe(21);
   });
 
   it('Hot-Headed shifts enemy intent by -1 Sweat and +10 Contempt and matches preview', () => {
@@ -109,13 +109,13 @@ describe('Batch 3 — Witness Traits', () => {
       witnessTraitId: 'trait_hot_headed',
     });
     const trial = getTrialById(roster, 'trial_01');
-    const intent = trial.intents[0]!; // sweat: 15, contempt: undefined
+    const intent = trial.intents[0]!; // sweat: 14, contempt: undefined
     const preview = previewEnemyIntent(init.state, intent);
-    expect(preview.baseSweat).toBe(14);
+    expect(preview.baseSweat).toBe(13);
     expect(preview.contemptDelta).toBe(10);
 
     const res = dispatch({ ...init.state, hand: [] }, { type: 'END_TURN' }, roster);
-    expect(res.state.sweat).toBe(14);
+    expect(res.state.sweat).toBe(13);
     expect(res.state.contempt).toBe(10);
   });
 

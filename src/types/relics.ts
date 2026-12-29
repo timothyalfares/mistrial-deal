@@ -1,7 +1,10 @@
+import type { Archetype } from './cards';
+
 export interface RelicDefinition {
   id: string;
   name: string;
   effect: string;
+  archetype?: Archetype;
 }
 
 export type RelicId =

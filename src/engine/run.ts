@@ -596,7 +596,13 @@ export function getSelectableNodeIds(state: RunState): string[] {
 }
 
 function getUnownedRelics(state: RunState, roster: RosterData): string[] {
-  return roster.relics.map((r) => r.id).filter((id) => !state.relicIds.includes(id));
+  return roster.relics
+    .filter(
+      (r) =>
+        !state.relicIds.includes(r.id) &&
+        (r.archetype === undefined || r.archetype === state.archetype),
+    )
+    .map((r) => r.id);
 }
 
 const MAX_GOTCHA_PER_RUN = 2;
