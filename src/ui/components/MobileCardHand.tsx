@@ -14,6 +14,7 @@ import { previewCardOutcome } from '../../engine/preview';
 import { getEffectiveCardCost } from '../../engine/relics';
 import type { CombatState } from '../../engine/state';
 import type { PlaySfxOptions, SfxId } from '../../types/platform';
+import { GOTCHA_GLOW_THRESHOLD } from '../combatViewHelpers';
 import { CardView } from './CardView';
 
 export interface MobileDragCue {
@@ -106,7 +107,15 @@ export function MobileCardHand({
       const effectiveCost = getEffectiveCardCost(state, card);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
       const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-      const gotchaReady = isGotchaPayoff && state.evidenceStacks > 0;
+      const gotchaReady = isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD;
+      const circusActionLabel: 'CASH OUT!' | 'ENCORE!' | null =
+        state.drama === 100
+          ? card.effects.refundEnergyAtTotalCircus
+            ? 'ENCORE!'
+            : card.effects.cashOutDrama
+              ? 'CASH OUT!'
+              : null
+          : null;
       const preview = previewCardOutcome(state, card);
       const targetsWitness =
         (card.effects.witness !== undefined && card.effects.witness < 0) ||
@@ -118,6 +127,7 @@ export function MobileCardHand({
         playable,
         unaffordable: !playable,
         gotchaReady,
+        circusActionLabel,
         preview,
         targetsWitness,
       };
@@ -462,6 +472,7 @@ export function MobileCardHand({
               playable,
               unaffordable,
               gotchaReady,
+              circusActionLabel,
               preview,
               targetsWitness,
             } = entry;
@@ -570,6 +581,7 @@ export function MobileCardHand({
                     effectiveCost={effectiveCost}
                     playable={playable}
                     gotchaReady={gotchaReady}
+                    circusActionLabel={circusActionLabel}
                     mobileFan
                     focused={isFocused}
                     unaffordable={unaffordable}

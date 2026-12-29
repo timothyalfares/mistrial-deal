@@ -599,6 +599,19 @@ function getUnownedRelics(state: RunState, roster: RosterData): string[] {
   return roster.relics.map((r) => r.id).filter((id) => !state.relicIds.includes(id));
 }
 
+const MAX_GOTCHA_PER_RUN = 2;
+
+function countGotchaCards(deckCardIds: string[], roster: RosterData): number {
+  let total = 0;
+  for (const id of deckCardIds) {
+    const card = getCardById(roster, id);
+    if ('isGotchaPayoff' in card && card.isGotchaPayoff === true) {
+      total++;
+    }
+  }
+  return total;
+}
+
 function rollDraftOffer(
   archetype: Archetype,
   rngState: number,
@@ -607,56 +620,48 @@ function rollDraftOffer(
   deckCardIds: string[] = [],
   relicIds: string[] = [],
 ): { cardIds: string[]; nextRngState: number } {
-  const deckCards = deckCardIds.map((id) => getCardById(roster, id));
-  const hasEvidenceSetup =
-    deckCards.some((c) => (c.effects.evidence ?? 0) > 0) ||
-    relicIds.includes('rel_01') ||
-    relicIds.includes('rel_08') ||
-    relicIds.includes('rel_17');
-  const hasChaosEngine = deckCards.some(
-    (c) => 'archetype' in c && c.archetype === 'CHAOS_GREMLIN',
-  );
-  const isPlayableWildcard = (c: (typeof roster.cards)[number]): boolean => {
-    if (c.isGotchaPayoff && !hasEvidenceSetup) return false;
-    if (
-      ((c.effects.juryPerSanction ?? 0) > 0 ||
-        (c.effects.blockPerSanction ?? 0) > 0 ||
-        (c.effects.refundEnergyIfSanctioned ?? 0) > 0) &&
-      !hasChaosEngine
-    ) {
-      return false;
-    }
-    return true;
-  };
+  void relicIds;
+  const allowGotcha = countGotchaCards(deckCardIds, roster) < MAX_GOTCHA_PER_RUN;
+  const respectsGotchaCap = (c: (typeof roster.cards)[number]): boolean =>
+    allowGotcha || c.isGotchaPayoff !== true;
 
-  const sameCommons = roster.cards
-    .filter((c) => c.archetype === archetype && (c.rarity ?? 'COMMON') === 'COMMON')
+  const sameByRarity = {
+    COMMON: roster.cards
+      .filter((c) => c.archetype === archetype && (c.rarity ?? 'COMMON') === 'COMMON' && respectsGotchaCap(c))
+      .map((c) => c.id),
+    UNCOMMON: roster.cards
+      .filter((c) => c.archetype === archetype && c.rarity === 'UNCOMMON' && respectsGotchaCap(c))
+      .map((c) => c.id),
+    RARE: roster.cards
+      .filter((c) => c.archetype === archetype && c.rarity === 'RARE' && respectsGotchaCap(c))
+      .map((c) => c.id),
+  };
+  const neutralByRarity = {
+    COMMON: roster.cards
+      .filter((c) => c.archetype === 'NEUTRAL' && (c.rarity ?? 'COMMON') === 'COMMON')
+      .map((c) => c.id),
+    UNCOMMON: roster.cards
+      .filter((c) => c.archetype === 'NEUTRAL' && c.rarity === 'UNCOMMON')
+      .map((c) => c.id),
+    RARE: roster.cards
+      .filter((c) => c.archetype === 'NEUTRAL' && c.rarity === 'RARE')
+      .map((c) => c.id),
+  };
+  const allSame = roster.cards
+    .filter((c) => c.archetype === archetype && respectsGotchaCap(c))
     .map((c) => c.id);
-  const sameUncommons = roster.cards
-    .filter((c) => c.archetype === archetype && c.rarity === 'UNCOMMON')
-    .map((c) => c.id);
-  const sameRares = roster.cards
-    .filter((c) => c.archetype === archetype && c.rarity === 'RARE')
-    .map((c) => c.id);
-  const crossHigh = roster.cards
-    .filter((c) => c.archetype !== archetype && c.rarity !== 'COMMON' && isPlayableWildcard(c))
-    .map((c) => c.id);
-  const crossFallback = roster.cards
-    .filter((c) => c.archetype !== archetype && isPlayableWildcard(c))
-    .map((c) => c.id);
-  const allFallback = roster.cards.map((c) => c.id);
+  const allFallback = roster.cards.filter(respectsGotchaCap).map((c) => c.id);
 
   let stateRng = rngState;
-  const rareRoll = nextFloat(stateRng);
-  stateRng = rareRoll.nextState;
-  const wantRare = rareRoll.value < (isFelonyReward ? 0.6 : 0.25);
-
-  const sCommon = shuffle(sameCommons, stateRng);
-  const sUncommon = shuffle(sameUncommons, sCommon.nextState);
-  const sRare = shuffle(sameRares, sUncommon.nextState);
-  const sCross = shuffle(crossHigh, sRare.nextState);
-  const sCrossFallback = shuffle(crossFallback, sCross.nextState);
-  const sFallback = shuffle(allFallback, sCrossFallback.nextState);
+  const sSameC = shuffle(sameByRarity.COMMON, stateRng);
+  const sSameU = shuffle(sameByRarity.UNCOMMON, sSameC.nextState);
+  const sSameR = shuffle(sameByRarity.RARE, sSameU.nextState);
+  const sNeuC = shuffle(neutralByRarity.COMMON, sSameR.nextState);
+  const sNeuU = shuffle(neutralByRarity.UNCOMMON, sNeuC.nextState);
+  const sNeuR = shuffle(neutralByRarity.RARE, sNeuU.nextState);
+  const sAllSame = shuffle(allSame, sNeuR.nextState);
+  const sFallback = shuffle(allFallback, sAllSame.nextState);
+  stateRng = sFallback.nextState;
 
   const offer: string[] = [];
   const tryPush = (pool: string[]) => {
@@ -669,22 +674,63 @@ function rollDraftOffer(
     return false;
   };
 
-  // Slot 1: Core same-archetype pick (Common/Uncommon)
-  if (!tryPush(sCommon.value)) tryPush(sUncommon.value);
-  // Slot 2: Power / Chase same-archetype pick (Rare weighted up on Felony rewards)
-  if (wantRare) {
-    if (!tryPush(sRare.value)) tryPush(sUncommon.value);
-  } else {
-    if (!tryPush(sUncommon.value)) tryPush(sRare.value);
-  }
-  // Slot 3: Standalone cross-archetype Uncommon/Rare wildcard
-  if (!tryPush(sCross.value)) tryPush(sCrossFallback.value);
+  // Independent rarity roll per slot:
+  //   Misdemeanor: 68% COMMON / 25% UNCOMMON / 7% RARE
+  //   Felony:      45% COMMON / 38% UNCOMMON / 17% RARE
+  const rollRarity = (): 'COMMON' | 'UNCOMMON' | 'RARE' => {
+    const r = nextFloat(stateRng);
+    stateRng = r.nextState;
+    if (isFelonyReward) {
+      if (r.value < 0.17) return 'RARE';
+      if (r.value < 0.55) return 'UNCOMMON';
+      return 'COMMON';
+    }
+    if (r.value < 0.07) return 'RARE';
+    if (r.value < 0.32) return 'UNCOMMON';
+    return 'COMMON';
+  };
+
+  const pushFromFamily = (isNeutral: boolean) => {
+    const rarity = rollRarity();
+    const pools = isNeutral
+      ? { COMMON: sNeuC.value, UNCOMMON: sNeuU.value, RARE: sNeuR.value }
+      : { COMMON: sSameC.value, UNCOMMON: sSameU.value, RARE: sSameR.value };
+    const fallbacks = isNeutral
+      ? { COMMON: sSameC.value, UNCOMMON: sSameU.value, RARE: sSameR.value }
+      : { COMMON: sNeuC.value, UNCOMMON: sNeuU.value, RARE: sNeuR.value };
+    const order: Array<'COMMON' | 'UNCOMMON' | 'RARE'> =
+      rarity === 'RARE'
+        ? ['RARE', 'UNCOMMON', 'COMMON']
+        : rarity === 'UNCOMMON'
+          ? ['UNCOMMON', 'COMMON', 'RARE']
+          : ['COMMON', 'UNCOMMON', 'RARE'];
+    for (const tier of order) {
+      if (tryPush(pools[tier])) return true;
+    }
+    for (const tier of order) {
+      if (tryPush(fallbacks[tier])) return true;
+    }
+    return false;
+  };
+
+  // Organic slot mix:
+  //   Slot 1: 100% same-archetype
+  //   Slot 2: 55% same-archetype / 45% NEUTRAL
+  //   Slot 3: 25% same-archetype / 75% NEUTRAL
+  const slot2Roll = nextFloat(stateRng);
+  stateRng = slot2Roll.nextState;
+  const slot3Roll = nextFloat(stateRng);
+  stateRng = slot3Roll.nextState;
+
+  pushFromFamily(false);
+  pushFromFamily(slot2Roll.value >= 0.55);
+  pushFromFamily(slot3Roll.value >= 0.25);
 
   while (offer.length < 3) {
-    if (!tryPush(sFallback.value)) break;
+    if (!tryPush(sAllSame.value) && !tryPush(sFallback.value)) break;
   }
 
-  return { cardIds: offer, nextRngState: sFallback.nextState };
+  return { cardIds: offer, nextRngState: stateRng };
 }
 
 function buildEventOptions(
@@ -977,11 +1023,14 @@ function resolveCourthouseOutcome(
   }
 
   if (outcome.grantRandomRareCard) {
+    const allowGotcha = countGotchaCards(deckCardIds, roster) < MAX_GOTCHA_PER_RUN;
+    const respectsGotchaCap = (c: (typeof roster.cards)[number]): boolean =>
+      allowGotcha || c.isGotchaPayoff !== true;
     const rarePool = roster.cards
-      .filter((c) => c.archetype === state.archetype && c.rarity === 'RARE')
+      .filter((c) => c.archetype === state.archetype && c.rarity === 'RARE' && respectsGotchaCap(c))
       .map((c) => c.id);
     const fallbackPool = roster.cards
-      .filter((c) => c.archetype === state.archetype && c.rarity === 'UNCOMMON')
+      .filter((c) => c.archetype === state.archetype && c.rarity === 'UNCOMMON' && respectsGotchaCap(c))
       .map((c) => c.id);
     const pool = rarePool.length > 0 ? rarePool : fallbackPool;
     const rolled = shuffle(pool, rngState);

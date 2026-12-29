@@ -54,6 +54,12 @@
   --card-tint: rgba(127, 57, 207, 0.15);
 }
 
+.md-card--NEUTRAL {
+  --card-accent: #5d6470;
+  --card-accent-deep: #393f49;
+  --card-tint: rgba(93, 100, 112, 0.14);
+}
+
 .md-card--SANCTION {
   --card-accent: #ad1e2c;
   --card-accent-deep: #75121c;
@@ -457,6 +463,23 @@
     var(--shadow-card-hover);
 }
 
+.md-card--circus-ready {
+  border-color: #f6b73c;
+  box-shadow:
+    0 4px 0 #662e06,
+    0 0 0 1.5px var(--accent-drama, #e88e24),
+    0 0 22px rgba(232, 142, 36, 0.48),
+    0 16px 30px rgba(0, 0, 0, 0.6);
+}
+
+.md-card--circus-ready:hover:not(:disabled) {
+  box-shadow:
+    0 4px 0 #662e06,
+    0 0 0 2px #f6c95e,
+    0 0 28px rgba(232, 142, 36, 0.62),
+    var(--shadow-card-hover);
+}
+
 /* Compact Mode (Modals / Deck Viewer / Shredder) */
 .md-card--compact {
   padding: 4px;
@@ -612,6 +635,15 @@
     0 3px 0 #5b3b06,
     0 0 0 1.5px var(--accent-crimson),
     0 0 20px rgba(232, 170, 36, 0.5),
+    0 12px 26px rgba(0, 0, 0, 0.58);
+}
+
+.md-card--mobile-fan.md-card--circus-ready {
+  border-color: #f6b73c;
+  box-shadow:
+    0 3px 0 #662e06,
+    0 0 0 1.5px var(--accent-drama, #e88e24),
+    0 0 20px rgba(232, 142, 36, 0.52),
     0 12px 26px rgba(0, 0, 0, 0.58);
 }
 

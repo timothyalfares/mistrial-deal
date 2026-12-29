@@ -13,6 +13,7 @@ import type { CombatEvent, CombatState } from '../engine/state';
 import { createCombatState, getDramaTier } from '../engine/state';
 import type { Archetype } from '../types/cards';
 import type { PlaySfxOptions, SfxId } from '../types/platform';
+import { BossTwistBanner } from './components/BossTwistBanner';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { CardView } from './components/CardView';
 import { CombatFxLayer, type PlayedCardGhost } from './components/CombatFxLayer';
@@ -25,6 +26,7 @@ import {
   clampPct,
   getDramaTierBadge,
   getMistrialDealTerms,
+  GOTCHA_GLOW_THRESHOLD,
   JUROR_THRESHOLDS,
 } from './combatViewHelpers';
 import { useIsPortraitMobile } from './useIsMobile';
@@ -245,7 +247,16 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         card,
         effectiveCost,
         playable,
-        gotchaReady: isGotchaPayoff && state.evidenceStacks > 0,
+        gotchaReady: isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD,
+        circusActionLabel: (
+          state.drama === 100
+            ? card.effects.refundEnergyAtTotalCircus
+              ? 'ENCORE!'
+              : card.effects.cashOutDrama
+                ? 'CASH OUT!'
+                : null
+            : null
+        ) as 'CASH OUT!' | 'ENCORE!' | null,
         preview,
         fanStyle,
       };
@@ -960,6 +971,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   effectiveCost={entry.effectiveCost}
                   playable={entry.playable}
                   gotchaReady={entry.gotchaReady}
+                  circusActionLabel={entry.circusActionLabel}
                   preview={entry.preview}
                   {...(entry.handIndex < 9 ? { hotkey: String(entry.handIndex + 1) } : {})}
                   playIndex={entry.handIndex}
@@ -1048,9 +1060,36 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         key={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
         trialKey={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
         headlineText={state.mediaHeadlineText}
+        summary={state.mediaHeadlineSummary}
         statTag={state.mediaHeadlineStatTag}
         {...(externalCombat?.onPlaySfx ? { onDismiss: () => externalCombat.onPlaySfx?.('ui_click') } : {})}
       />
+
+      {state.bossTwistTriggered && state.bossTwistId !== null && !state.bossTwist2Triggered && (
+        <BossTwistBanner
+          key={`${state.seed}_${state.trialId}_twist1_${state.bossTwistId}`}
+          twistKey={`${state.seed}_${state.trialId}_twist1_${state.bossTwistId}`}
+          phaseLabel="Phase II"
+          twistName={state.bossTwistName}
+          twistSummary={state.bossTwistSummary}
+          witnessName={state.witnessName ?? trial.witnessName}
+          witnessPortraitSrc={witnessSrc}
+          {...(externalCombat?.onPlaySfx ? { onDismiss: () => externalCombat.onPlaySfx?.('ui_click') } : {})}
+        />
+      )}
+
+      {state.bossTwist2Triggered && state.bossTwist2Id !== null && (
+        <BossTwistBanner
+          key={`${state.seed}_${state.trialId}_twist2_${state.bossTwist2Id}`}
+          twistKey={`${state.seed}_${state.trialId}_twist2_${state.bossTwist2Id}`}
+          phaseLabel="Final Form"
+          twistName={state.bossTwist2Name}
+          twistSummary={state.bossTwist2Summary}
+          witnessName={state.witnessName ?? trial.witnessName}
+          witnessPortraitSrc={witnessSrc}
+          {...(externalCombat?.onPlaySfx ? { onDismiss: () => externalCombat.onPlaySfx?.('ui_click') } : {})}
+        />
+      )}
 
       {openPile === 'DRAW' && (
         <PileModal title="Draw Pile" cards={state.drawPile} roster={roster} onClose={() => setOpenPile(null)} />

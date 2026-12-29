@@ -79,6 +79,9 @@ function sanitizeCombatState(
 
   return {
     ...(raw as unknown as CombatState),
+    nextTurnEnergyPenalty: isFiniteNonNeg(raw['nextTurnEnergyPenalty'])
+      ? Math.floor(raw['nextTurnEnergyPenalty'] as number)
+      : 0,
     witnessPortrait: safePortrait,
     juryTippingPointTriggered:
       typeof raw['juryTippingPointTriggered'] === 'boolean'

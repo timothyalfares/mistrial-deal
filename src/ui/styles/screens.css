@@ -3712,47 +3712,64 @@
 }
 
 .difficulty-bar {
-  margin-top: 12px;
+  margin-top: 10px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.difficulty-tabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-dark-strong);
+  background: rgba(12, 14, 19, 0.72);
+  gap: 2px;
 }
 
 .difficulty-pill {
-  padding: 6px 14px;
+  min-width: 104px;
+  padding: 6px 16px;
   border-radius: 999px;
-  border: 1px solid var(--hairline-dark-strong);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text-soft);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  text-align: center;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
 .difficulty-pill--active {
   border-color: var(--accent-gold);
-  background: rgba(232, 170, 36, 0.16);
+  background: rgba(232, 170, 36, 0.18);
   color: #f6c95e;
 }
 
 .difficulty-pill--supreme.difficulty-pill--active {
-  border-color: rgba(230, 57, 70, 0.75);
-  background: rgba(230, 57, 70, 0.18);
-  color: #ff8c95;
+  border-color: rgba(230, 57, 70, 0.8);
+  background: rgba(230, 57, 70, 0.22);
+  color: #ff9aa2;
 }
 
 .difficulty-hint {
-  width: 100%;
+  min-height: 1.2em;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: #ff9aa2;
+  line-height: 1.2;
+  color: var(--text-muted, rgba(255, 255, 255, 0.56));
   text-align: center;
+}
+
+.difficulty-hint--supreme {
+  color: #ff9aa2;
 }
 
 .dossier-card__supreme-lock {

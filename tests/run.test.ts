@@ -315,11 +315,13 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
 
       const cards = won.state.draftOffer.map((id) => getCardById(roster, id));
       const sameArch = cards.filter((c) => 'archetype' in c && c.archetype === 'INVESTIGATOR');
-      const crossArch = cards.filter((c) => 'archetype' in c && c.archetype !== 'INVESTIGATOR');
-      expect(sameArch.length).toBeGreaterThanOrEqual(2);
-      expect(crossArch.length).toBeGreaterThanOrEqual(1);
-      expect(sameArch.some((c) => 'rarity' in c && c.rarity !== 'COMMON')).toBe(true);
-      expect(crossArch.every((c) => 'rarity' in c && c.rarity !== 'COMMON')).toBe(true);
+      const neutralCards = cards.filter((c) => 'archetype' in c && c.archetype === 'NEUTRAL');
+      const crossArch = cards.filter(
+        (c) => 'archetype' in c && c.archetype !== 'INVESTIGATOR' && c.archetype !== 'NEUTRAL',
+      );
+      expect(sameArch.length).toBeGreaterThanOrEqual(1);
+      expect(sameArch.length + neutralCards.length).toBe(3);
+      expect(crossArch).toHaveLength(0);
     }
   });
 

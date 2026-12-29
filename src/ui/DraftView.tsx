@@ -118,14 +118,16 @@ export function DraftView({
             {runState.draftOffer.map((cardId) => {
               const card = getCardById(roster, cardId);
               const rarity = 'rarity' in card ? card.rarity ?? 'COMMON' : 'COMMON';
+              const isNeutral =
+                'archetype' in card && card.archetype === 'NEUTRAL';
               const isWildcard =
-                'archetype' in card && card.archetype !== runState.archetype;
+                'archetype' in card && card.archetype !== runState.archetype && !isNeutral;
               return (
                 <div key={cardId} className="draft-card-slot">
                   <span
                     className={`draft-card-badge draft-card-badge--${rarity.toLowerCase()}`}
                   >
-                    {isWildcard ? `${rarity} · Wildcard` : rarity}
+                    {isNeutral ? `${rarity} · Neutral` : isWildcard ? `${rarity} · Wildcard` : rarity}
                   </span>
                   <CardView
                     card={card}

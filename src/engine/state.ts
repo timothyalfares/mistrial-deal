@@ -30,6 +30,7 @@ export interface CombatState {
 
   energy: number;
   maxEnergy: number;
+  nextTurnEnergyPenalty?: number;
   sweat: number;
   maxSweat: number;
   block: number;
@@ -209,10 +210,32 @@ export function drawCardsPure(
   for (let i = 0; i < count; i++) {
     if (drawPile.length === 0) {
       if (discardPile.length === 0) break;
-      const reshuffled = shuffle(discardPile, rngState);
+      const previousOrder = discardPile.map((c) => c.cardId);
+      const distinctCount = new Set(previousOrder).size;
+      let reshuffled = shuffle(discardPile, rngState);
+      rngState = reshuffled.nextState;
+
+      // Avoid deterministically re-dealing the exact same sequence (forward or reversed)
+      // when reshuffling a non-trivial discard pile.
+      if (discardPile.length >= 3 && distinctCount >= 2) {
+        const matchesPreviousTop = (candidate: CardInstance[]): boolean => {
+          const popped = candidate.slice(-Math.min(4, candidate.length)).reverse().map((c) => c.cardId);
+          const sameAsHead = popped.every((id, idx) => id === previousOrder[idx]);
+          const sameAsTail = popped.every(
+            (id, idx) => id === previousOrder[previousOrder.length - 1 - idx],
+          );
+          return sameAsHead || sameAsTail;
+        };
+        let attempts = 0;
+        while (attempts < 3 && matchesPreviousTop(reshuffled.value)) {
+          reshuffled = shuffle(discardPile, rngState);
+          rngState = reshuffled.nextState;
+          attempts++;
+        }
+      }
+
       drawPile = reshuffled.value;
       discardPile = [];
-      rngState = reshuffled.nextState;
     }
     const card = drawPile.pop();
     if (card !== undefined) {
@@ -420,6 +443,7 @@ export function createCombatState(
     phase: 'PLAYER_TURN',
     energy: startingEnergy,
     maxEnergy,
+    nextTurnEnergyPenalty: 0,
     sweat: initialSweat,
     maxSweat,
     block,

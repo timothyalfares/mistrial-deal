@@ -140,7 +140,7 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
   it('triggers both Supreme twists in one action when a single play jumps from <50% to >=75%', () => {
     const { base } = setupBoss('twist_gag_order', {
       targetJuryScore: 100,
-      juryScore: 76, // crossed both 50% and 75% (e.g. big GOTCHA payoff)
+      juryScore: 70, // crosses both 50% and 75% without immediately hitting 100
       drama: 40,
       bossTwistTriggered: false,
       bossTwist2Id: 'twist_hostile_bench',
@@ -148,7 +148,7 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
       bossTwist2Summary: 'Lose Block, +30 Contempt, +1 Energy.',
       bossTwist2Triggered: false,
       block: 10,
-      energy: 1,
+      energy: 2,
       contempt: 0,
       hand: [{ instanceId: 'j_big', cardId: 'inv_06' }], // +12 Jury -> 88 (<100)
     });

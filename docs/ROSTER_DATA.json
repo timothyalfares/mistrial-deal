@@ -2,7 +2,7 @@
   "meta": {
     "title": "Mistrial Deal",
     "version": "1.1.0",
-    "cardCount": 36,
+    "cardCount": 48,
     "relicCount": 20,
     "trialCount": 3
   },
@@ -18,21 +18,21 @@
       "cardIds": [
         "inv_01", "inv_01",
         "inv_03", "inv_03",
-        "inv_04", "inv_04",
         "inv_05", "inv_05",
+        "neu_01", "neu_02",
         "inv_06",
-        "sto_01"
+        "sto_03"
       ]
     },
     "SHOWMAN": {
       "startingRelicId": "rel_10",
       "cardIds": [
         "sho_01", "sho_01",
-        "sho_02", "sho_02",
         "sho_04", "sho_04",
-        "sho_06",
-        "sho_08",
-        "sto_01", "sto_01"
+        "sho_06", "sho_06",
+        "sho_05",
+        "neu_01",
+        "sto_03", "sto_03"
       ]
     },
     "STONEWALL": {
@@ -41,22 +41,21 @@
         "sto_01", "sto_01",
         "sto_02",
         "sto_04", "sto_04",
-        "sto_05", "sto_05",
         "sto_08",
         "sto_09",
-        "inv_01"
+        "neu_03",
+        "sto_03", "sto_03"
       ]
     },
     "CHAOS_GREMLIN": {
       "startingRelicId": "rel_09",
       "cardIds": [
-        "cha_01", "cha_01",
         "cha_02", "cha_02",
         "cha_03",
-        "cha_04", "cha_04",
-        "cha_06",
+        "cha_07", "cha_07",
         "cha_08",
-        "sto_01"
+        "neu_01", "neu_04",
+        "sto_03", "sto_03"
       ]
     }
   },
@@ -64,42 +63,55 @@
     { "id": "inv_01", "name": "Exhibit A", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "evidence": 2, "jury": 3 }, "upgrade": { "effects": { "evidence": 3 } } },
     { "id": "inv_02", "name": "Paper Trail", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 1, "draw": 2 } },
     { "id": "inv_03", "name": "Time-Stamped Alibi", "archetype": "INVESTIGATOR", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 8, "evidence": 1 } },
-    { "id": "inv_04", "name": "Cross-Reference", "archetype": "INVESTIGATOR", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "evidence": 1, "draw": 1 }, "upgrade": { "effects": { "draw": 2 } } },
+    { "id": "inv_04", "name": "Cross-Reference", "archetype": "INVESTIGATOR", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 1, "draw": 1 }, "upgrade": { "effects": { "draw": 2 } } },
     { "id": "inv_05", "name": "Lead the Witness", "archetype": "INVESTIGATOR", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -6, "contempt": 8 } },
-    { "id": "inv_06", "name": "GOTCHA: Contradiction", "archetype": "INVESTIGATOR", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "isGotchaPayoff": true, "effects": { "jury": 9, "witness": -6, "refundEnergyOnGotcha": 1 } },
+    { "id": "inv_06", "name": "GOTCHA: Contradiction", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "UNCOMMON", "isGotchaPayoff": true, "effects": { "jury": 16, "witness": -10, "block": 3 } },
     { "id": "inv_07", "name": "GOTCHA: Smoking Gun", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "jury": 22, "witness": -16, "bonusAtTotalCircus": 8 }, "upgrade": { "effects": { "jury": 26, "witness": -20, "bonusAtTotalCircus": 12 } } },
-    { "id": "inv_08", "name": "Deposition Dig", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 3, "sweat": 2 }, "upgrade": { "effects": { "sweat": 0 } } },
+    { "id": "inv_08", "name": "Deposition Dig", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 3, "sweat": 2, "contempt": 12 }, "upgrade": { "effects": { "sweat": 0 } } },
     { "id": "inv_09", "name": "Subpoena Surprise", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "evidence": 1, "jury": 10, "drawOnGotcha": 2 }, "upgrade": { "cost": 1 } },
 
     { "id": "sho_01", "name": "Grandstanding", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 10, "drama": 20 } },
-    { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 15, "draw": 1 }, "upgrade": { "effects": { "drama": 18, "draw": 2 } } },
-    { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 16, "drama": 32, "block": 6, "sweat": -2 }, "upgrade": { "cost": 1 } },
-    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 8, "drama": 15 } },
-    { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 10, "drama": 22, "contempt": 20 } },
-    { "id": "sho_06", "name": "Objection: Vibes", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "COMMON", "effects": { "drama": 12, "contempt": 12, "block": 5 } },
-    { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 19, "drama": 35, "bonusAtTotalCircus": 12 }, "upgrade": { "effects": { "jury": 22, "drama": 40, "bonusAtTotalCircus": 18 } } },
-    { "id": "sho_08", "name": "Wink at Foreperson", "archetype": "SHOWMAN", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "jury": 9, "drama": 20, "sweat": 2 } },
-    { "id": "sho_09", "name": "Press Conference Leak", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "witness": -7, "drama": 25, "contempt": 18 } },
+    { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "drama": 20, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "drama": 25, "draw": 2 } } },
+    { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 14, "drama": 35, "block": 6, "sweat": -3 }, "upgrade": { "cost": 1 } },
+    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 5, "drama": 18 } },
+    { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "drama": 25, "contempt": 22 } },
+    { "id": "sho_06", "name": "Take a Bow", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "blockFromDramaRatio": 0.1, "cashOutDrama": true }, "upgrade": { "effects": { "block": 3, "blockFromDramaRatio": 0.12 } } },
+    { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 10, "juryFromDramaRatio": 0.16, "cashOutDrama": true }, "upgrade": { "effects": { "jury": 14, "juryFromDramaRatio": 0.2 } } },
+    { "id": "sho_08", "name": "Commercial Break", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweatCoolFromDramaRatio": 0.07, "draw": 1, "cashOutDrama": true }, "upgrade": { "effects": { "sweatCoolFromDramaRatio": 0.1, "draw": 2 } } },
+    { "id": "sho_09", "name": "Encore!", "archetype": "SHOWMAN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "jury": 5, "bonusAtTotalCircus": 10, "refundEnergyAtTotalCircus": 1 }, "upgrade": { "effects": { "jury": 8, "bonusAtTotalCircus": 14 } } },
 
     { "id": "sto_01", "name": "Objection!", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 7 } },
     { "id": "sto_02", "name": "Request Sidebar", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "drama": -10 } },
     { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 10, "draw": 1, "jury": 4 }, "upgrade": { "effects": { "block": 14, "draw": 2, "jury": 6 } } },
-    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "witness": -3, "jury": 8 } },
-    { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "witness": -2, "contempt": 8 } },
+    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 2, "witness": -3, "jury": 8, "contempt": 8 } },
+    { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 2, "witness": -2, "contempt": 8 } },
     { "id": "sto_06", "name": "Recess Coffee", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweat": -5, "block": 2, "exhaust": true }, "upgrade": { "effects": { "sweat": -9 } } },
     { "id": "sto_07", "name": "Bury in Paperwork", "archetype": "STONEWALL", "cost": 2, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 9, "evidence": 2, "draw": 1 }, "upgrade": { "cost": 1 } },
     { "id": "sto_08", "name": "Procedural Trap", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 2, "contempt": -10, "jury": 8 } },
     { "id": "sto_09", "name": "Stonewall Stare", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "block": 2, "drama": -15, "juryFromBlockRatio": 0.9 }, "upgrade": { "effects": { "drama": -20, "juryFromBlockRatio": 1.15 } } },
 
-    { "id": "cha_01", "name": "Eat the Evidence", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -8, "contempt": 30, "evidence": -1 } },
+    { "id": "cha_01", "name": "Eat the Evidence", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "witness": -8, "contempt": 30, "evidence": -1 } },
     { "id": "cha_02", "name": "Insult the Bailiff", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "drama": 25, "contempt": 35, "jury": 7 } },
     { "id": "cha_03", "name": "Weaponize Sanction", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 2, "witness": -3, "juryPerSanction": 6, "witnessPerSanction": -6 }, "upgrade": { "effects": { "jury": 4, "witness": -4, "juryPerSanction": 7, "witnessPerSanction": -8 } } },
-    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "contempt": 25 } },
+    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 6, "contempt": 25 } },
     { "id": "cha_05", "name": "Sovereign Citizen Rant", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "drama": 40, "contempt": 45, "jury": 16 } },
     { "id": "cha_06", "name": "Cite Bird Law", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "contempt": 20, "draw": 2, "drama": 15 } },
-    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 7, "contempt": 25, "sweat": -3 } },
+    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 7, "contempt": 25, "sweat": -2 } },
     { "id": "cha_08", "name": "Badge of Dishonor", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "block": 3, "blockPerSanction": 4, "drama": 20 }, "upgrade": { "effects": { "block": 5, "blockPerSanction": 5, "drama": 25 } } },
-    { "id": "cha_09", "name": "Burn the Docket", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 12, "contempt": 50, "refundEnergyIfSanctioned": 1 }, "upgrade": { "effects": { "jury": 14, "contempt": 65, "draw": 1 } } }
+    { "id": "cha_09", "name": "Burn the Docket", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 12, "contempt": 50, "refundEnergyIfSanctioned": 1 }, "upgrade": { "effects": { "jury": 14, "contempt": 65, "draw": 1 } } },
+
+    { "id": "neu_01", "name": "Cold Water", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "sweat": -4, "block": 3 }, "upgrade": { "effects": { "sweat": -6, "block": 4 } } },
+    { "id": "neu_02", "name": "Polite Bow", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "contempt": -18, "block": 3 }, "upgrade": { "effects": { "contempt": -24, "block": 5 } } },
+    { "id": "neu_03", "name": "Sharp Question", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -8, "jury": 2 }, "upgrade": { "effects": { "witness": -11, "jury": 4 } } },
+    { "id": "neu_04", "name": "Cheap Shot", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 8, "contempt": 22 }, "upgrade": { "effects": { "jury": 11, "contempt": 18 } } },
+    { "id": "neu_05", "name": "Midnight Oil", "archetype": "NEUTRAL", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "draw": 2, "sweat": 2, "exhaust": true }, "upgrade": { "effects": { "sweat": 0 } } },
+    { "id": "neu_06", "name": "Bench Appeal", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "witness": -5, "contempt": 24 }, "upgrade": { "effects": { "jury": 12, "witness": -7 } } },
+    { "id": "neu_07", "name": "Emergency Sidebar", "archetype": "NEUTRAL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 11, "sweat": -4, "contempt": -14 }, "upgrade": { "effects": { "block": 15, "sweat": -6 } } },
+    { "id": "neu_08", "name": "Borrow Time", "archetype": "NEUTRAL", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "energy": 1, "nextTurnEnergyPenalty": 1, "exhaust": true }, "upgrade": { "effects": { "draw": 1 } } },
+    { "id": "neu_09", "name": "Perry Mason Moment", "archetype": "NEUTRAL", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 18, "witness": -12, "exhaust": true }, "upgrade": { "effects": { "jury": 22, "witness": -16 } } },
+    { "id": "neu_10", "name": "Pro Bono Miracle", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "sweat": -7, "contempt": -22, "block": 5, "exhaust": true }, "upgrade": { "effects": { "sweat": -10, "block": 7 } } },
+    { "id": "neu_11", "name": "Closing Stunt", "archetype": "NEUTRAL", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 18, "drama": 16, "contempt": 18, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "jury": 22, "drama": 20 } } },
+    { "id": "neu_12", "name": "Double Down Brief", "archetype": "NEUTRAL", "cost": 0, "type": "SETUP", "rarity": "RARE", "effects": { "draw": 2, "energy": 1, "nextTurnEnergyPenalty": 1, "contempt": 28, "exhaust": true }, "upgrade": { "effects": { "draw": 3, "contempt": 22 } } }
   ],
   "sanctionCards": [
     {

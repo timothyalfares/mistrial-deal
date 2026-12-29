@@ -17,7 +17,7 @@ describe('ROSTER_DATA.json validation', () => {
   const roster = loadRosterData();
 
   it('matches expected counts for cards, sanctions, relics, starters, and trials', () => {
-    expect(roster.cards).toHaveLength(36);
+    expect(roster.cards).toHaveLength(48);
     expect(roster.sanctionCards).toHaveLength(1);
     expect(roster.relics).toHaveLength(20);
     expect(roster.judges).toHaveLength(5);

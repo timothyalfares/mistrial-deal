@@ -28,9 +28,9 @@ describe('Batch 2A — Jury Profiles', () => {
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // base 9 + (2 * 3) + 4 (True-Crime Addicts) = 19
-    expect(res.state.juryScore).toBe(19);
-    expect(preview.finalJury).toBe(19);
+    // base 16 + (2 * 3) + 4 (True-Crime Addicts) = 26
+    expect(res.state.juryScore).toBe(26);
+    expect(preview.finalJury).toBe(26);
     expect(
       res.events.some(
         (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_true_crime',

@@ -10,6 +10,37 @@ const MAX_ACTIVE_VOICES = 32;
 const PENDING_SFX_MAX = 4;
 const PENDING_SFX_TTL_MS = 320;
 
+const SAMPLE_NAMES = [
+  'card-place-1',
+  'card-place-2',
+  'card-place-3',
+  'card-slide-1',
+  'card-slide-2',
+  'card-slide-3',
+  'card-slide-5',
+  'card-slide-6',
+  'card-shove-1',
+  'card-shove-2',
+  'card-shuffle',
+  'card-fan-1',
+  'cards-pack-take-out-1',
+  'cards-pack-open-1',
+  'chip-lay-1',
+  'chip-lay-3',
+  'chips-collide-1',
+  'chips-stack-1',
+] as const;
+
+type SampleName = (typeof SAMPLE_NAMES)[number];
+
+function resolveSfxUrl(name: SampleName): string {
+  const path = `sfx/${name}.m4a`;
+  if (typeof document !== 'undefined' && document.baseURI) {
+    return new URL(path, document.baseURI).href;
+  }
+  return `./${path}`;
+}
+
 const SFX_COOLDOWN_MS: Partial<Record<string, number>> = {
   ui_click: 28,
   card_focus: 40,
@@ -136,6 +167,8 @@ export class WebPlatformService implements PlatformService {
   private lastPlayedMs = new Map<string, number>();
   private pendingSfx: PendingSfx[] = [];
   private resumeInFlight = false;
+  private sampleBuffers = new Map<SampleName, AudioBuffer>();
+  private samplesPreloaded = false;
 
   constructor() {
     try {
@@ -473,6 +506,7 @@ export class WebPlatformService implements PlatformService {
           pinkNoise: createPinkNoiseBuffer(ctx, 1.0),
           silentUnlock: ctx.createBuffer(1, 1, Math.min(48000, Math.max(8000, ctx.sampleRate))),
         };
+        this.preloadSamples(ctx);
       } catch {
         return null;
       }
@@ -549,6 +583,83 @@ export class WebPlatformService implements PlatformService {
         for (const n of cleanups) n.disconnect();
       },
     };
+  }
+
+  private preloadSamples(ctx: AudioContext): void {
+    if (this.samplesPreloaded) return;
+    if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+    this.samplesPreloaded = true;
+    for (const name of SAMPLE_NAMES) {
+      const url = resolveSfxUrl(name);
+      void fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((data) => {
+          if (!data) return null;
+          return new Promise<AudioBuffer | null>((resolve) => {
+            try {
+              const maybePromise = ctx.decodeAudioData(
+                data,
+                (buf) => resolve(buf),
+                () => resolve(null),
+              );
+              if (maybePromise && typeof maybePromise.then === 'function') {
+                maybePromise.then((buf) => resolve(buf)).catch(() => resolve(null));
+              }
+            } catch {
+              resolve(null);
+            }
+          });
+        })
+        .then((buffer) => {
+          if (buffer) this.sampleBuffers.set(name, buffer);
+        })
+        .catch(() => {
+          // Graceful fallback to procedural Web Audio synth
+        });
+    }
+  }
+
+  private playSample(
+    g: AudioGraph,
+    names: readonly SampleName[],
+    params: {
+      volume: number;
+      rate?: number;
+      delay?: number;
+      wet?: number;
+      pan?: number;
+    },
+  ): boolean {
+    const loaded = names.filter((n) => this.sampleBuffers.has(n));
+    if (loaded.length === 0) return false;
+    const pick = loaded[Math.floor(Math.random() * loaded.length)]!;
+    const buffer = this.sampleBuffers.get(pick);
+    if (!buffer) return false;
+
+    const { ctx } = g;
+    const rate = Math.max(0.5, Math.min(2, params.rate ?? 1));
+    const start = ctx.currentTime + (params.delay ?? 0);
+    const dur = buffer.duration / rate;
+    if (!this.reserveVoice(ctx, start + dur + 0.03)) return false;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    if ('playbackRate' in src && src.playbackRate) {
+      src.playbackRate.value = rate;
+    }
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(params.volume, start);
+
+    src.connect(env);
+    const { cleanup } = this.route(g, env, params.wet ?? 0.08, params.pan ?? 0);
+    src.onended = () => {
+      src.disconnect();
+      env.disconnect();
+      cleanup();
+    };
+    src.start(start);
+    return true;
   }
 
   private playTone(
@@ -763,7 +874,18 @@ export class WebPlatformService implements PlatformService {
 
     switch (sfxId) {
       case 'card_play':
-        // Crisp cardstock flick + snappy courtroom desk slap (cuts through phone speakers!)
+        if (
+          this.playSample(g, ['card-place-1', 'card-place-2', 'card-place-3'], {
+            volume: 0.9 * v,
+            rate: jitter(p, 0.06),
+            delay: d,
+            wet: 0.08,
+            pan,
+          })
+        ) {
+          break;
+        }
+        // Crisp cardstock flick + snappy courtroom desk slap (synth fallback)
         this.playNoise(g, {
           kind: 'pink',
           duration: 0.022,
@@ -802,7 +924,18 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'card_draw':
-        // Airy crisp cardstock riffle flick
+        if (
+          this.playSample(g, ['card-slide-1', 'card-slide-2', 'card-slide-3'], {
+            volume: 0.65 * v,
+            rate: jitter(p, 0.07),
+            delay: d,
+            wet: 0.06,
+            pan,
+          })
+        ) {
+          break;
+        }
+        // Airy crisp cardstock riffle flick (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.046,
@@ -829,7 +962,18 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'card_focus':
-        // Tactile card-edge brush + subtle wood tick
+        if (
+          this.playSample(g, ['card-slide-5', 'card-slide-6'], {
+            volume: 0.42 * v,
+            rate: jitter(1.06 * p, 0.06),
+            delay: d,
+            wet: 0.03,
+            pan,
+          })
+        ) {
+          break;
+        }
+        // Tactile card-edge brush + subtle wood tick (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.02,
@@ -854,7 +998,18 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'card_arm':
-        // Crisp brass latch detent when dragging above play threshold
+        if (
+          this.playSample(g, ['chip-lay-1'], {
+            volume: 0.62 * v,
+            rate: jitter(1.12 * p, 0.04),
+            delay: d,
+            wet: 0.06,
+            pan,
+          })
+        ) {
+          break;
+        }
+        // Crisp brass latch detent when dragging above play threshold (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.016,
@@ -911,8 +1066,15 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'jury_gain': {
-        // Warm jury-nod bell chime + brief courtroom approval rustle
+        // Real chip-stack Foley layered with warm jury-nod bell chime
         const base = 523.25 * p;
+        this.playSample(g, ['chips-stack-1'], {
+          volume: 0.42 * v,
+          rate: jitter(p, 0.05),
+          delay: d,
+          wet: 0.12,
+          pan,
+        });
         this.playNoise(g, {
           kind: 'pink',
           duration: 0.075,
@@ -999,7 +1161,14 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'evidence_gain':
-        // Detective paper-clip snap + camera click + bright investigative fifth
+        // Real chip clink layered with detective investigative fifth
+        this.playSample(g, ['chips-collide-1'], {
+          volume: 0.55 * v,
+          rate: jitter(1.04 * p, 0.05),
+          delay: d,
+          wet: 0.1,
+          pan,
+        });
         this.playNoise(g, {
           kind: 'white',
           duration: 0.018,
@@ -1034,7 +1203,14 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'block_gain':
-        // Snappy leather briefcase latch shutting + firm defensive fifth
+        // Real crisp card-shove slam layered with defensive fifth
+        this.playSample(g, ['card-shove-1', 'card-shove-2'], {
+          volume: 0.72 * v,
+          rate: jitter(p, 0.05),
+          delay: d,
+          wet: 0.08,
+          pan,
+        });
         this.playNoise(g, {
           kind: 'white',
           duration: 0.022,
@@ -1625,7 +1801,14 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'turn_start':
-        // Brisk docket page turn + crisp desk-bell tap
+        // Real crisp shuffle + desk-bell tap
+        this.playSample(g, ['card-shuffle'], {
+          volume: 0.42 * v,
+          rate: jitter(1.18 * p, 0.04),
+          delay: d,
+          wet: 0.08,
+          pan,
+        });
         this.playNoise(g, {
           kind: 'white',
           duration: 0.058,
@@ -2161,7 +2344,17 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'node_enter':
-        // Manila dossier slap + crisp brass seal tap
+        if (
+          this.playSample(g, ['cards-pack-open-1'], {
+            volume: 0.72 * v,
+            rate: jitter(p, 0.05),
+            delay: d,
+            wet: 0.08,
+          })
+        ) {
+          break;
+        }
+        // Manila dossier slap + crisp brass seal tap (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.055,
@@ -2185,7 +2378,17 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'modal_open':
-        // Crisp folder flip
+        if (
+          this.playSample(g, ['cards-pack-take-out-1'], {
+            volume: 0.62 * v,
+            rate: jitter(p, 0.06),
+            delay: d,
+            wet: 0.06,
+          })
+        ) {
+          break;
+        }
+        // Crisp folder flip (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.044,
@@ -2209,7 +2412,17 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'page_turn':
-        // Clear cardstock page flip
+        if (
+          this.playSample(g, ['card-fan-1'], {
+            volume: 0.65 * v,
+            rate: jitter(p, 0.06),
+            delay: d,
+            wet: 0.06,
+          })
+        ) {
+          break;
+        }
+        // Clear cardstock page flip (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.062,
@@ -2225,7 +2438,18 @@ export class WebPlatformService implements PlatformService {
         break;
 
       case 'ui_click':
-        // Tactile typewriter / brass desk-switch click (crisp and clearly audible!)
+        if (
+          this.playSample(g, ['chip-lay-3'], {
+            volume: 0.56 * v,
+            rate: jitter(p, 0.06),
+            delay: d,
+            wet: 0.04,
+            pan,
+          })
+        ) {
+          break;
+        }
+        // Tactile typewriter / brass desk-switch click (synth fallback)
         this.playNoise(g, {
           kind: 'white',
           duration: 0.018,

@@ -1,6 +1,7 @@
 import rawRosterData from '../../docs/ROSTER_DATA.json';
 import type {
   Archetype,
+  CardArchetype,
   CardDefinition,
   CardEffects,
   CardInstance,
@@ -133,10 +134,17 @@ const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'contempt',
   'sweat',
   'draw',
+  'energy',
+  'nextTurnEnergyPenalty',
   'exhaust',
   'refundEnergyOnGotcha',
   'drawOnGotcha',
   'bonusAtTotalCircus',
+  'refundEnergyAtTotalCircus',
+  'cashOutDrama',
+  'juryFromDramaRatio',
+  'blockFromDramaRatio',
+  'sweatCoolFromDramaRatio',
   'juryPerSanction',
   'witnessPerSanction',
   'blockPerSanction',
@@ -200,11 +208,11 @@ function validateEffects(value: unknown, label: string): CardEffects {
     if (!VALID_EFFECT_KEYS.has(key)) {
       throw new Error(`Invalid roster data: unknown effect key "${key}" in ${label}`);
     }
-    if (key === 'exhaust') {
+    if (key === 'exhaust' || key === 'cashOutDrama') {
       if (typeof entry !== 'boolean') {
-        throw new Error(`Invalid roster data: expected boolean for ${label}.exhaust`);
+        throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
       }
-      effects.exhaust = entry;
+      effects[key] = entry;
     } else {
       const num = assertNumber(entry, `${label}.${key}`);
       (effects as Record<string, number | boolean>)[key] = num;
@@ -274,7 +282,7 @@ export function validateRosterData(raw: unknown): RosterData {
     cardIds.add(id);
 
     const arch = assertString(entry['archetype'], `${label}.archetype`);
-    if (!VALID_ARCHETYPES.has(arch)) {
+    if (!VALID_ARCHETYPES.has(arch) && arch !== 'NEUTRAL') {
       throw new Error(`Invalid roster data: unknown archetype "${arch}" in ${label}`);
     }
     const type = assertString(entry['type'], `${label}.type`);
@@ -284,7 +292,7 @@ export function validateRosterData(raw: unknown): RosterData {
     const card: CardDefinition = {
       id,
       name: assertString(entry['name'], `${label}.name`),
-      archetype: arch as Archetype,
+      archetype: arch as CardArchetype,
       cost: assertNumber(entry['cost'], `${label}.cost`),
       type: type as CardType,
       effects: validateEffects(entry['effects'], `${label}.effects`),

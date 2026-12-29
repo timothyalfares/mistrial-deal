@@ -42,13 +42,6 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const fx = card.effects;
   const cost = getEffectiveCardCost(state, card);
 
-  const baseBlock = fx.block ?? 0;
-  const finalBlock =
-    baseBlock +
-    (fx.blockPerSanction ?? 0) * state.sanctionsCount +
-    getRelicBlockBonus(state, card);
-  const projectedBlock = state.block + finalBlock;
-
   const rawContempt = fx.contempt ?? 0;
   const baseContempt = rawContempt;
   let contemptDelta =
@@ -77,12 +70,25 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const willCrackWitness =
     witnessDelta !== 0 && nextWitness === 0 && !state.witnessBroken;
 
+  const preWitnessDramaDelta = (fx.drama ?? 0) + getRelicDramaBonus(state, card);
+  const dramaBeforeWitness = Math.max(0, Math.min(100, state.drama + preWitnessDramaDelta));
   const dramaDelta =
-    (fx.drama ?? 0) +
-    getRelicDramaBonus(state, card) +
+    preWitnessDramaDelta +
     (witnessDelta < 0 && state.witnessTraitId === 'trait_over_actor' ? 5 : 0);
   const nextDrama = Math.max(0, Math.min(100, state.drama + dramaDelta));
   const willTriggerTotalCircus = state.drama < 100 && nextDrama === 100;
+
+  const baseBlock = fx.block ?? 0;
+  const dramaBlockGain =
+    fx.blockFromDramaRatio !== undefined
+      ? Math.floor(dramaBeforeWitness * fx.blockFromDramaRatio)
+      : 0;
+  const finalBlock =
+    baseBlock +
+    (fx.blockPerSanction ?? 0) * state.sanctionsCount +
+    dramaBlockGain +
+    getRelicBlockBonus(state, card);
+  const projectedBlock = state.block + finalBlock;
 
   const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   const willTriggerGotcha = isGotchaPayoff && state.evidenceStacks > 0;
@@ -118,6 +124,10 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     fx.juryFromBlockRatio !== undefined
       ? Math.floor(projectedBlock * fx.juryFromBlockRatio)
       : 0;
+  const dramaRatioJury =
+    fx.juryFromDramaRatio !== undefined
+      ? Math.floor(Math.max(state.drama, nextDrama) * fx.juryFromDramaRatio)
+      : 0;
   const totalCircusCardBonus =
     nextDrama === 100 && fx.bonusAtTotalCircus !== undefined ? fx.bonusAtTotalCircus : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
@@ -136,6 +146,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     baseJury +
     (fx.juryPerSanction ?? 0) * projectedSanctions +
     blockRatioJury +
+    dramaRatioJury +
     gotchaBonusJury +
     showmanTierBonus +
     juryArchetypeBonus +

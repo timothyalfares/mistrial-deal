@@ -14,6 +14,7 @@ interface CardViewProps {
   effectiveCost: number;
   playable: boolean;
   gotchaReady?: boolean;
+  circusActionLabel?: 'CASH OUT!' | 'ENCORE!' | null;
   compact?: boolean;
   mobileClean?: boolean;
   mobileFan?: boolean;
@@ -60,6 +61,7 @@ export const CardView = memo(function CardView({
   effectiveCost,
   playable,
   gotchaReady = false,
+  circusActionLabel = null,
   compact = false,
   mobileClean = false,
   mobileFan = false,
@@ -91,6 +93,7 @@ export const CardView = memo(function CardView({
     focused ? 'md-card--focused' : '',
     selected ? 'md-card--selected' : '',
     gotchaReady ? 'md-card--gotcha-ready' : '',
+    circusActionLabel ? 'md-card--circus-ready' : '',
     isInteractive ? 'md-card--interactive' : '',
     isDimmed ? 'md-card--disabled' : '',
   ]
@@ -170,13 +173,16 @@ export const CardView = memo(function CardView({
           )}
 
           {gotchaReady && <span className="md-card__alert md-card__alert--gotcha">GOTCHA!</span>}
-          {!gotchaReady && preview?.willTriggerTotalCircus && (
+          {!gotchaReady && circusActionLabel && (
+            <span className="md-card__alert md-card__alert--circus">{circusActionLabel}</span>
+          )}
+          {!gotchaReady && !circusActionLabel && preview?.willTriggerTotalCircus && (
             <span className="md-card__alert md-card__alert--circus">→CIRCUS!</span>
           )}
-          {!gotchaReady && !preview?.willTriggerTotalCircus && preview?.willTriggerSanction && (
+          {!gotchaReady && !circusActionLabel && !preview?.willTriggerTotalCircus && preview?.willTriggerSanction && (
             <span className="md-card__alert md-card__alert--sanction">SANCTION</span>
           )}
-          {!gotchaReady && preview?.willCrackWitness && (
+          {!gotchaReady && !circusActionLabel && preview?.willCrackWitness && (
             <span className="md-card__alert md-card__alert--crack">CRACKS!</span>
           )}
         </div>

@@ -109,19 +109,19 @@ describe('Core combat mechanics', () => {
     expect(ended.events.some((e) => e.type === 'WITNESS_RECOVERED')).toBe(true);
   });
 
-  it('GOTCHA! consumes all Evidence stacks and refunds resources only when preEvidence > 0', () => {
+  it('GOTCHA! consumes all Evidence stacks only when preEvidence > 0', () => {
     // Without evidence: no GOTCHA!
     const noEv = setupCombat({
       evidenceStacks: 0,
       energy: 2,
-      handIds: ['inv_06'], // cost 1, jury 9, witness -6, refundEnergyOnGotcha 1
+      handIds: ['inv_06'], // cost 2, jury 16, witness -10, block 3
     });
     const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(resNoEv.state.juryScore).toBe(9);
-    expect(resNoEv.state.energy).toBe(1);
+    expect(resNoEv.state.juryScore).toBe(16);
+    expect(resNoEv.state.energy).toBe(0);
     expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
 
-    // With 3 evidence: consumes all 3 -> +9 bonus Jury, +1 energy refund
+    // With 3 evidence: consumes all 3 -> +9 bonus Jury (no energy refund)
     const withEv = setupCombat({
       evidenceStacks: 3,
       energy: 2,
@@ -129,8 +129,8 @@ describe('Core combat mechanics', () => {
     });
     const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resWithEv.state.evidenceStacks).toBe(0);
-    expect(resWithEv.state.juryScore).toBe(18); // 9 + 3*3
-    expect(resWithEv.state.energy).toBe(2); // 2 - 1 + 1 refund
+    expect(resWithEv.state.juryScore).toBe(25); // 16 + 3*3
+    expect(resWithEv.state.energy).toBe(0); // 2 - 2
     expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
   });
 
@@ -214,9 +214,9 @@ describe('Core combat mechanics', () => {
     const start = setupCombat({
       juryScore: 54,
       targetJuryScore: 55,
-      sweat: 39,
+      sweat: 40,
       maxSweat: 40,
-      handIds: ['sho_08'], // jury +5 -> 59, sweat +2 -> 41
+      handIds: ['sho_01'], // jury +10 -> 64 while already at maxSweat 40
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.phase).toBe('VICTORY');

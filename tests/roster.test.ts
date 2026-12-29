@@ -40,10 +40,10 @@ function makeState(
   };
 }
 
-describe('Full roster coverage (36 cards + snc_01)', () => {
-  it('resolves every single one of the 36 cards + snc_01 cleanly with valid invariants', () => {
+describe('Full roster coverage (48 cards + snc_01)', () => {
+  it('resolves every single one of the 48 cards + snc_01 cleanly with valid invariants', () => {
     const allIds = [...roster.cards.map((c) => c.id), ...roster.sanctionCards.map((c) => c.id)];
-    expect(allIds).toHaveLength(37);
+    expect(allIds).toHaveLength(49);
 
     for (const cardId of allIds) {
       const state = makeState([cardId], {
@@ -102,8 +102,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 9 + (1*3) + 4 = 16
-    expect(res.state.juryScore).toBe(16);
+    // base 16 + (1*3) + 4 = 23
+    expect(res.state.juryScore).toBe(23);
   });
 
   it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {

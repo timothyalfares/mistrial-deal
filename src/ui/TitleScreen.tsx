@@ -220,7 +220,7 @@ export function TitleScreen({
       <footer className="title-footer">
         <span>4 Public Defenders</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>36 Cards</span>
+        <span>48 Cards</span>
         <span className="title-footer__dot" aria-hidden="true" />
         <span>20 Relics</span>
       </footer>

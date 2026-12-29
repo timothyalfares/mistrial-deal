@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { getRelicById, type RosterData } from '../engine/dataLoader';
 import type { DocketNode, RunState } from '../engine/run';
 import { getSelectableNodeIds, getTotalTrialCount } from '../engine/run';
@@ -162,7 +162,20 @@ export function DocketMapView({
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
   const [rulesNodeId, setRulesNodeId] = useState<string | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const selectableIds = new Set(getSelectableNodeIds(runState));
+
+  // Auto-scroll the next available docket node (e.g. final Boss row) into view on mobile/desktop.
+  useEffect(() => {
+    if (runState.completedNodeIds.length === 0) return;
+    const raf = window.requestAnimationFrame(() => {
+      const target = trackRef.current?.querySelector<HTMLElement>('.docket-node--available');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [runState.completedNodeIds.length]);
 
   const maxRow = Math.max(...runState.mapNodes.map((n) => n.row));
   const rows: DocketNode[][] = [];
@@ -282,7 +295,7 @@ export function DocketMapView({
             </p>
           </div>
 
-          <div className="docket-track">
+          <div ref={trackRef} className="docket-track">
             {rows.map((nodes, rowIdx) => {
               const prevRow = rowIdx > 0 ? (rows[rowIdx - 1] ?? []) : [];
               const prevCount = prevRow.length || 1;

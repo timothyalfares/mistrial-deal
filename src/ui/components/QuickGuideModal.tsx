@@ -64,8 +64,8 @@ const SLIDES: GuideSlide[] = [
     icon: <FlameIcon size={20} />,
     body: (
       <>
-        Stack <strong>Evidence</strong>, then play a <strong>GOTCHA!</strong> payoff for{' '}
-        <strong>+3 Jury per stack</strong>.
+        Stack <strong>Evidence</strong> for <strong>GOTCHA!</strong> (+3 Jury/stack), or dance in
+        and out of <strong>Drama 100</strong>.
       </>
     ),
     extra: (
@@ -73,7 +73,8 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout guide-callout--drama">
           <FlameIcon size={14} />
           <span>
-            <strong>Drama 100 (TOTAL CIRCUS):</strong> +50% Jury <em>and</em> +50% enemy Sweat.
+            <strong>Drama 100 (TOTAL CIRCUS):</strong> +50% Jury <em>and</em> +50% enemy Sweat.{' '}
+            <strong>Cash Out</strong> resets Drama to 0 for Block, Jury, or Sweat relief.
           </span>
         </div>
         <div className="guide-callout guide-callout--chaos">
@@ -88,22 +89,31 @@ const SLIDES: GuideSlide[] = [
   },
   {
     id: 'turn',
-    title: 'Your Turn Loop',
+    title: 'Your Turn & Keywords',
     accent: 'gold',
     icon: <GavelIcon size={20} />,
     body: (
       <>
-        Spend <strong>Energy (3/turn)</strong> to play cards, check the Witness&apos;s{' '}
-        <strong>next move</strong> badge, then tap <strong>End Turn</strong>.
+        Spend <strong>Energy (3/turn)</strong>, check the Witness&apos;s <strong>next move</strong>,
+        then tap <strong>End Turn</strong>.
       </>
     ),
     extra: (
-      <div className="guide-callout">
-        <ScaleIcon size={14} />
-        <span>
-          Tap any meter in combat to inspect its rules, or tap <strong>?</strong> anytime to reopen
-          this guide.
-        </span>
+      <div className="guide-chip-list">
+        <div className="guide-callout">
+          <BoltIcon size={14} />
+          <span>
+            <strong>Exhaust</strong> removes a card for the trial. <strong>Next Turn −1E</strong>{' '}
+            borrows Energy for a clutch turn.
+          </span>
+        </div>
+        <div className="guide-callout">
+          <ScaleIcon size={14} />
+          <span>
+            <strong>Neutral</strong> cards fit any deck. Tap any meter or <strong>?</strong>{' '}
+            anytime to inspect rules.
+          </span>
+        </div>
       </div>
     ),
   },

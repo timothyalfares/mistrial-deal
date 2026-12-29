@@ -36,9 +36,9 @@ const ARCHETYPE_INFO: Record<
   SHOWMAN: {
     name: 'The Showman',
     shortName: 'Showman',
-    pitch: 'Raise Drama for ×1.5 Jury swings.',
-    tag: 'Push Your Luck',
-    shortTag: 'Drama',
+    pitch: 'Hit 100 Drama for ×1.5 Jury, then Cash Out before the hit.',
+    tag: 'Drama Stance',
+    shortTag: 'Cash Out',
     image: resolveAssetUrl('assets/card_showman.webp'),
   },
   STONEWALL: {
@@ -249,32 +249,44 @@ export function ArchetypeSelect({
           <div className="run-intro run-intro--select">
             <h1 className="run-heading">Pick Your Defender</h1>
             <p className="run-lead">5 trials to the Supreme Showdown.</p>
-            <div className="difficulty-bar" role="group" aria-label="Run difficulty">
-              <button
-                type="button"
-                className={`difficulty-pill ${difficulty === 'STANDARD' ? 'difficulty-pill--active' : ''}`}
-                onClick={() => {
-                  onPlaySfx?.('ui_click');
-                  setDifficulty('STANDARD');
-                }}
-              >
-                Standard
-              </button>
-              <button
-                type="button"
-                className={`difficulty-pill difficulty-pill--supreme ${
-                  difficulty === 'SUPREME' ? 'difficulty-pill--active' : ''
+            <div className="difficulty-bar">
+              <div className="difficulty-tabs" role="tablist" aria-label="Run difficulty">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={difficulty === 'STANDARD'}
+                  className={`difficulty-pill ${difficulty === 'STANDARD' ? 'difficulty-pill--active' : ''}`}
+                  onClick={() => {
+                    onPlaySfx?.('ui_click');
+                    setDifficulty('STANDARD');
+                  }}
+                >
+                  Standard
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={difficulty === 'SUPREME'}
+                  className={`difficulty-pill difficulty-pill--supreme ${
+                    difficulty === 'SUPREME' ? 'difficulty-pill--active' : ''
+                  }`}
+                  onClick={() => {
+                    onPlaySfx?.('ui_click');
+                    setDifficulty('SUPREME');
+                  }}
+                >
+                  Supreme
+                </button>
+              </div>
+              <span
+                className={`difficulty-hint ${
+                  difficulty === 'SUPREME' ? 'difficulty-hint--supreme' : ''
                 }`}
-                onClick={() => {
-                  onPlaySfx?.('ui_click');
-                  setDifficulty('SUPREME');
-                }}
               >
-                Supreme
-              </button>
-              {difficulty === 'SUPREME' && (
-                <span className="difficulty-hint">Harder trials · Double boss twist</span>
-              )}
+                {difficulty === 'SUPREME'
+                  ? 'Harder trials · Double boss twist'
+                  : 'Standard 5-trial docket'}
+              </span>
             </div>
           </div>
 

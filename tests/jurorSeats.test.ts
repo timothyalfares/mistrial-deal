@@ -28,16 +28,16 @@ describe('Batch 2B — Individual Juror Seats', () => {
       ...init.state,
       judgeRuleId: null,
       juryScore: 10,
-      energy: 1,
+      energy: 2,
       evidenceStacks: 1,
-      hand: [{ instanceId: 'j1', cardId: 'inv_06' }], // costs 1, refunds 1 on GOTCHA, grants 8+3=11 -> 21 (>=15% = 16.8)
+      hand: [{ instanceId: 'j1', cardId: 'inv_06' }], // costs 2, grants 14+3=17 -> 27 (>=15% = 16.8)
     };
 
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     // Seat 0 (juror_energizer) flipped -> +1 Energy
     expect(res.state.jurorSeats[0]?.flipped).toBe(true);
     expect(res.state.jurorSeats[1]?.flipped).toBe(false);
-    expect(res.state.energy).toBe(2); // 1 - 1 + 1 (gotcha refund) + 1 (energizer juror)
+    expect(res.state.energy).toBe(1); // 2 - 2 + 1 (energizer juror)
     expect(
       res.events.some((e) => e.type === 'JUROR_FLIPPED' && e.jurorId === 'juror_energizer'),
     ).toBe(true);
@@ -113,7 +113,7 @@ describe('Batch 2B — Individual Juror Seats', () => {
     const armed = {
       ...init.state,
       judgeRuleId: null,
-      juryScore: 38, // +19 from sho_07 -> 57 (63.3%) -> flips seats 0 (15%), 1 (35%), 2 (55%)
+      juryScore: 41, // +10 from sho_07 (0 Drama) -> 51 (56.7%) -> flips seats 0 (15%), 1 (35%), 2 (55%)
       contempt: 30,
       block: 0,
       evidenceStacks: 0,

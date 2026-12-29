@@ -27,6 +27,8 @@ export function getCardArchetypeLabel(card: AnyCardDefinition): string {
       return 'Stonewall';
     case 'CHAOS_GREMLIN':
       return 'Chaos';
+    case 'NEUTRAL':
+      return 'Neutral';
   }
 }
 
@@ -62,6 +64,36 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   if (fx.bonusAtTotalCircus !== undefined && fx.bonusAtTotalCircus > 0) {
     items.push({
       text: `+${fx.bonusAtTotalCircus} Jury at CIRCUS`,
+      tone: 'drama',
+    });
+  }
+  if (fx.refundEnergyAtTotalCircus !== undefined && fx.refundEnergyAtTotalCircus > 0) {
+    items.push({
+      text: `+${fx.refundEnergyAtTotalCircus}E at CIRCUS`,
+      tone: 'drama',
+    });
+  }
+  if (fx.juryFromDramaRatio !== undefined && fx.juryFromDramaRatio > 0) {
+    items.push({
+      text: `+1 Jury / ${Math.max(1, Math.round(1 / fx.juryFromDramaRatio))} Drama`,
+      tone: 'jury',
+    });
+  }
+  if (fx.blockFromDramaRatio !== undefined && fx.blockFromDramaRatio > 0) {
+    items.push({
+      text: `+1 Block / ${Math.max(1, Math.round(1 / fx.blockFromDramaRatio))} Drama`,
+      tone: 'block',
+    });
+  }
+  if (fx.sweatCoolFromDramaRatio !== undefined && fx.sweatCoolFromDramaRatio > 0) {
+    items.push({
+      text: `Cool 1 Sweat / ${Math.max(1, Math.round(1 / fx.sweatCoolFromDramaRatio))} Drama`,
+      tone: 'jury',
+    });
+  }
+  if (fx.cashOutDrama === true) {
+    items.push({
+      text: 'Reset Drama → 0',
       tone: 'drama',
     });
   }
@@ -122,6 +154,18 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     items.push({
       text: `Draw ${fx.draw}`,
       tone: 'neutral',
+    });
+  }
+  if (fx.energy !== undefined && fx.energy !== 0) {
+    items.push({
+      text: fx.energy > 0 ? `+${fx.energy} Energy` : `${fx.energy} Energy`,
+      tone: fx.energy > 0 ? 'evidence' : 'danger',
+    });
+  }
+  if (fx.nextTurnEnergyPenalty !== undefined && fx.nextTurnEnergyPenalty > 0) {
+    items.push({
+      text: `Next Turn: −${fx.nextTurnEnergyPenalty}E`,
+      tone: 'danger',
     });
   }
   if (isGotchaPayoff) {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const SEEN_STORAGE_KEY = 'mistrial_deal_seen_headlines_v1';
+const BANNER_DURATION_MS = 4400;
 const seenHeadlineKeys = new Set<string>();
 
 function loadSeenHeadlines(): void {
@@ -37,6 +38,7 @@ function markHeadlineSeen(key: string): void {
 interface BreakingNewsBannerProps {
   trialKey: string;
   headlineText: string | null;
+  summary?: string | null;
   statTag: string | null;
   onDismiss?: () => void;
 }
@@ -44,6 +46,7 @@ interface BreakingNewsBannerProps {
 export function BreakingNewsBanner({
   trialKey,
   headlineText,
+  summary,
   statTag,
   onDismiss,
 }: BreakingNewsBannerProps) {
@@ -59,7 +62,7 @@ export function BreakingNewsBanner({
     const timer = window.setTimeout(() => {
       markHeadlineSeen(trialKey);
       setDismissedKey(trialKey);
-    }, 2050);
+    }, BANNER_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [trialKey, headlineText]);
 
@@ -78,9 +81,14 @@ export function BreakingNewsBanner({
         }}
         title="Tap to dismiss"
       >
-        <span className="breaking-strip__kicker">Breaking News</span>
-        <span className="breaking-strip__headline">{headlineText}</span>
-        {statTag && <span className="breaking-strip__tag tnum">{statTag}</span>}
+        <div className="breaking-strip__row">
+          <span className="breaking-strip__kicker">Breaking News</span>
+          <span className="breaking-strip__headline">{headlineText}</span>
+          {statTag && <span className="breaking-strip__tag tnum">{statTag}</span>}
+        </div>
+        {summary && <div className="breaking-strip__summary">{summary}</div>}
+        <span className="breaking-strip__hint">Tap to dismiss</span>
+        <span className="breaking-strip__progress" aria-hidden="true" />
       </button>
     </div>
   );

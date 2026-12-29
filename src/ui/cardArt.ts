@@ -1,16 +1,17 @@
 import type { AnyCardDefinition } from '../engine/dataLoader';
-import type { Archetype } from '../types/cards';
+import type { CardArchetype } from '../types/cards';
 import { resolveAssetUrl } from './assetUrl';
 
 /**
  * Fallback halftone artwork per archetype / card family.
  * Matches existing editorial woodcut illustrations in public/assets/.
  */
-const ARCHETYPE_ART: Record<Archetype | 'SANCTION', string> = {
+const ARCHETYPE_ART: Record<CardArchetype | 'SANCTION', string> = {
   INVESTIGATOR: 'assets/card_investigator.webp',
   SHOWMAN: 'assets/card_showman.webp',
   STONEWALL: 'assets/card_stonewall.webp',
   CHAOS_GREMLIN: 'assets/card_chaos.webp',
+  NEUTRAL: 'assets/card_neutral.jpg',
   SANCTION: 'assets/card_sanction.webp',
 };
 
@@ -27,6 +28,6 @@ export function getCardArtSrc(card: AnyCardDefinition): string {
   return resolveAssetUrl(ARCHETYPE_ART[card.archetype]);
 }
 
-export function getArchetypeArtSrc(archetype: Archetype | 'SANCTION'): string {
+export function getArchetypeArtSrc(archetype: CardArchetype | 'SANCTION'): string {
   return resolveAssetUrl(ARCHETYPE_ART[archetype]);
 }

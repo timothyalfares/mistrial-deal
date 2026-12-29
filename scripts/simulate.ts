@@ -1,5 +1,10 @@
 import { getCardById, getInstanceCardDef, loadRosterData } from '../src/engine/dataLoader';
 import { assertCombatInvariants } from '../src/engine/invariants';
+import {
+  previewCardOutcome,
+  previewEnemyIntent,
+  previewUnplayedFinesSweat,
+} from '../src/engine/preview';
 import { dispatch } from '../src/engine/reducer';
 import { getEffectiveCardCost } from '../src/engine/relics';
 import {
@@ -14,9 +19,33 @@ import type { Archetype } from '../src/types/cards';
 
 const roster = loadRosterData();
 const SEEDS_PER_MATCHUP = 100;
+const RUNS_PER_ARCH = 200;
 const MAX_TURNS = 40;
 
-function pickBestCardIndex(state: CombatState): number {
+type BotMode = 'GREEDY' | 'SMART';
+
+interface RunReport {
+  won: boolean;
+  trialsWon: number;
+  turns: number;
+  diedAtTrial: number | null;
+  relics: number;
+  upgrades: number;
+  sweatAtEnd: number;
+  mistrialDeals: number;
+  sanctionsTotal: number;
+  deckSizeEnd: number;
+  neutralPicks: number;
+  draftChoices: number;
+  judgeAtLoss: string | null;
+  witnessAtLoss: string | null;
+  traitAtLoss: string | null;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * GREEDY BOT (baseline: simple per-card heuristic, no intent or sequencing)
+ * ─────────────────────────────────────────────────────────────────────────── */
+function pickGreedyCardIndex(state: CombatState): number {
   let bestIdx = -1;
   let bestScore = -Infinity;
 
@@ -44,6 +73,12 @@ function pickBestCardIndex(state: CombatState): number {
         score += Math.floor((state.block + (fx.block ?? 0)) * fx.juryFromBlockRatio) * 2.5;
       }
       if (fx.block && fx.block > 0) score += fx.block * blockWeight;
+      if (fx.blockFromDramaRatio) score += Math.floor(state.drama * fx.blockFromDramaRatio) * blockWeight;
+      if (fx.juryFromDramaRatio) score += Math.floor(state.drama * fx.juryFromDramaRatio) * 2.5;
+      if (fx.sweatCoolFromDramaRatio && state.sweat > 0) {
+        score += Math.min(state.sweat, Math.floor(state.drama * fx.sweatCoolFromDramaRatio)) * 3;
+      }
+      if (fx.refundEnergyAtTotalCircus && state.drama === 100) score += 28;
       if (fx.witness && fx.witness < 0) score += Math.abs(fx.witness) * 1.8;
       if (fx.draw && fx.draw > 0) score += fx.draw * 6;
       if (fx.drama && fx.drama > 0 && state.drama < 100) score += fx.drama * 0.4;
@@ -63,10 +98,441 @@ function pickBestCardIndex(state: CombatState): number {
   return bestIdx;
 }
 
+function pickGreedyDraftCard(archetype: Archetype, offer: string[]): string {
+  const rank = (id: string): number => {
+    const card = getCardById(roster, id);
+    const onArch = 'archetype' in card && card.archetype === archetype ? 10 : 0;
+    const rarity =
+      'rarity' in card && card.rarity === 'RARE'
+        ? 3
+        : 'rarity' in card && card.rarity === 'UNCOMMON'
+          ? 2
+          : 1;
+    return onArch + rarity;
+  };
+  return [...offer].sort((a, b) => rank(b) - rank(a))[0] ?? '';
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * SMART BOT (intent/lethal-aware, sequencing, Judge/Crack-aware, Neutral-aware)
+ * ─────────────────────────────────────────────────────────────────────────── */
+function getIncomingSweatNow(state: CombatState): {
+  unblocked: number;
+  baseSweat: number;
+  finesSting: number;
+  totalRisk: number;
+  isLethal: boolean;
+} {
+  const intent =
+    state.witnessIntents.length > 0
+      ? state.witnessIntents[state.intentIndex % state.witnessIntents.length]
+      : undefined;
+  const preview = intent ? previewEnemyIntent(state, intent) : null;
+  const finesSting = previewUnplayedFinesSweat(state, roster);
+  const unblocked = preview?.unblocked ?? 0;
+  const baseSweat = preview?.baseSweat ?? 0;
+  const totalRisk = unblocked + finesSting;
+  return {
+    unblocked,
+    baseSweat,
+    finesSting,
+    totalRisk,
+    isLethal: totalRisk > 0 && state.sweat + totalRisk >= state.maxSweat,
+  };
+}
+
+function pickSmartCardIndex(state: CombatState): number {
+  const risk = getIncomingSweatNow(state);
+  const remainingJury = Math.max(0, state.targetJuryScore - state.juryScore);
+  const remainingSweat = Math.max(0, state.maxSweat - state.sweat);
+  const isChaos = state.archetype === 'CHAOS_GREMLIN';
+  const hasFoldedNote = state.relicIds.includes('rel_16');
+  const hasSuit = state.relicIds.includes('rel_02');
+
+  const playable = state.hand
+    .map((inst, idx) => {
+      const card = getInstanceCardDef(roster, inst);
+      const cost = getEffectiveCardCost(state, card);
+      const preview = previewCardOutcome(state, card);
+      return { inst, idx, card, cost, preview };
+    })
+    .filter((entry) => entry.cost <= state.energy);
+
+  if (playable.length === 0) return -1;
+
+  // 1. Immediate Victory-First lethal check!
+  const lethalWin = playable
+    .filter((e) => e.preview.finalJury >= remainingJury)
+    .sort((a, b) => b.preview.finalJury - a.preview.finalJury)[0];
+  if (lethalWin) return lethalWin.idx;
+
+  const hasAffordableEvidenceSetup = playable.some(
+    (e) => (e.card.effects.evidence ?? 0) > 0 && !('isGotchaPayoff' in e.card && e.card.isGotchaPayoff),
+  );
+  const hasAffordableBlockCard = playable.some(
+    (e) => (e.card.effects.block ?? 0) > 0 && !e.card.effects.juryFromBlockRatio,
+  );
+  const hasStonewallStareInHand = playable.some((e) => (e.card.effects.juryFromBlockRatio ?? 0) > 0);
+  const hasAffordableGotcha = playable.some(
+    (e) => 'isGotchaPayoff' in e.card && e.card.isGotchaPayoff === true,
+  );
+
+  let bestIdx = -1;
+  let bestScore = -Infinity;
+
+  for (const e of playable) {
+    const { card, cost, preview } = e;
+    const fx = card.effects;
+    let score = 0;
+
+    // Contempt Fine (SANCTION): play if it saves meaningful Sweat (especially near lethal / CIRCUS)
+    if (card.type === 'SANCTION') {
+      const playSweat = Math.max(0, fx.sweat ?? 0);
+      const unplayedBase = fx.unplayedEndOfTurnSweat ?? 3;
+      const unplayedSting = state.drama === 100 ? Math.ceil(unplayedBase * 1.5) : unplayedBase;
+      const netSaved = unplayedSting - playSweat;
+      if (state.sweat + playSweat >= state.maxSweat && !risk.isLethal) {
+        score = -100; // never self-KO!
+      } else if (cost === 0) {
+        score = 85; // Bailiff's Donut free 0E +8 Jury!
+      } else {
+        score = risk.isLethal ? 38 + netSaved * 8 : 16 + netSaved * 6 + (state.sweat >= state.maxSweat * 0.5 ? 10 : 0);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = e.idx;
+      }
+      continue;
+    }
+
+    // Avoid self-KO cards when not winning this turn
+    const sweatCost = Math.max(0, fx.sweat ?? 0);
+    if (sweatCost > 0 && state.sweat + sweatCost >= state.maxSweat) {
+      continue;
+    }
+
+    const energyNet =
+      (fx.energy ?? 0) +
+      (preview.willTriggerGotcha ? (fx.refundEnergyOnGotcha ?? 0) : 0) +
+      (state.drama === 100 ? (fx.refundEnergyAtTotalCircus ?? 0) : 0) +
+      (state.sanctionsCount > 0 ? (fx.refundEnergyIfSanctioned ?? 0) : 0) -
+      cost;
+
+    // Effective useful block (stops over-valuing past incoming damage unless Folded Note / Stare)
+    const dramaBlock = fx.blockFromDramaRatio ? Math.floor(state.drama * fx.blockFromDramaRatio) : 0;
+    const blockGained =
+      Math.max(0, fx.block ?? 0) +
+      dramaBlock +
+      Math.max(0, fx.blockPerSanction ?? 0) * state.sanctionsCount;
+    const neededBlock = Math.max(0, risk.unblocked);
+    const usefulBlock = Math.min(blockGained, neededBlock);
+    const excessBlock = Math.max(0, blockGained - neededBlock);
+    const blockUrgency = risk.isLethal ? 7.5 : remainingSweat <= 16 ? 4.8 : remainingSweat <= 26 ? 3.2 : 2.1;
+
+    if (blockGained > 0) {
+      score += usefulBlock * blockUrgency;
+      if (hasStonewallStareInHand && !fx.juryFromBlockRatio) {
+        score += blockGained * 3.1 + 14; // sequence Block BEFORE Stonewall Stare!
+      } else if (state.archetype === 'STONEWALL' && excessBlock > 0) {
+        score += excessBlock * 0.9; // Stonewall turns spare Block into Jury later!
+      } else if (hasFoldedNote && excessBlock > 0) {
+        score += Math.min(6, excessBlock) * 1.1;
+      } else if (hasSuit && state.block > 0) {
+        score += 5;
+      } else {
+        score += excessBlock * 0.15;
+      }
+    }
+
+    // Exact jury gain from preview (includes Drama, Snooze T3, Judge Rush, Jury Profile, GOTCHA!)
+    const juryUrgency = remainingJury <= 24 ? 3.8 : remainingJury <= 45 ? 3.0 : 2.6;
+    score += preview.finalJury * juryUrgency;
+
+    // Witness Crack halves incoming Sweat + grants +10/+15 Jury!
+    if (preview.willCrackWitness) {
+      const savedByCrack = risk.unblocked > 0 ? Math.floor(risk.unblocked * 0.5) * blockUrgency : 0;
+      score += 36 + savedByCrack;
+    } else if (fx.witness && fx.witness < 0) {
+      score += Math.abs(fx.witness) * (state.witnessCredibility <= 14 ? 2.8 : 1.7);
+    }
+
+    // Evidence & GOTCHA! sequencing
+    if ((fx.evidence ?? 0) > 0 && !('isGotchaPayoff' in card && card.isGotchaPayoff)) {
+      const evValue = hasAffordableGotcha ? 11 : 7.5;
+      score += (fx.evidence ?? 0) * evValue;
+      if (hasAffordableGotcha && state.evidenceStacks < 4) {
+        score += 18; // sequence Evidence setup BEFORE GOTCHA!
+      }
+    }
+    if ('isGotchaPayoff' in card && card.isGotchaPayoff) {
+      if (!preview.willTriggerGotcha) {
+        // Don't waste a 2E GOTCHA without Evidence unless near lethal/win
+        score -= 22;
+      } else if (hasAffordableEvidenceSetup && state.energy >= cost + 1 && state.evidenceStacks < 4) {
+        // Wait until Evidence setup is played first!
+        score -= 26;
+      } else {
+        score += 16 + state.evidenceStacks * 3;
+      }
+    }
+
+    // Stonewall Stare sequencing: play AFTER other Block cards (unless already stacked >=10 Block)
+    if (fx.juryFromBlockRatio && hasAffordableBlockCard && state.energy >= cost + 1 && state.block < 10) {
+      score -= 28;
+    }
+
+    // Sweat healing (including Drama Cash-Out cool)
+    const dramaCool =
+      fx.sweatCoolFromDramaRatio && state.drama > 0
+        ? Math.floor(state.drama * fx.sweatCoolFromDramaRatio)
+        : 0;
+    const totalCool = (fx.sweat && fx.sweat < 0 ? Math.abs(fx.sweat) : 0) + dramaCool;
+    if (totalCool > 0 && state.sweat > 0) {
+      const actualHeal = Math.min(state.sweat, totalCool);
+      score += actualHeal * (risk.isLethal ? 8 : state.sweat >= state.maxSweat * 0.4 ? 4.8 : 2.2);
+    }
+
+    // Showman Stance Dance:
+    // - Wait to Cash Out Drama if we still have affordable Drama ignition cards in hand!
+    // - Strongly reward cashing out TOTAL CIRCUS before ending turn when facing big Sweat!
+    const hasAffordableDramaBuilder = playable.some(
+      (other) => other.idx !== e.idx && (other.card.effects.drama ?? 0) > 0 && !other.card.effects.cashOutDrama,
+    );
+    const hasAffordableEncore = playable.some(
+      (other) => other.idx !== e.idx && (other.card.effects.refundEnergyAtTotalCircus ?? 0) > 0,
+    );
+    if (fx.cashOutDrama) {
+      if (state.drama === 100 && hasAffordableEncore && state.energy >= cost + 1) {
+        score -= 34; // fire Encore! FIRST while still at 100 Drama!
+      } else if (state.drama < 100 && hasAffordableDramaBuilder && state.energy >= cost + 1) {
+        score -= 22; // build Drama higher before cashing out!
+      } else if (state.drama === 100 && risk.unblocked > 6) {
+        // Huge value: exiting TOTAL CIRCUS removes ×1.5 incoming enemy Sweat!
+        score += 24 + Math.ceil(risk.unblocked * 0.33) * blockUrgency;
+      } else if (state.drama < 25) {
+        score -= 14; // don't cash out empty Drama!
+      }
+    }
+    if (fx.refundEnergyAtTotalCircus && state.drama === 100) {
+      score += 36; // free Spotlight burst + Energy!
+    } else if (fx.refundEnergyAtTotalCircus && state.drama < 100 && hasAffordableDramaBuilder && state.energy >= cost + 1) {
+      score -= 24; // enter TOTAL CIRCUS FIRST before firing Encore!
+    }
+    // Sweat tax
+    if (sweatCost > 0) {
+      score -= sweatCost * (remainingSweat <= 15 ? 5.5 : 2.5);
+    }
+
+    // Card draw early in turn gives better sequencing choices
+    const drawCount = (fx.draw ?? 0) + (preview.willTriggerGotcha ? (fx.drawOnGotcha ?? 0) : 0);
+    if (drawCount > 0 && state.energy - cost >= 1) {
+      score += drawCount * (state.cardsPlayedThisTurn === 0 ? 11 : 7.5);
+    } else if (drawCount > 0) {
+      score += drawCount * 2.5;
+    }
+
+    // Borrow Energy (e.g. Borrow Time) — great when we can use it cleanly or face lethal
+    if (fx.energy && fx.energy > 0) {
+      const unplayableExpensive = state.hand.some((other) => {
+        const oc = getInstanceCardDef(roster, other);
+        const oCost = getEffectiveCardCost(state, oc);
+        return oCost > state.energy && oCost <= state.energy + fx.energy!;
+      });
+      if (risk.isLethal || remainingJury <= 30 || unplayableExpensive) {
+        score += 42;
+      } else if (fx.nextTurnEnergyPenalty) {
+        score -= 12; // save borrow-time when not needed!
+      } else {
+        score += 18;
+      }
+    }
+
+    // Drama value (higher for Showman, but disciplined about TOTAL CIRCUS ×1.5 incoming Sweat!)
+    if (fx.drama && fx.drama > 0 && state.drama < 100) {
+      const triggersCircus = state.drama + fx.drama >= 100;
+      const dramaMult = state.archetype === 'SHOWMAN' ? 0.8 : 0.42;
+      if (triggersCircus && remainingJury > 28 && risk.unblocked >= 8) {
+        // Don't recklessly trigger TOTAL CIRCUS if enemy will smash us for ×1.5 Sweat!
+        score += fx.drama * 0.25 - Math.ceil(risk.unblocked * 0.5) * blockUrgency;
+      } else {
+        score += fx.drama * dramaMult + (triggersCircus && remainingJury <= 28 ? 16 : 0);
+      }
+    } else if (fx.drama && fx.drama < 0 && state.drama === 100 && risk.unblocked > 6) {
+      score += 18; // cooling off TOTAL CIRCUS saves huge incoming Sweat!
+    }
+
+    // Contempt management (Chaos wants Sanctions; non-Chaos avoids them!)
+    const contemptDelta = fx.contempt ?? 0;
+    if (contemptDelta > 0) {
+      if (isChaos) {
+        score += contemptDelta * 0.45;
+      } else {
+        const wouldSanction = state.contempt + contemptDelta >= 100;
+        score -= wouldSanction ? 22 : contemptDelta * 0.25;
+      }
+    } else if (contemptDelta < 0 && !isChaos && state.contempt > 0) {
+      const reduced = Math.min(state.contempt, Math.abs(contemptDelta));
+      score += reduced * (state.contempt >= 60 ? 0.85 : 0.35);
+    }
+
+    // Respect Judge Stickler STRICT_PROCEDURE penalty
+    if (
+      state.judgeRuleId === 'STRICT_PROCEDURE' &&
+      state.lastPlayedCardType !== null &&
+      state.lastPlayedCardType === card.type &&
+      !isChaos
+    ) {
+      const pen = card.type === 'DEFENSE' ? 5 : 8;
+      score -= state.contempt + pen >= 100 ? 18 : 6;
+    }
+
+    // Energy efficiency bonus (keeps smart bot from leaving good 0E/refund plays idle)
+    if (energyNet >= 0 && score > 0) {
+      score += 6;
+    }
+
+    // Slight preference to play high-impact Exhaust cards when closing or in danger
+    if (fx.exhaust && !risk.isLethal && remainingJury > 40 && card.id === 'neu_08') {
+      score -= 8;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = e.idx;
+    }
+  }
+
+  return bestIdx;
+}
+
+function scoreDeckCardForDraft(
+  archetype: Archetype,
+  cardId: string,
+  deckCardIds: string[],
+): number {
+  const card = getCardById(roster, cardId);
+  const fx = card.effects;
+  const isNeutral = 'archetype' in card && card.archetype === 'NEUTRAL';
+  const onArch = 'archetype' in card && card.archetype === archetype;
+  const copies = deckCardIds.filter((id) => id === cardId).length;
+  const isGotcha = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
+  const deckSize = deckCardIds.length;
+  const twoCostCount = deckCardIds.filter((id) => getCardById(roster, id).cost >= 2).length;
+  const hasContemptRelief = deckCardIds.some((id) => (getCardById(roster, id).effects.contempt ?? 0) < 0);
+
+  let score = 0;
+  if (onArch) score += 16;
+  if (isNeutral) score += 7;
+
+  if ('rarity' in card) {
+    if (card.rarity === 'RARE') score += 9;
+    else if (card.rarity === 'UNCOMMON') score += 5;
+    else score += 1;
+  }
+
+  // Strongly value archetype-defining synergies
+  if (isGotcha) score += 11;
+  if (card.cost === 0 && (fx.draw ?? 0) > 0) score += 10;
+  if (cardId === 'sho_03' || cardId === 'sho_07' || cardId === 'sto_07' || cardId === 'sto_09') score += 10;
+  if (cardId === 'inv_02' || cardId === 'inv_08' || cardId === 'cha_03' || cardId === 'cha_07' || cardId === 'cha_08' || cardId === 'cha_09') score += 9;
+  if (cardId === 'sto_03' && archetype === 'STONEWALL') score += 6;
+
+  // Smart Neutral picks where they fill genuine courtroom niches
+  if (cardId === 'neu_09' || cardId === 'neu_10' || cardId === 'neu_11') score += 8;
+  if ((cardId === 'neu_07' || cardId === 'neu_02') && archetype !== 'CHAOS_GREMLIN' && !hasContemptRelief) {
+    score += 7;
+  }
+  if (cardId === 'neu_01') score += archetype === 'CHAOS_GREMLIN' ? 5 : 4; // Cold Water sweat cooling
+  if (cardId === 'neu_03' && (archetype === 'SHOWMAN' || archetype === 'STONEWALL')) score += 4; // Sharp Question poise poke
+  if (cardId === 'neu_05') score += 5; // Exhaust 2-draw cycle
+  if (cardId === 'neu_08' && twoCostCount >= 3) score += 5;
+  if (cardId === 'neu_12') score += archetype === 'CHAOS_GREMLIN' ? 10 : 6;
+  if (archetype === 'CHAOS_GREMLIN' && cardId === 'neu_04') score += 5; // Cheap Shot feeds Sanctions
+
+  // Penalize duplicates beyond 2 & bloated decks
+  if (copies >= 2) score -= 10;
+  if (deckSize >= 13) score -= 3;
+  if (deckSize >= 15) score -= 5;
+
+  // Avoid anti-synergy cards
+  if (archetype === 'CHAOS_GREMLIN' && (fx.contempt ?? 0) < 0) score -= 18;
+  if (archetype === 'CHAOS_GREMLIN' && isNeutral && cardId !== 'neu_01' && cardId !== 'neu_04' && cardId !== 'neu_10' && cardId !== 'neu_12' && cardId !== 'neu_09') {
+    score -= 4;
+  }
+  if (archetype === 'STONEWALL' && isNeutral && (fx.block ?? 0) < 3 && (fx.witness ?? 0) === 0) {
+    score -= 4;
+  }
+  if (archetype !== 'CHAOS_GREMLIN' && cardId === 'cha_01') score -= 10;
+
+  return score;
+}
+
+function pickSmartDraftCard(
+  archetype: Archetype,
+  offer: string[],
+  deckCardIds: string[],
+): string | null {
+  const ranked = offer
+    .map((id) => ({ id, score: scoreDeckCardForDraft(archetype, id, deckCardIds) }))
+    .sort((a, b) => b.score - a.score);
+  const top = ranked[0];
+  if (!top) return null;
+  // Skip weak filler once deck is already lean & strong
+  const skipThreshold = deckCardIds.length >= 14 ? 15 : 10;
+  return top.score >= skipThreshold ? top.id : null;
+}
+
+function pickSmartPurgeIndex(archetype: Archetype, deckCardIds: string[], upgraded: number[]): number {
+  let worstIdx = 0;
+  let worstScore = Infinity;
+  deckCardIds.forEach((id, idx) => {
+    const isUp = upgraded.includes(idx);
+    const card = getCardById(roster, id);
+    let value = isUp ? 25 : 0;
+    if (id === 'sto_01') value += 5;
+    else if (id === 'sto_02' && archetype !== 'STONEWALL') value += 6;
+    else if (id === 'inv_05') value += 7;
+    else if ('rarity' in card && card.rarity === 'COMMON') value += 10;
+    else if ('rarity' in card && card.rarity === 'UNCOMMON') value += 18;
+    else value += 26;
+    if (value < worstScore) {
+      worstScore = value;
+      worstIdx = idx;
+    }
+  });
+  return worstIdx;
+}
+
+function pickSmartUpgradeIndex(deckCardIds: string[], upgraded: number[]): number {
+  let bestIdx = -1;
+  let bestScore = -Infinity;
+  deckCardIds.forEach((id, idx) => {
+    if (upgraded.includes(idx)) return;
+    const card = getCardById(roster, id);
+    let score = 0;
+    if ('upgrade' in card && card.upgrade?.cost !== undefined && card.upgrade.cost < card.cost) {
+      score += 30; // energy cost reductions are S-tier!
+    }
+    if ('isGotchaPayoff' in card && card.isGotchaPayoff) score += 22;
+    if ('rarity' in card && card.rarity === 'RARE') score += 16;
+    else if ('rarity' in card && card.rarity === 'UNCOMMON') score += 10;
+    else score += 4;
+    if (id === 'inv_01' || id === 'inv_04' || id === 'sho_02' || id === 'sto_03' || id === 'sto_09' || id === 'cha_03' || id === 'cha_08') {
+      score += 12;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+  return bestIdx;
+}
+
 function runTrial(
   seed: number,
   archetype: Archetype,
   trialId: string,
+  bot: BotMode,
 ): { won: boolean; turns: number; sweat: number; sanctions: number } {
   let { state } = createCombatState(roster, { seed, archetype, trialId });
   const initialDeckSize =
@@ -74,7 +540,7 @@ function runTrial(
   assertCombatInvariants(state, initialDeckSize);
 
   while (state.phase === 'PLAYER_TURN' && state.turn <= MAX_TURNS) {
-    const idx = pickBestCardIndex(state);
+    const idx = bot === 'SMART' ? pickSmartCardIndex(state) : pickGreedyCardIndex(state);
     const next =
       idx >= 0
         ? dispatch(state, { type: 'PLAY_CARD', handIndex: idx }, roster)
@@ -91,64 +557,59 @@ function runTrial(
   };
 }
 
-function pickDraftCard(archetype: Archetype, offer: string[]): string {
-  const rank = (id: string): number => {
-    const card = getCardById(roster, id);
-    const onArch = 'archetype' in card && card.archetype === archetype ? 10 : 0;
-    const rarity =
-      'rarity' in card && card.rarity === 'RARE'
-        ? 3
-        : 'rarity' in card && card.rarity === 'UNCOMMON'
-          ? 2
-          : 1;
-    return onArch + rarity;
-  };
-  return [...offer].sort((a, b) => rank(b) - rank(a))[0] ?? '';
-}
-
 function runFullDraftedRun(
   seed: number,
   archetype: Archetype,
-  smartRest = true,
+  bot: BotMode,
   difficulty: 'STANDARD' | 'SUPREME' = 'STANDARD',
-): {
-  won: boolean;
-  trialsWon: number;
-  turns: number;
-  diedAtTrial: number | null;
-  relics: number;
-  upgrades: number;
-  sweatAtEnd: number;
-  mistrialDeals: number;
-  judgeAtLoss: string | null;
-  witnessAtLoss: string | null;
-  traitAtLoss: string | null;
-} {
+): RunReport {
   let { state } = createRunState(roster, { seed, archetype, difficulty });
   let guard = 0;
   let mistrialDeals = 0;
+  let sanctionsTotal = 0;
+  let lastCombatTrialId: string | null = null;
+  let lastCombatSanctions = 0;
+  let neutralPicks = 0;
+  let draftChoices = 0;
 
-  while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 600) {
+  while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 700) {
     guard += 1;
     assertRunInvariants(state);
 
+    if (state.phase === 'COMBAT' && state.activeCombat) {
+      if (lastCombatTrialId !== state.activeCombat.trialId) {
+        sanctionsTotal += lastCombatSanctions;
+        lastCombatTrialId = state.activeCombat.trialId;
+      }
+      lastCombatSanctions = state.activeCombat.sanctionsCount;
+    }
+
     if (state.phase === 'MAP') {
       const choices = getSelectableNodeIds(state);
-      const preferred = choices.includes('node_e2')
-        ? 'node_e2'
-        : choices.includes('node_e3')
-          ? 'node_e3'
-          : choices[0];
+      const preferred =
+        bot === 'SMART' && state.sweat >= Math.ceil(state.maxSweat * 0.45)
+          ? (choices.find((id) => {
+              const n = state.mapNodes.find((m) => m.id === id);
+              return n?.kind === 'RECESS';
+            }) ?? choices[0])
+          : choices.includes('node_e2')
+            ? 'node_e2'
+            : choices.includes('node_e3')
+              ? 'node_e3'
+              : choices[0];
       if (!preferred) break;
       state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: preferred }, roster).state;
     } else if (state.phase === 'COMBAT' && state.activeCombat) {
       const c = state.activeCombat;
-      if (
+      const risk = getIncomingSweatNow(c);
+      const dealThreshold = bot === 'SMART' ? 0.58 : 0.72;
+      const shouldDeal =
         !c.mistrialDealUsed &&
         c.energy >= 2 &&
-        c.sweat >= Math.ceil(c.maxSweat * 0.72) &&
-        c.juryScore < c.targetJuryScore * 0.85
-      ) {
+        (bot === 'SMART'
+          ? risk.isLethal || (c.sweat >= Math.ceil(c.maxSweat * dealThreshold) && c.juryScore < c.targetJuryScore * 0.8)
+          : c.sweat >= Math.ceil(c.maxSweat * dealThreshold) && c.juryScore < c.targetJuryScore * 0.85);
+      if (shouldDeal) {
         mistrialDeals += 1;
         state = dispatchRun(
           state,
@@ -157,7 +618,7 @@ function runFullDraftedRun(
         ).state;
         continue;
       }
-      const idx = pickBestCardIndex(c);
+      const idx = bot === 'SMART' ? pickSmartCardIndex(c) : pickGreedyCardIndex(c);
       const action =
         idx >= 0 ? { type: 'PLAY_CARD' as const, handIndex: idx } : { type: 'END_TURN' as const };
       state = dispatchRun(state, { type: 'COMBAT_ACTION', action }, roster).state;
@@ -165,36 +626,67 @@ function runFullDraftedRun(
       if (state.draftRelicOffer !== null) {
         state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
       }
-      const pick = pickDraftCard(archetype, state.draftOffer);
-      state = pick
-        ? dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: pick }, roster).state
-        : dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
+      draftChoices += 1;
+      const pick =
+        bot === 'SMART'
+          ? pickSmartDraftCard(archetype, state.draftOffer, state.deckCardIds)
+          : pickGreedyDraftCard(archetype, state.draftOffer);
+      if (pick) {
+        const pickedDef = getCardById(roster, pick);
+        if ('archetype' in pickedDef && pickedDef.archetype === 'NEUTRAL') {
+          neutralPicks += 1;
+        }
+        state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: pick }, roster).state;
+      } else {
+        state = dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
+      }
     } else if (state.phase === 'EVENT') {
       if (state.eventResult !== null) {
         state = dispatchRun(state, { type: 'DISMISS_EVENT_RESULT' }, roster).state;
       } else if (state.purgeMode) {
-        state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
+        const idx =
+          bot === 'SMART'
+            ? pickSmartPurgeIndex(archetype, state.deckCardIds, state.upgradedDeckIndices)
+            : 0;
+        state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: idx }, roster).state;
       } else if (state.upgradeMode) {
-        const upgIdx = state.deckCardIds.findIndex((_, i) => !state.upgradedDeckIndices.includes(i));
+        const upgIdx =
+          bot === 'SMART'
+            ? pickSmartUpgradeIndex(state.deckCardIds, state.upgradedDeckIndices)
+            : state.deckCardIds.findIndex((_, i) => !state.upgradedDeckIndices.includes(i));
         state =
           upgIdx >= 0
             ? dispatchRun(state, { type: 'UPGRADE_CARD', deckIndex: upgIdx }, roster).state
             : dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
       } else {
-        const recess = smartRest
-          ? state.eventOptions.find((o) => o.id === 'take_recess')
-          : undefined;
-        const opt =
-          recess && state.sweat >= Math.ceil(state.maxSweat * 0.3)
-            ? recess
-            : state.eventOptions[0];
-        state = opt
-          ? dispatchRun(state, { type: 'CHOOSE_EVENT_OPTION', optionId: opt.id }, roster).state
-          : dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
+        if (bot === 'SMART') {
+          const recess = state.eventOptions.find((o) => o.id === 'take_recess');
+          const safe = state.eventOptions.find((o) => !o.gamble && !o.isWalkAway);
+          const gamble = state.eventOptions.find((o) => o.gamble);
+          const opt =
+            recess && state.sweat >= Math.ceil(state.maxSweat * 0.28)
+              ? recess
+              : state.sweat >= Math.ceil(state.maxSweat * 0.55) && safe
+                ? safe
+                : (safe ?? gamble ?? state.eventOptions[0]);
+          state = opt
+            ? dispatchRun(state, { type: 'CHOOSE_EVENT_OPTION', optionId: opt.id }, roster).state
+            : dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
+        } else {
+          const recess = state.eventOptions.find((o) => o.id === 'take_recess');
+          const opt =
+            recess && state.sweat >= Math.ceil(state.maxSweat * 0.3)
+              ? recess
+              : state.eventOptions[0];
+          state = opt
+            ? dispatchRun(state, { type: 'CHOOSE_EVENT_OPTION', optionId: opt.id }, roster).state
+            : dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
+        }
       }
     }
   }
 
+  sanctionsTotal += lastCombatSanctions;
   const lost = state.phase !== 'RUN_VICTORY';
   return {
     won: state.phase === 'RUN_VICTORY',
@@ -205,112 +697,105 @@ function runFullDraftedRun(
     upgrades: state.upgradedDeckIndices.length,
     sweatAtEnd: state.sweat,
     mistrialDeals,
+    sanctionsTotal,
+    deckSizeEnd: state.deckCardIds.length,
+    neutralPicks,
+    draftChoices,
     judgeAtLoss: lost ? (state.activeCombat?.judgeRuleId ?? null) : null,
     witnessAtLoss: lost ? (state.activeCombat?.witnessName ?? null) : null,
     traitAtLoss: lost ? (state.activeCombat?.witnessTraitName ?? null) : null,
   };
 }
 
+function summarizeRunSuite(label: string, bot: BotMode, difficulty: 'STANDARD' | 'SUPREME') {
+  console.log(`\n${label}`);
+  console.log('-----------------------------------------------------------------------------------------');
+  console.log('Archetype      | Win%  | Avg Trials | Avg Turns | Avg Deck | Neu% | Sanct | Deaths [T1 T2 T3 T4 T5]');
+  console.log('-----------------------------------------------------------------------------------------');
+  const judgeDeaths = new Map<string, number>();
+  const witnessDeaths = new Map<string, number>();
+
+  for (const archetype of roster.archetypes) {
+    let wins = 0;
+    let trialsSum = 0;
+    let turnsSum = 0;
+    let deckSum = 0;
+    let neuSum = 0;
+    let draftSum = 0;
+    let sanctSum = 0;
+    const deathBuckets = [0, 0, 0, 0, 0];
+
+    for (let s = 1; s <= RUNS_PER_ARCH; s++) {
+      const r = runFullDraftedRun(s * 2027, archetype, bot, difficulty);
+      if (r.won) wins += 1;
+      trialsSum += r.trialsWon;
+      turnsSum += r.turns;
+      deckSum += r.deckSizeEnd;
+      neuSum += r.neutralPicks;
+      draftSum += r.draftChoices;
+      sanctSum += r.sanctionsTotal;
+      if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 5) {
+        deathBuckets[r.diedAtTrial - 1]! += 1;
+      }
+      if (r.judgeAtLoss) judgeDeaths.set(r.judgeAtLoss, (judgeDeaths.get(r.judgeAtLoss) ?? 0) + 1);
+      if (r.witnessAtLoss)
+        witnessDeaths.set(r.witnessAtLoss, (witnessDeaths.get(r.witnessAtLoss) ?? 0) + 1);
+    }
+
+    const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
+    const neuPct = draftSum > 0 ? `${Math.round((neuSum / draftSum) * 100)}%` : '0%';
+    console.log(
+      `${archetype.padEnd(14)} | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | ${(deckSum / RUNS_PER_ARCH).toFixed(1).padStart(8)} | ${neuPct.padStart(4)} | ${(sanctSum / RUNS_PER_ARCH).toFixed(1).padStart(5)} | [${bucketStr}]`,
+    );
+  }
+  const topOf = (m: Map<string, number>) =>
+    [...m.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  console.log(`  Top Losses — Judges: ${topOf(judgeDeaths)}`);
+  console.log(`  Top Losses — Witnesses: ${topOf(witnessDeaths)}`);
+}
+
 console.log(`Mistrial Deal — Balance Simulator (${SEEDS_PER_MATCHUP} seeds/matchup, Draw 4)`);
-console.log('-----------------------------------------------------------------------------');
-console.log('Trial    | Archetype      | Win%  | Avg Turns | Avg Sweat | Avg Sanctions');
-console.log('-----------------------------------------------------------------------------');
+console.log('-----------------------------------------------------------------------------------------');
+console.log('Trial    | Archetype      | Greedy% (T) | Smart%  (T) | Smart Sweat | Smart Sanct');
+console.log('-----------------------------------------------------------------------------------------');
 
 for (const trial of roster.trials) {
   for (const archetype of roster.archetypes) {
-    let wins = 0;
-    let totalTurns = 0;
-    let totalSweat = 0;
-    let totalSanctions = 0;
+    let gWins = 0;
+    let gTurns = 0;
+    let sWins = 0;
+    let sTurns = 0;
+    let sSweat = 0;
+    let sSanct = 0;
 
     for (let s = 1; s <= SEEDS_PER_MATCHUP; s++) {
-      const result = runTrial(s * 1009, archetype, trial.id);
-      if (result.won) wins += 1;
-      totalTurns += result.turns;
-      totalSweat += result.sweat;
-      totalSanctions += result.sanctions;
+      const g = runTrial(s * 1009, archetype, trial.id, 'GREEDY');
+      if (g.won) gWins += 1;
+      gTurns += g.turns;
+
+      const sm = runTrial(s * 1009, archetype, trial.id, 'SMART');
+      if (sm.won) sWins += 1;
+      sTurns += sm.turns;
+      sSweat += sm.sweat;
+      sSanct += sm.sanctions;
     }
 
-    const winPct = `${Math.round((wins / SEEDS_PER_MATCHUP) * 100)}%`.padStart(4);
-    const avgTurns = (totalTurns / SEEDS_PER_MATCHUP).toFixed(1).padStart(9);
-    const avgSweat = `${(totalSweat / SEEDS_PER_MATCHUP).toFixed(1)}/50`.padStart(9);
-    const avgSanctions = (totalSanctions / SEEDS_PER_MATCHUP).toFixed(2).padStart(13);
+    const gStr = `${`${Math.round((gWins / SEEDS_PER_MATCHUP) * 100)}%`.padStart(4)} (${(gTurns / SEEDS_PER_MATCHUP).toFixed(1)})`;
+    const sStr = `${`${Math.round((sWins / SEEDS_PER_MATCHUP) * 100)}%`.padStart(4)} (${(sTurns / SEEDS_PER_MATCHUP).toFixed(1)})`;
     console.log(
-      `${trial.id.padEnd(8)} | ${archetype.padEnd(14)} | ${winPct}  | ${avgTurns} | ${avgSweat} | ${avgSanctions}`,
+      `${trial.id.padEnd(8)} | ${archetype.padEnd(14)} | ${gStr.padEnd(11)} | ${sStr.padEnd(11)} | ${`${(sSweat / SEEDS_PER_MATCHUP).toFixed(1)}/50`.padStart(11)} | ${(sSanct / SEEDS_PER_MATCHUP).toFixed(2).padStart(11)}`,
     );
   }
 }
 
-console.log('\nFull 5-Trial Drafted Runs (200 runs/archetype, smart Recess + Mistrial Deal)');
-console.log('-----------------------------------------------------------------------------');
-console.log('Archetype      | Run Win% | Avg Trials | Avg Turns | Deaths [T1 T2 T3 T4 T5]');
-console.log('-----------------------------------------------------------------------------');
+summarizeRunSuite('STANDARD — Greedy Bot (200 runs/archetype)', 'GREEDY', 'STANDARD');
+summarizeRunSuite('STANDARD — Smart Bot (200 runs/archetype, intent+sequencing+Neutral+skip)', 'SMART', 'STANDARD');
+summarizeRunSuite('SUPREME — Greedy Bot (200 runs/archetype)', 'GREEDY', 'SUPREME');
+summarizeRunSuite('SUPREME — Smart Bot (200 runs/archetype, intent+sequencing+Neutral+skip)', 'SMART', 'SUPREME');
 
-const judgeDeaths = new Map<string, number>();
-const witnessDeaths = new Map<string, number>();
-const traitDeaths = new Map<string, number>();
-const RUNS_PER_ARCH = 200;
-
-for (const archetype of roster.archetypes) {
-  let wins = 0;
-  let trialsSum = 0;
-  let turnsSum = 0;
-  let dealSum = 0;
-  const deathBuckets = [0, 0, 0, 0, 0];
-
-  for (let s = 1; s <= RUNS_PER_ARCH; s++) {
-    const r = runFullDraftedRun(s * 2027, archetype, true);
-    if (r.won) wins += 1;
-    trialsSum += r.trialsWon;
-    turnsSum += r.turns;
-    dealSum += r.mistrialDeals;
-    if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 5) {
-      deathBuckets[r.diedAtTrial - 1]! += 1;
-    }
-    if (r.judgeAtLoss) judgeDeaths.set(r.judgeAtLoss, (judgeDeaths.get(r.judgeAtLoss) ?? 0) + 1);
-    if (r.witnessAtLoss)
-      witnessDeaths.set(r.witnessAtLoss, (witnessDeaths.get(r.witnessAtLoss) ?? 0) + 1);
-    if (r.traitAtLoss) traitDeaths.set(r.traitAtLoss, (traitDeaths.get(r.traitAtLoss) ?? 0) + 1);
-  }
-
-  const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
-  console.log(
-    `${archetype.padEnd(14)} | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(7)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | [${bucketStr}] (deals/run ${(dealSum / RUNS_PER_ARCH).toFixed(2)})`,
-  );
-}
-
-const topOf = (m: Map<string, number>) =>
-  [...m.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `${k}: ${v}`)
-    .join(', ');
-
-console.log('\nLoss Attribution across 800 drafted runs:');
-console.log(`  Judges:    ${topOf(judgeDeaths)}`);
-console.log(`  Witnesses: ${topOf(witnessDeaths)}`);
-console.log(`  Traits:    ${topOf(traitDeaths)}`);
-console.log('\nSupreme Appeals — 200 drafted runs/archetype (+10% Jury, +12% Poise, 55% Sweat carry, Double Boss Twist)');
-console.log('-----------------------------------------------------------------------------');
-console.log('Archetype      | Run Win% | Avg Trials | Avg Turns | Deaths [T1 T2 T3 T4 T5]');
-console.log('-----------------------------------------------------------------------------');
-for (const archetype of roster.archetypes) {
-  let wins = 0;
-  let trialsSum = 0;
-  let turnsSum = 0;
-  const deathBuckets = [0, 0, 0, 0, 0];
-  for (let s = 1; s <= RUNS_PER_ARCH; s++) {
-    const r = runFullDraftedRun(s * 2027, archetype, true, 'SUPREME');
-    if (r.won) wins += 1;
-    trialsSum += r.trialsWon;
-    turnsSum += r.turns;
-    if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 5) {
-      deathBuckets[r.diedAtTrial - 1]! += 1;
-    }
-  }
-  const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
-  console.log(
-    `${archetype.padEnd(14)} | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(7)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | [${bucketStr}]`,
-  );
-}
-console.log('-----------------------------------------------------------------------------');
+console.log('-----------------------------------------------------------------------------------------');
 console.log('All simulation runs completed with zero invariant violations.');

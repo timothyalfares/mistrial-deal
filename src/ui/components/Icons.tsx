@@ -207,6 +207,8 @@ export function CardEmblem({ card, size = 24 }: { card: AnyCardDefinition; size?
         return <ShieldIcon size={size} />;
       case 'CHAOS_GREMLIN':
         return <FlameIcon size={size} />;
+      case 'NEUTRAL':
+        return <GavelIcon size={size} />;
     }
   }
   return <GavelIcon size={size} />;

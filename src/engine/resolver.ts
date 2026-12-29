@@ -487,15 +487,21 @@ export function resolvePlayCard(
 
   // Step 3: Snapshot pre-state
   const preEvidence = state.evidenceStacks;
+  const preDrama = state.drama;
 
   // Step 4: Drama update
   const dramaDelta = (effects.drama ?? 0) + getRelicDramaBonus(state, card);
   state = applyDramaDelta(state, dramaDelta, events);
 
-  // Step 5: Block & Self-Sweat
+  // Step 5: Block & Self-Sweat (including Drama Cash-Out scaling)
+  const dramaBlockGain =
+    effects.blockFromDramaRatio !== undefined
+      ? Math.floor(state.drama * effects.blockFromDramaRatio)
+      : 0;
   const blockGain =
     (effects.block ?? 0) +
     (effects.blockPerSanction ?? 0) * state.sanctionsCount +
+    dramaBlockGain +
     getRelicBlockBonus(state, card);
   let block = state.block + blockGain;
   let sweat = state.sweat;
@@ -505,6 +511,10 @@ export function resolvePlayCard(
     } else if (effects.sweat < 0) {
       sweat = Math.max(0, sweat + effects.sweat);
     }
+  }
+  if (effects.sweatCoolFromDramaRatio !== undefined && state.drama > 0) {
+    const cool = Math.floor(state.drama * effects.sweatCoolFromDramaRatio);
+    if (cool > 0) sweat = Math.max(0, sweat - cool);
   }
   state = { ...state, block, sweat };
 
@@ -525,6 +535,18 @@ export function resolvePlayCard(
   }
   if (effects.refundEnergyIfSanctioned !== undefined && state.sanctionsCount > 0) {
     state = { ...state, energy: state.energy + effects.refundEnergyIfSanctioned };
+  }
+  if (effects.refundEnergyAtTotalCircus !== undefined && state.drama === 100) {
+    state = { ...state, energy: state.energy + effects.refundEnergyAtTotalCircus };
+  }
+  if (effects.energy !== undefined && effects.energy !== 0) {
+    state = { ...state, energy: Math.max(0, state.energy + effects.energy) };
+  }
+  if (effects.nextTurnEnergyPenalty !== undefined && effects.nextTurnEnergyPenalty > 0) {
+    state = {
+      ...state,
+      nextTurnEnergyPenalty: (state.nextTurnEnergyPenalty ?? 0) + effects.nextTurnEnergyPenalty,
+    };
   }
 
   // Step 7: Evidence & GOTCHA! resolution
@@ -701,6 +723,10 @@ export function resolvePlayCard(
     effects.juryFromBlockRatio !== undefined
       ? Math.floor(state.block * effects.juryFromBlockRatio)
       : 0;
+  const dramaRatioJury =
+    effects.juryFromDramaRatio !== undefined
+      ? Math.floor(Math.max(preDrama, state.drama) * effects.juryFromDramaRatio)
+      : 0;
   const totalCircusCardBonus =
     state.drama === 100 && effects.bonusAtTotalCircus !== undefined
       ? effects.bonusAtTotalCircus
@@ -728,6 +754,7 @@ export function resolvePlayCard(
     (effects.jury ?? 0) +
     (effects.juryPerSanction ?? 0) * state.sanctionsCount +
     blockRatioJury +
+    dramaRatioJury +
     (gotchaTriggered ? gotchaBonusJury : 0) +
     showmanTierBonus +
     juryArchetypeBonus +
@@ -752,6 +779,11 @@ export function resolvePlayCard(
       finalJury = Math.floor(finalJury * 1.25);
     }
     state = { ...state, juryScore: state.juryScore + finalJury };
+  }
+
+  // Cash Out Drama resets Drama to 0 AFTER Jury/Block/Sweat-cool scaling and TOTAL CIRCUS ×1.5!
+  if (effects.cashOutDrama === true && state.drama > 0) {
+    state = { ...state, drama: 0 };
   }
 
   // Flip any individual juror seats crossed by Jury gains on this play
@@ -971,7 +1003,8 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     });
   }
 
-  let nextEnergy = state.maxEnergy;
+  const energyPenalty = state.nextTurnEnergyPenalty ?? 0;
+  let nextEnergy = Math.max(0, state.maxEnergy - energyPenalty);
   let triggeredRelicsThisTurn: string[] = [];
   if (state.drama === 100 && hasRelic(state, 'rel_11')) {
     nextEnergy += 1;
@@ -1001,6 +1034,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     block: retainedBlock,
     sweat: startOfTurnSweat,
     energy: nextEnergy,
+    nextTurnEnergyPenalty: 0,
     triggeredRelicsThisTurn,
     witnessHitsThisTurn: 0,
     cardsPlayedThisTurn: 0,

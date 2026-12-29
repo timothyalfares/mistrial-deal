@@ -11,6 +11,7 @@ import { getDramaTier } from '../engine/state';
 import type { PlaySfxOptions, SfxId } from '../types/platform';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
+import { BossTwistBanner } from './components/BossTwistBanner';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { DetailModal } from './components/DetailModal';
 import { EventStamps, type StampItem } from './components/EventStamps';
@@ -770,8 +771,36 @@ export function MobileCombatView({
         key={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
         trialKey={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
         headlineText={state.mediaHeadlineText}
+        summary={state.mediaHeadlineSummary}
         statTag={state.mediaHeadlineStatTag}
+        {...(onPlaySfx ? { onDismiss: () => onPlaySfx('ui_click') } : {})}
       />
+
+      {state.bossTwistTriggered && state.bossTwistId !== null && !state.bossTwist2Triggered && (
+        <BossTwistBanner
+          key={`${state.seed}_${state.trialId}_twist1_${state.bossTwistId}`}
+          twistKey={`${state.seed}_${state.trialId}_twist1_${state.bossTwistId}`}
+          phaseLabel="Phase II"
+          twistName={state.bossTwistName}
+          twistSummary={state.bossTwistSummary}
+          witnessName={witnessName}
+          witnessPortraitSrc={witnessSrc}
+          {...(onPlaySfx ? { onDismiss: () => onPlaySfx('ui_click') } : {})}
+        />
+      )}
+
+      {state.bossTwist2Triggered && state.bossTwist2Id !== null && (
+        <BossTwistBanner
+          key={`${state.seed}_${state.trialId}_twist2_${state.bossTwist2Id}`}
+          twistKey={`${state.seed}_${state.trialId}_twist2_${state.bossTwist2Id}`}
+          phaseLabel="Final Form"
+          twistName={state.bossTwist2Name}
+          twistSummary={state.bossTwist2Summary}
+          witnessName={witnessName}
+          witnessPortraitSrc={witnessSrc}
+          {...(onPlaySfx ? { onDismiss: () => onPlaySfx('ui_click') } : {})}
+        />
+      )}
 
       {detail === 'STAND' && (
         <DetailModal kicker={caseTitle} title={prosecutorName} onClose={() => setDetail(null)}>

@@ -1,5 +1,8 @@
 export type Archetype = 'INVESTIGATOR' | 'SHOWMAN' | 'STONEWALL' | 'CHAOS_GREMLIN';
 
+/** Card family identifier: either one of the 4 playable archetypes or draftable NEUTRAL cards. */
+export type CardArchetype = Archetype | 'NEUTRAL';
+
 export type CardType = 'SETUP' | 'ATTACK' | 'DEFENSE' | 'PAYOFF' | 'SANCTION';
 
 export type CardRarity = 'COMMON' | 'UNCOMMON' | 'RARE';
@@ -13,10 +16,17 @@ export interface CardEffects {
   contempt?: number;
   sweat?: number;
   draw?: number;
+  energy?: number;
+  nextTurnEnergyPenalty?: number;
   exhaust?: boolean;
   refundEnergyOnGotcha?: number;
   drawOnGotcha?: number;
   bonusAtTotalCircus?: number;
+  refundEnergyAtTotalCircus?: number;
+  cashOutDrama?: boolean;
+  juryFromDramaRatio?: number;
+  blockFromDramaRatio?: number;
+  sweatCoolFromDramaRatio?: number;
   juryPerSanction?: number;
   witnessPerSanction?: number;
   blockPerSanction?: number;
@@ -33,7 +43,7 @@ export interface CardUpgradeOverride {
 export interface CardDefinition {
   id: string;
   name: string;
-  archetype: Archetype;
+  archetype: CardArchetype;
   cost: number;
   type: CardType;
   rarity?: CardRarity;
