@@ -688,6 +688,17 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </div>
 
           <div className="hud-util-row">
+            <button
+              type="button"
+              className="btn btn--sm hud-state-btn"
+              onClick={() => setInspect({ kind: 'CASE_STATE' })}
+              aria-label="Case state and relics"
+              title="Case state, judge rule & relics"
+            >
+              <span className="hud-util-glyph" aria-hidden="true">
+                State{state.relicIds.length > 0 ? ` (${state.relicIds.length})` : ''}
+              </span>
+            </button>
             {externalCombat?.onOpenGuide && (
               <button
                 type="button"
@@ -696,7 +707,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 aria-label="Quick guide"
                 title="Quick guide"
               >
-                <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
+                <span className="hud-util-glyph" aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
               </button>
             )}
             {externalCombat?.onToggleMute && (
@@ -993,7 +1004,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             >
               {dealReady ? (
                 <>
-                  <span>Cut a Deal · 2E</span>
+                  <span>Cut a Deal · 2 Energy</span>
                   <span className="deal-btn__sub tnum">
                     −{Math.floor(state.sweat / 2)} Sw · +{dealPenalty} Jury · +1S
                   </span>

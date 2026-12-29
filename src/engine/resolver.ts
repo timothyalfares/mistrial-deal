@@ -468,7 +468,7 @@ export function resolvePlayCard(
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_15',
-      detail: 'Bailiff’s Donut! Contempt Fine cost 0E & +8 Jury',
+      detail: 'Bailiff’s Donut! Contempt Fine cost 0 Energy & +8 Jury',
     });
   }
   if (usedBrokenWatch) {

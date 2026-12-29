@@ -21,18 +21,18 @@
         "inv_05", "inv_05",
         "neu_01", "neu_02",
         "inv_06",
-        "sto_03"
+        "neu_07"
       ]
     },
     "SHOWMAN": {
       "startingRelicId": "rel_10",
       "cardIds": [
         "sho_01", "sho_01",
-        "sho_04", "sho_04",
+        "sho_05", "sho_05",
         "sho_06", "sho_06",
-        "sho_05",
-        "neu_01",
-        "sto_03", "sto_03"
+        "neu_01", "neu_02",
+        "sho_04",
+        "neu_07"
       ]
     },
     "STONEWALL": {
@@ -55,7 +55,8 @@
         "cha_07", "cha_07",
         "cha_08",
         "neu_01", "neu_04",
-        "sto_03", "sto_03"
+        "cha_05",
+        "neu_07"
       ]
     }
   },
@@ -73,7 +74,7 @@
     { "id": "sho_01", "name": "Grandstanding", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 10, "drama": 20 } },
     { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "drama": 20, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "drama": 25, "draw": 2 } } },
     { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 14, "drama": 35, "block": 6, "sweat": -3 }, "upgrade": { "cost": 1 } },
-    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 5, "drama": 18 } },
+    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 2, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 11, "drama": 28 }, "upgrade": { "effects": { "block": 14, "drama": 34 } } },
     { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "drama": 25, "contempt": 22 } },
     { "id": "sho_06", "name": "Take a Bow", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "blockFromDramaRatio": 0.1, "cashOutDrama": true }, "upgrade": { "effects": { "block": 3, "blockFromDramaRatio": 0.12 } } },
     { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 10, "juryFromDramaRatio": 0.16, "cashOutDrama": true }, "upgrade": { "effects": { "jury": 14, "juryFromDramaRatio": 0.2 } } },
@@ -106,7 +107,7 @@
     { "id": "neu_04", "name": "Cheap Shot", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 8, "contempt": 22 }, "upgrade": { "effects": { "jury": 11, "contempt": 18 } } },
     { "id": "neu_05", "name": "Midnight Oil", "archetype": "NEUTRAL", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "draw": 2, "sweat": 2, "exhaust": true }, "upgrade": { "effects": { "sweat": 0 } } },
     { "id": "neu_06", "name": "Bench Appeal", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "witness": -5, "contempt": 24 }, "upgrade": { "effects": { "jury": 12, "witness": -7 } } },
-    { "id": "neu_07", "name": "Emergency Sidebar", "archetype": "NEUTRAL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 11, "sweat": -4, "contempt": -14 }, "upgrade": { "effects": { "block": 15, "sweat": -6 } } },
+    { "id": "neu_07", "name": "Emergency Sidebar", "archetype": "NEUTRAL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 10, "sweat": -2, "contempt": -12 }, "upgrade": { "effects": { "block": 13, "sweat": -3, "contempt": -16 } } },
     { "id": "neu_08", "name": "Borrow Time", "archetype": "NEUTRAL", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "energy": 1, "nextTurnEnergyPenalty": 1, "exhaust": true }, "upgrade": { "effects": { "draw": 1 } } },
     { "id": "neu_09", "name": "Perry Mason Moment", "archetype": "NEUTRAL", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 18, "witness": -12, "exhaust": true }, "upgrade": { "effects": { "jury": 22, "witness": -16 } } },
     { "id": "neu_10", "name": "Pro Bono Miracle", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "sweat": -7, "contempt": -22, "block": 5, "exhaust": true }, "upgrade": { "effects": { "sweat": -10, "block": 7 } } },

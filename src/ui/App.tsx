@@ -323,10 +323,10 @@ function playFeedbackSfx(
         push({ id: 'tipping_point', priority: 85, delaySec: 0.1, pitchScale: 1.0, haptic: 'medium' });
         push({ id: 'gavel', priority: 83, delaySec: 0.2, volumeScale: 0.75, pitchScale: 0.94, haptic: 'medium' });
       } else {
-        push({ id: 'turn_start', priority: 52, delaySec: 0.15 });
+        push({ id: 'turn_start', priority: 52, delaySec: 0.04 });
       }
     }
-    const drawBaseDelay = turnStarted.turn > 1 ? 0.22 : 0.12;
+    const drawBaseDelay = turnStarted.turn > 1 ? 0.06 : 0.03;
     const drawTicks = Math.min(3, turnStarted.drawnCount);
     for (let i = 0; i < drawTicks; i++) {
       push({
@@ -334,7 +334,7 @@ function playFeedbackSfx(
         priority: 36 - i,
         volumeScale: 0.75,
         pan: -0.22 + i * 0.22,
-        delaySec: drawBaseDelay + i * 0.055,
+        delaySec: drawBaseDelay + i * 0.045,
       });
     }
   }

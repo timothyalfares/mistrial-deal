@@ -6,6 +6,7 @@ import { DetailModal } from './DetailModal';
 import { JurorPerkBadge, JuryBox } from './JuryBox';
 
 export type DesktopInspect =
+  | { kind: 'CASE_STATE' }
   | { kind: 'WITNESS' }
   | { kind: 'JUDGE' }
   | { kind: 'JURY' }
@@ -54,6 +55,76 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   onClose,
 }: CombatInspectModalsProps) {
   if (!inspect) return null;
+
+  if (inspect.kind === 'CASE_STATE') {
+    const judgeName = state.judgeName ?? trial.judgeName;
+    const judgeRule = state.judgeRuleSummary ?? trial.judgeRuleSummary;
+    return (
+      <DetailModal kicker={`Turn ${state.turn} · Case State`} title={caseTitle} onClose={onClose}>
+        {judgeName && judgeRule && (
+          <div className="detail-section">
+            <span className="detail-label">Presiding Judge · {judgeName}</span>
+            <span>{judgeRule}</span>
+          </div>
+        )}
+        {state.juryProfileName && state.juryProfileSummary && (
+          <div className="detail-section">
+            <span className="detail-label">Jury Mood · {state.juryProfileName}</span>
+            <span>{state.juryProfileSummary}</span>
+          </div>
+        )}
+        {state.witnessTraitName && state.witnessTraitSummary && (
+          <div className="detail-section">
+            <span className="detail-label">Witness Quirk · {state.witnessTraitName}</span>
+            <span>{state.witnessTraitSummary}</span>
+          </div>
+        )}
+        {state.mediaHeadlineText && state.mediaHeadlineSummary && (
+          <div className="detail-section">
+            <span className="detail-label">Breaking News</span>
+            <span>
+              <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
+            </span>
+          </div>
+        )}
+        {state.bossTwistTriggered && state.bossTwistName && (
+          <div className="detail-section">
+            <span className="detail-label">Phase II Twist</span>
+            <span>
+              <strong>{state.bossTwistName}</strong> — {state.bossTwistSummary}
+            </span>
+          </div>
+        )}
+        {state.bossTwist2Triggered && state.bossTwist2Name && (
+          <div className="detail-section">
+            <span className="detail-label">Final Form Twist</span>
+            <span>
+              <strong>{state.bossTwist2Name}</strong> — {state.bossTwist2Summary}
+            </span>
+          </div>
+        )}
+        <div className="detail-section">
+          <span className="detail-label">Active Stash ({state.relicIds.length})</span>
+          {state.relicIds.length === 0 ? (
+            <span>No relics yet.</span>
+          ) : (
+            state.relicIds.map((id) => {
+              const relic = relicById.get(id);
+              return (
+                <span key={id}>
+                  <strong>{relic?.name ?? id}</strong> — {relic?.effect ?? ''}
+                </span>
+              );
+            })
+          )}
+        </div>
+        <div className="detail-section">
+          <span className="detail-label">Witness Quote</span>
+          <span className="detail-quote">{witnessQuote}</span>
+        </div>
+      </DetailModal>
+    );
+  }
 
   if (inspect.kind === 'WITNESS') {
     return (
@@ -232,7 +303,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             <strong>{state.sanctionsCount}</strong>.
           </span>
           <span>
-            At 100 Contempt, resets to 0 and adds a <strong>Contempt Fine</strong> (1E &amp; 2 Sweat
+            At 100 Contempt, resets to 0 and adds a <strong>Contempt Fine</strong> (1 Energy &amp; 2 Sweat
             to clear, or +3 unblocked Sweat if left in hand).
           </span>
         </div>
@@ -279,7 +350,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
               onConfirmDeal?.();
             }}
           >
-            Sign Deal · 2E
+            Sign Deal · 2 Energy
           </button>
         </div>
       </DetailModal>

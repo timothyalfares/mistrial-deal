@@ -80,7 +80,7 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout guide-callout--chaos">
           <AlertIcon size={14} />
           <span>
-            <strong>Contempt 100%:</strong> Adds a Fine curse (1E &amp; 2 Sweat to clear, or +3
+            <strong>Contempt 100%:</strong> Adds a Fine curse (1 Energy &amp; 2 Sweat to clear, or +3
             Sweat left in hand).
           </span>
         </div>
@@ -103,7 +103,7 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout">
           <BoltIcon size={14} />
           <span>
-            <strong>Exhaust</strong> removes a card for the trial. <strong>Next Turn −1E</strong>{' '}
+            <strong>Exhaust</strong> removes a card for the trial. <strong>Next Turn −1 Energy</strong>{' '}
             borrows Energy for a clutch turn.
           </span>
         </div>

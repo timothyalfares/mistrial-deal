@@ -655,7 +655,7 @@ export function MobileCombatView({
                   }
                 }}
               >
-                {dealReady ? 'Cut Deal · 2E' : `Deal @ ${dealThreshold}`}
+                {dealReady ? 'Cut Deal · 2 Energy' : `Deal @ ${dealThreshold}`}
               </button>
             )}
           </div>
@@ -923,7 +923,7 @@ export function MobileCombatView({
       {detail === 'CONTEMPT' && (
         <DetailModal kicker="Bench Patience" title="Contempt & Sanctions" onClose={() => setDetail(null)}>
           <div className="detail-section">
-            <span>Sanctions: <strong>{state.sanctionsCount}</strong>. At 100 Contempt, resets to 0 and adds a Contempt Fine (+3 unplayed Sweat or 1E + 2 Sweat to exhaust).</span>
+            <span>Sanctions: <strong>{state.sanctionsCount}</strong>. At 100 Contempt, resets to 0 and adds a Contempt Fine (+3 unplayed Sweat or 1 Energy + 2 Sweat to exhaust).</span>
           </div>
         </DetailModal>
       )}

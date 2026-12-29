@@ -45,7 +45,7 @@
 /* ─── Top Floating Telemetry Bar ─── */
 .combat-hud {
   display: grid;
-  grid-template-columns: minmax(248px, 310px) minmax(190px, 1fr) minmax(344px, 430px);
+  grid-template-columns: minmax(240px, 300px) minmax(180px, 1fr) minmax(388px, 470px);
   align-items: start;
   gap: 16px;
   padding: 14px 22px 0;
@@ -228,8 +228,8 @@
 .hud-meters-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(84px, 0.9fr) minmax(112px, 1.2fr) minmax(98px, 1.1fr);
-  gap: 12px;
+  grid-template-columns: minmax(90px, 0.92fr) minmax(150px, 1.48fr) minmax(108px, 1.08fr);
+  gap: 14px;
 }
 
 .hud-mini-meter {
@@ -245,7 +245,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   padding: 2px 4px;
-  margin: -2px -4px;
+  margin: 0;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -261,6 +261,14 @@
 }
 
 .hud-meter-head {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.hud-meters-grid .hud-meter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -285,6 +293,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.hud-state-btn {
+  display: none;
 }
 
 .hud-abandon-confirm {
@@ -1187,7 +1199,7 @@
     min-width: 0;
   }
   .hud-meters-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.45fr) minmax(0, 1.12fr);
     gap: 10px;
     padding: 8px 10px;
   }
@@ -1253,7 +1265,7 @@
     letter-spacing: 0.04em;
   }
   .hud-meters-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.42fr) minmax(0, 1.2fr);
     gap: 10px;
     padding: 7px 9px;
   }
@@ -2852,6 +2864,8 @@
 .docket-enter-pill {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: rgba(32, 180, 118, 0.22);
@@ -3463,13 +3477,15 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    rgba(32, 180, 118, 0.22) 0%,
-    rgba(11, 13, 18, 0.88) 55%,
-    rgba(11, 13, 18, 0.96) 100%
-  );
-  backdrop-filter: blur(10px);
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(32, 180, 118, 0.16) 0%,
+      transparent 60%
+    ),
+    rgba(8, 10, 15, 0.9);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   animation: trialWinFade 180ms ease-out both;
 }
 
@@ -3477,7 +3493,7 @@
   width: min(440px, 100%);
   padding: 28px 26px;
   border-radius: var(--radius-lg);
-  background: rgba(19, 22, 31, 0.96);
+  background: rgba(19, 22, 31, 0.98);
   border: 1px solid rgba(32, 180, 118, 0.55);
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(32, 180, 118, 0.2);
   display: flex;
@@ -4994,10 +5010,10 @@
 
 /* Compact Landscape Phones (e.g. 844×390, 667×375, 932×430) */
 @media (max-height: 520px) and (orientation: landscape) {
-  /* ─── Combat Stage (Non-overlapping 3-band grid for iPhone 14 Pro 852×393 etc.) ─── */
+  /* ─── Combat Stage: decluttered 3-band layout (Judge/Relics/Title tucked in State button) ─── */
   .combat-hud {
-    grid-template-columns: 124px minmax(0, 1fr) auto;
-    gap: 6px;
+    grid-template-columns: minmax(112px, 148px) minmax(0, 1fr) auto;
+    gap: 8px;
     padding: max(4px, var(--safe-top)) max(12px, var(--safe-right)) 0
       max(12px, var(--safe-left));
     align-items: center;
@@ -5038,42 +5054,16 @@
   }
 
   .hud-center {
-    gap: 3px;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .hud-trial-bar {
-    max-width: 100%;
-    padding: 3px 9px;
-    gap: 6px;
-    overflow: hidden;
-  }
-
-  .hud-trial-brand {
-    font-size: 0.66rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .hud-trial-sep {
-    display: none;
-  }
-
-  .hud-trial-meta {
-    display: none;
-  }
-
-  .hud-ticker {
     display: none;
   }
 
   .hud-right {
+    grid-column: 2 / 4;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
   }
 
   .hud-meters-grid {
@@ -5085,7 +5075,7 @@
   }
 
   .hud-mini-meter {
-    min-width: 58px;
+    min-width: 62px;
     gap: 3px;
   }
 
@@ -5098,6 +5088,10 @@
     padding: 0 3px;
   }
 
+  .hud-state-btn {
+    display: inline-flex;
+  }
+
   .hud-util-row {
     gap: 4px;
     flex-shrink: 0;
@@ -5107,12 +5101,12 @@
     min-height: 28px;
     min-width: 28px;
     height: 28px;
-    padding: 0 7px;
-    font-size: 0.6rem;
+    padding: 0 8px;
+    font-size: 0.62rem;
     gap: 4px;
   }
 
-  .hud-util-row .btn--sm span {
+  .hud-util-row .btn--sm span:not(.hud-util-glyph) {
     display: none;
   }
 
@@ -5121,21 +5115,23 @@
   }
 
   .combat-arena {
-    display: grid;
-    grid-template-columns: minmax(96px, 146px) minmax(0, 1fr) minmax(118px, 162px);
+    display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
     min-height: 0;
     overflow: hidden;
     padding: 2px max(12px, var(--safe-right)) 2px max(12px, var(--safe-left));
   }
 
+  .arena-rail--left,
+  .arena-rail--right {
+    display: none;
+  }
+
   .witness-stage {
-    grid-column: 2;
-    justify-self: center;
-    gap: 10px;
+    gap: 14px;
     min-width: 0;
-    max-width: 100%;
+    max-width: min(560px, 100%);
   }
 
   .witness-card {
@@ -5144,8 +5140,8 @@
   }
 
   .witness-portrait {
-    width: 62px;
-    height: 68px;
+    width: 66px;
+    height: 70px;
     border-radius: 8px;
   }
 
@@ -5156,181 +5152,113 @@
   }
 
   .witness-meta {
-    min-width: 98px;
-    max-width: 136px;
+    min-width: 108px;
+    max-width: 152px;
     width: auto;
     padding: 2px 6px;
     gap: 1px;
   }
 
   .witness-name {
-    font-size: 0.6rem;
+    font-size: 0.62rem;
     line-height: 1.15;
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: center;
   }
 
   .witness-poise-row {
-    font-size: 0.5rem;
+    font-size: 0.52rem;
     gap: 3px;
   }
 
   .witness-dialogue {
     width: auto;
     min-width: 0;
-    max-width: 215px;
+    max-width: 280px;
     gap: 4px;
   }
 
   .witness-caption {
-    padding: 4px 8px;
-    font-size: 0.66rem;
-    line-height: 1.2;
-    border-radius: var(--radius-sm);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: none;
   }
 
   .intent-card {
-    padding: 4px 8px;
-    gap: 1px;
+    padding: 6px 10px;
+    gap: 2px;
     border-radius: var(--radius-sm);
   }
 
   .intent-card__kicker {
-    font-size: 0.48rem;
+    font-size: 0.5rem;
   }
 
   .intent-card__move {
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .intent-card__impact {
-    font-size: 0.54rem;
-    gap: 3px;
+    font-size: 0.58rem;
+    gap: 4px;
     margin-top: 1px;
   }
 
   .intent-badge {
-    font-size: 0.5rem;
-    padding: 1px 4px;
+    font-size: 0.52rem;
+    padding: 1px 5px;
   }
 
-  .arena-rail {
-    position: static;
-    transform: none;
-    bottom: auto;
-    left: auto;
-    right: auto;
-    gap: 3px;
-    max-height: 100%;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .arena-rail::-webkit-scrollbar {
-    display: none;
-  }
-
-  .arena-rail--left {
-    grid-column: 1;
-    max-width: none;
-    align-items: stretch;
-  }
-
-  .arena-rail--right {
-    grid-column: 3;
-    max-width: none;
-    align-items: stretch;
-  }
-
-  .relic-pill {
-    padding: 3px 6px;
-    font-size: 0.54rem;
-    gap: 4px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .relic-pill__tip {
-    display: none;
-  }
-
-  .judge-card {
-    padding: 4px 7px;
-    border-radius: var(--radius-sm);
-    gap: 1px;
-  }
-
-  .judge-card__name {
-    font-size: 0.5rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .judge-card__rule {
-    font-size: 0.56rem;
-    line-height: 1.18;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* Bottom Action Desk & Card Hand */
+  /* Bottom Action Desk & Spacious Card Hand */
   .combat-desk {
-    grid-template-columns: 112px minmax(0, 1fr) 114px;
-    gap: 6px;
-    padding: 2px max(12px, var(--safe-right)) max(4px, var(--safe-bottom))
+    grid-template-columns: 98px minmax(0, 1fr) 98px;
+    gap: 8px;
+    padding: 2px max(12px, var(--safe-right)) max(6px, var(--safe-bottom))
       max(12px, var(--safe-left));
     align-items: end;
   }
 
   .desk-col-left,
   .desk-col-right {
-    gap: 5px;
+    gap: 4px;
   }
 
   .energy-dial {
-    padding: 5px 8px;
+    padding: 5px 7px;
     border-radius: var(--radius-sm);
-    gap: 6px;
+    gap: 5px;
   }
 
   .energy-dial__num {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
   .energy-pips {
-    gap: 3px;
+    gap: 2.5px;
   }
 
   .energy-pip {
-    width: 6px;
-    height: 13px;
+    width: 5px;
+    height: 12px;
   }
 
   .desk-status-row,
   .desk-piles-row {
-    gap: 4px;
+    gap: 3px;
   }
 
   .status-chip {
     padding: 4px 5px;
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     gap: 3px;
   }
 
   .pile-chip {
-    padding: 4px 6px;
-    font-size: 0.58rem;
+    padding: 4px 5px;
+    font-size: 0.56rem;
   }
 
   .pile-label-full {
@@ -5342,48 +5270,76 @@
   }
 
   .combat-hand {
-    min-height: 120px;
-    padding: 4px 4px 6px;
-    gap: 5px;
+    min-height: 176px;
+    padding: 6px 6px 4px;
+    gap: 6px;
+    align-items: flex-end;
   }
 
   .combat-hand-slot {
-    width: 118px;
-    height: 124px;
-    flex: 0 1 118px;
+    width: 146px;
+    height: 178px;
+    flex: 0 1 146px;
+  }
+
+  .combat-hand-slot .md-card__art {
+    flex: 0 0 66px;
+    height: 66px;
   }
 
   .combat-hand-slot:hover {
-    transform: translateY(-6px) rotate(0deg) scale(1.03);
+    transform: translateY(-8px) rotate(0deg) scale(1.04);
   }
 
   .combat-hand--crowded .combat-hand-slot:not(:first-child) {
-    margin-left: -24px;
+    margin-left: -18px;
   }
 
   .deal-btn {
-    padding: 5px 6px;
-    font-size: 0.54rem;
+    padding: 5px 5px;
+    font-size: 0.52rem;
   }
 
   .end-turn-btn {
-    padding: 9px 10px;
+    padding: 9px 8px;
     justify-content: center;
     border-radius: var(--radius-sm);
   }
 
   .end-turn-btn__main {
-    font-size: 0.74rem;
-    gap: 5px;
+    font-size: 0.72rem;
+    gap: 4px;
   }
 
   .end-turn-btn__main svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 
   .end-turn-btn__key {
     display: none;
+  }
+
+  /* Compact Draft Screen so Skip Draft sits above 390px fold */
+  .run-header {
+    padding: 8px 16px;
+  }
+
+  .run-main {
+    padding: 6px 14px;
+  }
+
+  .draft-cards-row {
+    gap: 12px;
+    padding: 2px 0;
+  }
+
+  .draft-cards-row .md-card {
+    min-height: 204px;
+  }
+
+  .run-footer {
+    padding: 6px 16px;
   }
 
   /* ─── Title Screen (Compact Landscape) ─── */

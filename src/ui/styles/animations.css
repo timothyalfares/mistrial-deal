@@ -532,6 +532,20 @@
   align-items: flex-end;
 }
 
+/* Desktop HUD places utility buttons (? / Audio / Abandon) directly beneath the meters,
+   so anchor meter delta popups below that row and drift them downward into open space. */
+.combat-stage .float-layer--sweat,
+.combat-stage .float-layer--drama,
+.combat-stage .float-layer--contempt {
+  top: calc(100% + 58px);
+}
+
+.combat-stage .float-layer--sweat .float-pop,
+.combat-stage .float-layer--drama .float-pop,
+.combat-stage .float-layer--contempt .float-pop {
+  animation-name: floatPopDrop;
+}
+
 .float-layer--desk {
   bottom: calc(100% + 52px);
   left: 50%;
@@ -608,6 +622,28 @@
   100% {
     opacity: 0;
     transform: translate3d(0, -38px, 0) scale(0.92);
+  }
+}
+
+@keyframes floatPopDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 0) scale(1.08);
+  }
+  34% {
+    transform: translate3d(0, 8px, 0) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(0, 20px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.92);
   }
 }
 
@@ -932,7 +968,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 47;
+  z-index: 54;
   overflow: hidden;
 }
 
@@ -1089,7 +1125,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 48;
+  z-index: 56;
   overflow: hidden;
   display: flex;
   align-items: center;

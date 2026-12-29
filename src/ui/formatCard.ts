@@ -69,7 +69,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.refundEnergyAtTotalCircus !== undefined && fx.refundEnergyAtTotalCircus > 0) {
     items.push({
-      text: `+${fx.refundEnergyAtTotalCircus}E at CIRCUS`,
+      text: `+${fx.refundEnergyAtTotalCircus} Energy at CIRCUS`,
       tone: 'drama',
     });
   }
@@ -164,7 +164,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.nextTurnEnergyPenalty !== undefined && fx.nextTurnEnergyPenalty > 0) {
     items.push({
-      text: `Next Turn: −${fx.nextTurnEnergyPenalty}E`,
+      text: `Next Turn: −${fx.nextTurnEnergyPenalty} Energy`,
       tone: 'danger',
     });
   }
@@ -189,7 +189,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.refundEnergyIfSanctioned !== undefined && fx.refundEnergyIfSanctioned > 0) {
     items.push({
-      text: `+${fx.refundEnergyIfSanctioned}E if Sanctioned`,
+      text: `+${fx.refundEnergyIfSanctioned} Energy if Sanctioned`,
       tone: 'contempt',
     });
   }

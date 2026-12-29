@@ -610,7 +610,7 @@ export function MobileCardHand({
                 onPlayCard(focusedIndex);
               }}
             >
-              <span>{focusedGotcha ? `SLAM GOTCHA! · ${focusedCost}E` : `Play · ${focusedCost}E`}</span>
+              <span>{focusedGotcha ? `SLAM GOTCHA! · ${focusedCost} Energy` : `Play · ${focusedCost} Energy`}</span>
               <span className="m-play-pill__hint">or drag up</span>
             </button>
           ) : (
