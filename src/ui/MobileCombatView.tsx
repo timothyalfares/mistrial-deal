@@ -633,7 +633,10 @@ export function MobileCombatView({
               className={`m-res-pill m-res-pill--evidence ${
                 state.evidenceStacks > 0 && hasGotchaPayoffInHand ? 'm-res-pill--hot' : ''
               }`}
-              onClick={() => setDetail('EVIDENCE')}
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setDetail('EVIDENCE');
+              }}
             >
               <FolderIcon size={11} /> {state.evidenceStacks} Ev
             </button>
@@ -646,6 +649,7 @@ export function MobileCombatView({
                   if (dealReady) {
                     onCutMistrialDeal();
                   } else {
+                    onPlaySfx?.('modal_open');
                     setDetail('SWEAT');
                   }
                 }}
@@ -656,18 +660,35 @@ export function MobileCombatView({
           </div>
 
           <div className="m-console-actions">
-            <button type="button" className="m-pile-btn" onClick={() => onOpenPile('DRAW')}>
+            <button
+              type="button"
+              className="m-pile-btn"
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                onOpenPile('DRAW');
+              }}
+            >
               <span className="m-pile-n tnum">{state.drawPile.length}</span>
               <span className="m-pile-l">Draw</span>
             </button>
-            <button type="button" className="m-pile-btn" onClick={() => onOpenPile('DISCARD')}>
+            <button
+              type="button"
+              className="m-pile-btn"
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                onOpenPile('DISCARD');
+              }}
+            >
               <span className="m-pile-n tnum">{state.discardPile.length}</span>
               <span className="m-pile-l">Disc</span>
             </button>
             <button
               type="button"
               className={`m-pile-btn ${state.exhaustPile.length === 0 ? 'm-pile-btn--dim' : ''}`}
-              onClick={() => onOpenPile('EXHAUST')}
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                onOpenPile('EXHAUST');
+              }}
             >
               <span className="m-pile-n tnum">{state.exhaustPile.length}</span>
               <span className="m-pile-l">Exh</span>

@@ -22,6 +22,7 @@ interface DocketMapViewProps {
   onOpenGuide?: () => void;
   onSelectNode: (nodeId: string) => void;
   onAbandonRun: () => void;
+  onPlaySfx?: (sfxId: 'ui_click' | 'modal_open') => void;
 }
 
 const NODE_KIND_LABEL: Record<DocketNode['kind'], string> = {
@@ -155,6 +156,7 @@ export function DocketMapView({
   onOpenGuide,
   onSelectNode,
   onAbandonRun,
+  onPlaySfx,
 }: DocketMapViewProps) {
   const [deckOpen, setDeckOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
@@ -215,7 +217,10 @@ export function DocketMapView({
             <button
               type="button"
               className="btn btn--sm docket-hdr-btn"
-              onClick={() => setDeckOpen(true)}
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setDeckOpen(true);
+              }}
             >
               <FolderIcon size={14} />
               <span>Deck ({runState.deckCardIds.length})</span>
@@ -418,7 +423,10 @@ export function DocketMapView({
                                 <button
                                   type="button"
                                   className="docket-rules-btn"
-                                  onClick={() => setRulesNodeId(node.id)}
+                                  onClick={() => {
+                                    onPlaySfx?.('modal_open');
+                                    setRulesNodeId(node.id);
+                                  }}
                                 >
                                   Rules
                                 </button>
@@ -444,7 +452,10 @@ export function DocketMapView({
                   key={id}
                   type="button"
                   className="tag tag--gold relic-chip-btn"
-                  onClick={() => setActiveRelicId(id)}
+                  onClick={() => {
+                    onPlaySfx?.('modal_open');
+                    setActiveRelicId(id);
+                  }}
                 >
                   {relic?.name ?? id}
                 </button>

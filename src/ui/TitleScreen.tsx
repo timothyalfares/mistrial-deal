@@ -13,6 +13,7 @@ interface TitleScreenProps {
   onToggleMute: () => void;
   onStartSelect: () => void;
   onResumeRun?: () => void;
+  onPlaySfx?: (sfxId: 'ui_click' | 'modal_open' | 'page_turn') => void;
 }
 
 const TEASER_CARDS = [
@@ -53,6 +54,7 @@ export function TitleScreen({
   onToggleMute,
   onStartSelect,
   onResumeRun,
+  onPlaySfx,
 }: TitleScreenProps) {
   const [showRules, setShowRules] = useState(false);
   const [showRecord, setShowRecord] = useState(false);
@@ -131,7 +133,10 @@ export function TitleScreen({
                 <button
                   type="button"
                   className="btn title-secondary-btn"
-                  onClick={() => setShowRules(true)}
+                  onClick={() => {
+                    onPlaySfx?.('modal_open');
+                    setShowRules(true);
+                  }}
                 >
                   How to Play
                 </button>
@@ -139,7 +144,10 @@ export function TitleScreen({
                   <button
                     type="button"
                     className="btn title-secondary-btn"
-                    onClick={() => setShowRecord(true)}
+                    onClick={() => {
+                      onPlaySfx?.('modal_open');
+                      setShowRecord(true);
+                    }}
                   >
                     Record{careerRecord.totalRuns > 0 ? ` (${careerRecord.totalWins}–${careerRecord.totalRuns - careerRecord.totalWins})` : ''}
                   </button>
@@ -166,7 +174,10 @@ export function TitleScreen({
                 <button
                   type="button"
                   className="btn title-secondary-btn"
-                  onClick={() => setShowRules(true)}
+                  onClick={() => {
+                    onPlaySfx?.('modal_open');
+                    setShowRules(true);
+                  }}
                 >
                   How to Play
                 </button>
@@ -174,7 +185,10 @@ export function TitleScreen({
                   <button
                     type="button"
                     className="btn title-secondary-btn"
-                    onClick={() => setShowRecord(true)}
+                    onClick={() => {
+                      onPlaySfx?.('modal_open');
+                      setShowRecord(true);
+                    }}
                   >
                     Record{careerRecord.totalRuns > 0 ? ` (${careerRecord.totalWins}–${careerRecord.totalRuns - careerRecord.totalWins})` : ''}
                   </button>
@@ -213,7 +227,11 @@ export function TitleScreen({
 
       {showRules && (
         <QuickGuideModal
-          onClose={() => setShowRules(false)}
+          onClose={() => {
+            onPlaySfx?.('ui_click');
+            setShowRules(false);
+          }}
+          onStepChange={() => onPlaySfx?.('page_turn')}
           finalActionLabel={savedRunLabel && onResumeRun ? 'Continue Case' : 'Pick Your Defender →'}
           onFinalAction={() => {
             setShowRules(false);
@@ -227,7 +245,13 @@ export function TitleScreen({
       )}
 
       {showRecord && careerRecord && (
-        <CaseHistoryModal record={careerRecord} onClose={() => setShowRecord(false)} />
+        <CaseHistoryModal
+          record={careerRecord}
+          onClose={() => {
+            onPlaySfx?.('ui_click');
+            setShowRecord(false);
+          }}
+        />
       )}
     </div>
   );

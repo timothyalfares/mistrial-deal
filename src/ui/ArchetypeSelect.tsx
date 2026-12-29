@@ -18,6 +18,7 @@ interface ArchetypeSelectProps {
   onResumeRun?: () => void;
   onDiscardSave?: () => void;
   onSelectArchetype: (archetype: Archetype, difficulty: RunDifficulty) => void;
+  onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'error_buzz') => void;
 }
 
 const ARCHETYPE_INFO: Record<
@@ -89,6 +90,7 @@ export function ArchetypeSelect({
   onResumeRun,
   onDiscardSave,
   onSelectArchetype,
+  onPlaySfx,
 }: ArchetypeSelectProps) {
   const isMobile = useIsMobile(640);
   const [selectedArch, setSelectedArch] = useState<Archetype>(
@@ -116,15 +118,18 @@ export function ArchetypeSelect({
     if (isMobile) {
       if (arch === selectedArch) {
         if (difficulty === 'SUPREME' && !archSupreme) {
+          onPlaySfx?.('error_buzz');
           return;
         }
         onSelectArchetype(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
         return;
       }
+      onPlaySfx?.('card_focus');
       setSelectedArch(arch);
       return;
     }
     if (difficulty === 'SUPREME' && !archSupreme) {
+      onPlaySfx?.('error_buzz');
       return;
     }
     onSelectArchetype(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
@@ -248,7 +253,10 @@ export function ArchetypeSelect({
               <button
                 type="button"
                 className={`difficulty-pill ${difficulty === 'STANDARD' ? 'difficulty-pill--active' : ''}`}
-                onClick={() => setDifficulty('STANDARD')}
+                onClick={() => {
+                  onPlaySfx?.('ui_click');
+                  setDifficulty('STANDARD');
+                }}
               >
                 Standard
               </button>
@@ -257,7 +265,10 @@ export function ArchetypeSelect({
                 className={`difficulty-pill difficulty-pill--supreme ${
                   difficulty === 'SUPREME' ? 'difficulty-pill--active' : ''
                 }`}
-                onClick={() => setDifficulty('SUPREME')}
+                onClick={() => {
+                  onPlaySfx?.('ui_click');
+                  setDifficulty('SUPREME');
+                }}
               >
                 Supreme
               </button>

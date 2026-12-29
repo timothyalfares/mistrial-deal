@@ -64,7 +64,12 @@ function parseSavedSession(raw: string | null): RunSession | null {
   }
 }
 
-function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): void {
+function playFeedbackSfx(
+  runEvents: RunEvent[],
+  combatEvents: CombatEvent[],
+  prevCombat: CombatState | null,
+  nextCombat: CombatState | null,
+): void {
   interface QueuedSfx {
     id: SfxId;
     priority: number;
@@ -91,6 +96,15 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
       e.type === 'BOSS_TWIST_TRIGGERED' ||
       e.type === 'MISTRIAL_DEAL_CUT',
   );
+  const sameTrial = prevCombat !== null && nextCombat !== null && prevCombat.trialId === nextCombat.trialId;
+  const dJury = sameTrial ? nextCombat.juryScore - prevCombat.juryScore : 0;
+  const dPoise = sameTrial ? nextCombat.witnessCredibility - prevCombat.witnessCredibility : 0;
+  const dBlock = sameTrial ? nextCombat.block - prevCombat.block : 0;
+  const dEv = sameTrial ? nextCombat.evidenceStacks - prevCombat.evidenceStacks : 0;
+  const dDrama = sameTrial ? nextCombat.drama - prevCombat.drama : 0;
+  const dContempt = sameTrial ? nextCombat.contempt - prevCombat.contempt : 0;
+  const dSweat = sameTrial ? nextCombat.sweat - prevCombat.sweat : 0;
+  const cardPlayed = combatEvents.some((e) => e.type === 'CARD_PLAYED');
 
   // Terminal / high-drama run outcomes
   if (runEvents.some((e) => e.type === 'RUN_ENDED' && e.outcome === 'VICTORY')) {
@@ -125,7 +139,7 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
     push({
       id: 'node_enter',
       priority: 65,
-      pitchScale: isTrial ? 0.92 : 1.05,
+      pitchScale: isTrial ? 0.94 : 1.06,
       haptic: isTrial ? 'medium' : 'light',
     });
   }
@@ -169,6 +183,9 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
   if (combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) {
     push({ id: 'sanction', priority: 82, pan: 0.2, haptic: 'heavy' });
   }
+  if (combatEvents.some((e) => e.type === 'JUROR_FLIPPED')) {
+    push({ id: 'juror_flip', priority: 79, pan: -0.22, delaySec: 0.08, haptic: 'light' });
+  }
   if (combatEvents.some((e) => e.type === 'JURY_TIPPING_POINT')) {
     push({ id: 'tipping_point', priority: 78, pan: -0.24, delaySec: 0.1, haptic: 'medium' });
   }
@@ -179,7 +196,7 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
     push({ id: 'fine_sting', priority: 72, pan: 0.24, haptic: 'medium' });
   }
   if (combatEvents.some((e) => e.type === 'JUDGE_RULE_TRIGGERED')) {
-    push({ id: 'gavel', priority: 66, volumeScale: 0.45, pitchScale: 1.15, delaySec: 0.09, haptic: 'light' });
+    push({ id: 'gavel', priority: 66, volumeScale: 0.55, pitchScale: 1.12, delaySec: 0.09, haptic: 'light' });
   }
   if (combatEvents.some((e) => e.type === 'WITNESS_RECOVERED')) {
     push({ id: 'witness_recover', priority: 52, pan: 0.12, delaySec: 0.16 });
@@ -187,14 +204,84 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
   if (combatEvents.some((e) => e.type === 'RELIC_TRIGGERED')) {
     push({ id: 'relic_proc', priority: 58, pan: -0.28, delaySec: 0.08 });
   }
-  if (combatEvents.some((e) => e.type === 'CARD_PLAYED')) {
+
+  // Rich per-card outcome feedback so every card feels punchy & distinct (never just a plop!)
+  if (cardPlayed) {
     push({
       id: 'card_play',
-      priority: hasHeroPayoff ? 40 : 75,
-      volumeScale: hasHeroPayoff ? 0.48 : 1,
+      priority: hasHeroPayoff ? 42 : 76,
+      volumeScale: hasHeroPayoff ? 0.55 : 0.95,
       delaySec: 0,
       haptic: 'light',
     });
+
+    if (dPoise < 0 && !combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) {
+      push({
+        id: 'poise_hit',
+        priority: 73,
+        volumeScale: Math.min(1.15, 0.8 + Math.abs(dPoise) * 0.04),
+        pitchScale: Math.min(1.16, 0.96 + Math.abs(dPoise) * 0.015),
+        pan: 0.16,
+        delaySec: 0.04,
+        haptic: 'light',
+      });
+    }
+    if (dJury > 0 && !gotchaEv && !combatEvents.some((e) => e.type === 'WITNESS_CRACKED')) {
+      const semis = Math.min(6, Math.floor(dJury / 3));
+      push({
+        id: 'jury_gain',
+        priority: 74,
+        volumeScale: Math.min(1.15, 0.82 + dJury * 0.02),
+        pitchScale: Math.pow(2, semis / 12),
+        pan: -0.14,
+        delaySec: dPoise < 0 ? 0.07 : 0.04,
+        haptic: 'light',
+      });
+    }
+    if (dBlock > 0) {
+      push({
+        id: 'block_gain',
+        priority: 71,
+        volumeScale: Math.min(1.12, 0.84 + dBlock * 0.025),
+        pan: -0.12,
+        delaySec: 0.045,
+        haptic: 'light',
+      });
+    }
+    if (dEv > 0) {
+      push({
+        id: 'evidence_gain',
+        priority: 70,
+        pitchScale: Math.min(1.22, 0.98 + (nextCombat?.evidenceStacks ?? 0) * 0.03),
+        pan: 0.08,
+        delaySec: 0.055,
+      });
+    }
+    if (dDrama > 0 && !combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) {
+      const dramaRatio = Math.min(1, (nextCombat?.drama ?? 0) / 100);
+      push({
+        id: 'drama_up',
+        priority: 68,
+        pitchScale: 0.94 + dramaRatio * 0.34,
+        delaySec: 0.06,
+      });
+    }
+    if (dContempt > 0 && !combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) {
+      push({
+        id: 'contempt_up',
+        priority: 67,
+        volumeScale: Math.min(1.15, 0.82 + dContempt * 0.01),
+        pan: 0.18,
+        delaySec: 0.065,
+      });
+    }
+    if (dSweat < 0) {
+      push({
+        id: 'sweat_cool',
+        priority: 69,
+        delaySec: 0.06,
+      });
+    }
   }
 
   const enemyAction = combatEvents.find((e) => e.type === 'ENEMY_ACTION_RESOLVED');
@@ -202,49 +289,58 @@ function playFeedbackSfx(runEvents: RunEvent[], combatEvents: CombatEvent[]): vo
     if (enemyAction.sweatBlocked > 0 && enemyAction.sweatTaken === 0) {
       push({ id: 'block', priority: 74, pan: -0.1, haptic: 'light' });
     } else if (enemyAction.sweatBlocked > 0 && enemyAction.sweatTaken > 0) {
-      push({ id: 'block', priority: 70, volumeScale: 0.72, pan: -0.12, haptic: 'light' });
+      push({ id: 'block', priority: 70, volumeScale: 0.78, pan: -0.12, haptic: 'light' });
       push({
         id: 'sweat_hit',
         priority: 75,
-        volumeScale: Math.min(1.15, 0.75 + enemyAction.sweatTaken * 0.025),
+        volumeScale: Math.min(1.18, 0.8 + enemyAction.sweatTaken * 0.025),
         pan: 0.24,
-        delaySec: 0.05,
+        delaySec: 0.055,
         haptic: 'medium',
       });
     } else if (enemyAction.sweatTaken > 0) {
       push({
         id: 'sweat_hit',
         priority: 75,
-        volumeScale: Math.min(1.15, 0.8 + enemyAction.sweatTaken * 0.025),
+        volumeScale: Math.min(1.18, 0.84 + enemyAction.sweatTaken * 0.025),
         pan: 0.24,
         haptic: 'medium',
       });
     }
+    if (enemyAction.dramaDelta > 0 && !combatEvents.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')) {
+      push({ id: 'drama_up', priority: 60, volumeScale: 0.78, delaySec: 0.11 });
+    }
+    if (enemyAction.contemptDelta > 0 && !combatEvents.some((e) => e.type === 'SANCTION_ISSUED')) {
+      push({ id: 'contempt_up', priority: 62, volumeScale: 0.85, pan: 0.2, delaySec: 0.11 });
+    }
   }
 
   const turnStarted = combatEvents.find((e) => e.type === 'TURN_STARTED');
-  if (turnStarted && turnStarted.type === 'TURN_STARTED' && turnStarted.turn > 1) {
-    if (turnStarted.turn === 8) {
-      // Closing Arguments dramatic bench cue!
-      push({ id: 'tipping_point', priority: 85, delaySec: 0.1, pitchScale: 1.0, haptic: 'medium' });
-      push({ id: 'gavel', priority: 83, delaySec: 0.2, volumeScale: 0.7, pitchScale: 0.94, haptic: 'medium' });
-    } else {
-      push({ id: 'turn_start', priority: 48, delaySec: 0.16 });
+  if (turnStarted && turnStarted.type === 'TURN_STARTED') {
+    if (turnStarted.turn > 1) {
+      if (turnStarted.turn === 8) {
+        // Closing Arguments dramatic bench cue!
+        push({ id: 'tipping_point', priority: 85, delaySec: 0.1, pitchScale: 1.0, haptic: 'medium' });
+        push({ id: 'gavel', priority: 83, delaySec: 0.2, volumeScale: 0.75, pitchScale: 0.94, haptic: 'medium' });
+      } else {
+        push({ id: 'turn_start', priority: 52, delaySec: 0.15 });
+      }
     }
+    const drawBaseDelay = turnStarted.turn > 1 ? 0.22 : 0.12;
     const drawTicks = Math.min(3, turnStarted.drawnCount);
     for (let i = 0; i < drawTicks; i++) {
       push({
         id: 'card_draw',
-        priority: 30 - i,
-        volumeScale: 0.65,
+        priority: 36 - i,
+        volumeScale: 0.75,
         pan: -0.22 + i * 0.22,
-        delaySec: 0.22 + i * 0.055,
+        delaySec: drawBaseDelay + i * 0.055,
       });
     }
   }
 
   items.sort((a, b) => b.priority - a.priority);
-  const selected = items.slice(0, 4);
+  const selected = items.slice(0, 5);
 
   for (const item of selected) {
     const opts: PlaySfxOptions = {};
@@ -297,8 +393,12 @@ export function App() {
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
   const [guideOpen, setGuideOpen] = useState(false);
 
-  const openGuide = () => setGuideOpen(true);
+  const openGuide = () => {
+    platform.playSfx('modal_open');
+    setGuideOpen(true);
+  };
   const closeGuide = () => {
+    platform.playSfx('ui_click');
     setGuideOpen(false);
     platform.markGuideSeen?.();
   };
@@ -424,6 +524,7 @@ export function App() {
   }
 
   function discardSave() {
+    platform.playSfx('ui_click');
     void platform.clearRun();
     setSavedSession(null);
   }
@@ -450,7 +551,12 @@ export function App() {
     const prev = session;
     const result = dispatchRun(prev.runState, action, roster);
     // Fire SFX outside state updater so React StrictMode never double-triggers audio!
-    playFeedbackSfx(result.events, result.combatEvents);
+    playFeedbackSfx(
+      result.events,
+      result.combatEvents,
+      prev.runState.activeCombat,
+      result.state.activeCombat,
+    );
     const nextActionSeq = action.type === 'COMBAT_ACTION' ? prev.actionSeq + 1 : 0;
 
     if (
@@ -487,6 +593,7 @@ export function App() {
   }
 
   function abandonRun() {
+    platform.playSfx('ui_click');
     void platform.clearRun();
     setSavedSession(null);
     setPendingVictory(null);
@@ -495,6 +602,7 @@ export function App() {
   }
 
   function startAnotherRun() {
+    platform.playSfx('ui_click');
     void platform.clearRun();
     setSavedSession(null);
     setPendingVictory(null);
@@ -518,6 +626,7 @@ export function App() {
           onToggleMute={toggleMute}
           onStartSelect={openDefenderSelect}
           onResumeRun={resumeSavedRun}
+          onPlaySfx={handlePlaySfx}
         />
       );
     } else {
@@ -532,6 +641,7 @@ export function App() {
           onResumeRun={resumeSavedRun}
           onDiscardSave={discardSave}
           onSelectArchetype={startNewRun}
+          onPlaySfx={handlePlaySfx}
         />
       );
     }
@@ -579,6 +689,7 @@ export function App() {
             onOpenGuide={openGuide}
             onSelectNode={(nodeId) => applyRunAction({ type: 'SELECT_NODE', nodeId })}
             onAbandonRun={abandonRun}
+            onPlaySfx={handlePlaySfx}
           />
         );
         break;
@@ -622,6 +733,7 @@ export function App() {
             onClaimRelic={() => applyRunAction({ type: 'CLAIM_DRAFT_RELIC' })}
             onPickCard={(cardId) => applyRunAction({ type: 'PICK_DRAFT_CARD', cardId })}
             onSkip={() => applyRunAction({ type: 'SKIP_DRAFT' })}
+            onPlaySfx={handlePlaySfx}
           />
         );
         break;
@@ -638,6 +750,7 @@ export function App() {
             onUpgradeCard={(deckIndex) => applyRunAction({ type: 'UPGRADE_CARD', deckIndex })}
             onDismissResult={() => applyRunAction({ type: 'DISMISS_EVENT_RESULT' })}
             onSkip={() => applyRunAction({ type: 'SKIP_EVENT' })}
+            onPlaySfx={handlePlaySfx}
           />
         );
         break;

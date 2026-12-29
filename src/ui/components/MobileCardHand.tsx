@@ -415,6 +415,8 @@ export function MobileCardHand({
     // Clean tap: 1st tap focuses/inspects, 2nd tap on focused card plays!
     if (focusedIndex !== g.cardIndex) {
       onFocusChange(g.cardIndex);
+      onPlaySfx?.('card_focus', { pan: count > 1 ? ((g.cardIndex / (count - 1)) - 0.5) * 0.5 : 0 });
+      onHaptic?.('light');
       return;
     }
 

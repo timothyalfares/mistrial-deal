@@ -16,6 +16,7 @@ interface DraftViewProps {
   onClaimRelic: () => void;
   onPickCard: (cardId: string) => void;
   onSkip: () => void;
+  onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'modal_open') => void;
 }
 
 export function DraftView({
@@ -26,6 +27,7 @@ export function DraftView({
   onClaimRelic,
   onPickCard,
   onSkip,
+  onPlaySfx,
 }: DraftViewProps) {
   const isMobile = useIsMobile(640);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export function DraftView({
     if (selectedCardId === cardId) {
       onPickCard(cardId);
     } else {
+      onPlaySfx?.('card_focus');
       setSelectedCardId(cardId);
     }
   }
@@ -71,7 +74,14 @@ export function DraftView({
             </div>
           </div>
           <div className="run-header-actions">
-            <button type="button" className="btn btn--sm docket-hdr-btn" onClick={() => setDeckOpen(true)}>
+            <button
+              type="button"
+              className="btn btn--sm docket-hdr-btn"
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setDeckOpen(true);
+              }}
+            >
               <FolderIcon size={14} />
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
@@ -154,7 +164,10 @@ export function DraftView({
                       key={id}
                       type="button"
                       className="tag tag--gold relic-chip-btn"
-                      onClick={() => setActiveRelicId(id)}
+                      onClick={() => {
+                        onPlaySfx?.('modal_open');
+                        setActiveRelicId(id);
+                      }}
                     >
                       {relic?.name ?? id}
                     </button>

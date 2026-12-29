@@ -55,6 +55,7 @@ interface EventViewProps {
   onUpgradeCard: (deckIndex: number) => void;
   onDismissResult: () => void;
   onSkip: () => void;
+  onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'modal_open') => void;
 }
 
 export function EventView({
@@ -67,6 +68,7 @@ export function EventView({
   onUpgradeCard,
   onDismissResult,
   onSkip,
+  onPlaySfx,
 }: EventViewProps) {
   const isMobile = useIsMobile(640);
   const [selectedPurgeIdx, setSelectedPurgeIdx] = useState<number | null>(null);
@@ -103,6 +105,7 @@ export function EventView({
       setSelectedPurgeIdx(null);
       onPurgeCard(idx);
     } else {
+      onPlaySfx?.('card_focus');
       setSelectedPurgeIdx(idx);
     }
   }
@@ -117,6 +120,7 @@ export function EventView({
       setSelectedUpgradeIdx(null);
       onUpgradeCard(idx);
     } else {
+      onPlaySfx?.('card_focus');
       setSelectedUpgradeIdx(idx);
     }
   }
@@ -142,7 +146,14 @@ export function EventView({
             <span className="tag tnum">
               Sweat {runState.sweat} / {runState.maxSweat}
             </span>
-            <button type="button" className="btn btn--sm docket-hdr-btn" onClick={() => setDeckOpen(true)}>
+            <button
+              type="button"
+              className="btn btn--sm docket-hdr-btn"
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setDeckOpen(true);
+              }}
+            >
               <FolderIcon size={14} />
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
@@ -364,7 +375,10 @@ export function EventView({
                       key={id}
                       type="button"
                       className="tag tag--gold relic-chip-btn"
-                      onClick={() => setActiveRelicId(id)}
+                      onClick={() => {
+                        onPlaySfx?.('modal_open');
+                        setActiveRelicId(id);
+                      }}
                     >
                       {relic?.name ?? id}
                     </button>
