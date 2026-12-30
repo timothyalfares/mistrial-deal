@@ -399,12 +399,9 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   const juryPct = clampPct(state.juryScore, state.targetJuryScore);
   const sweatPct = clampPct(state.sweat, state.maxSweat);
   const isSweatDanger = sweatPct >= 60;
-  const intentFullyBlocked = intentPreview !== null && intentPreview.unblocked === 0;
   const intentHasSweat = intentPreview !== null && intentPreview.baseSweat > 0;
   const intentHasPressure =
     intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
-  const intentIsSafe = intentFullyBlocked && !intentHasPressure;
-  const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
   const fineStingTotal = previewUnplayedFinesSweat(state, roster);
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
@@ -804,23 +801,101 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </aside>
         )}
 
-        {/* Center Spotlight Witness + Editorial Quote & Threat Card */}
+        {/* Center Spotlight Witness + Attached Corner Threat Badge */}
         <section className="witness-stage" aria-label="Witness stand">
           <button
             type="button"
             className="witness-card witness-card--btn"
             onClick={() => setInspect({ kind: 'WITNESS' })}
-            title="Click to inspect witness and courtroom rules"
+            aria-label={`${witnessName}, Nerve ${state.witnessCredibility}/${state.maxWitnessCredibility}.${
+              nextIntent && intentPreview
+                ? ` Next: ${nextIntent.name}${intentHasSweat ? `, ${intentPreview.unblocked > 0 ? `take ${intentPreview.unblocked} Sweat` : 'blocked'}` : ''}.`
+                : ''
+            } ${witnessQuote}`}
           >
             <FloatingPopups popups={juice.popups} slot="witness" />
-            <div
-              key={`w_${juice.witnessSeq}`}
-              className={`witness-portrait ${state.witnessBroken ? 'witness-portrait--cracked' : ''} ${
-                juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : ''
-              }`}
-            >
-              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
-              {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
+            <div className="witness-portrait-wrap">
+              <div
+                key={`w_${juice.witnessSeq}`}
+                className={`witness-portrait ${state.witnessBroken ? 'witness-portrait--cracked' : ''} ${
+                  juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : ''
+                }`}
+              >
+                <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
+                {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
+              </div>
+
+              {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
+                <div
+                  key={`intent_${juice.enemyAttackSeq}`}
+                  className={[
+                    'witness-intent-anchor',
+                    juice.activeIntentLunge ? 'intent-card--lunge' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-hidden="true"
+                >
+                  {intentHasSweat && (
+                    <span
+                      className={[
+                        'witness-intent-badge tnum',
+                        intentPreview.unblocked === 0
+                          ? 'witness-intent-badge--safe'
+                          : intentPreview.blocked > 0
+                            ? 'witness-intent-badge--partial'
+                            : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      {intentPreview.unblocked === 0 ? (
+                        <>
+                          <ShieldIcon size={11} />
+                          <span>0</span>
+                        </>
+                      ) : (
+                        <>
+                          <FlameIcon size={11} />
+                          <span>
+                            {intentPreview.blocked > 0
+                              ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
+                              : intentPreview.effectiveSweat}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                  {intentPreview.dramaDelta > 0 && (
+                    <span className="witness-intent-sub witness-intent-sub--drama tnum">
+                      +{intentPreview.dramaDelta} Dr
+                    </span>
+                  )}
+                  {intentPreview.contemptDelta > 0 && (
+                    <span className="witness-intent-sub witness-intent-sub--contempt tnum">
+                      +{intentPreview.contemptDelta} Ct
+                    </span>
+                  )}
+                  <span className="witness-intent-tip">
+                    <strong>{nextIntent.name}</strong>
+                    {intentHasSweat && (
+                      <span>
+                        {intentPreview.unblocked === 0
+                          ? `Blocked (${intentPreview.effectiveSweat} Sweat)`
+                          : intentPreview.blocked > 0
+                            ? `Take ${intentPreview.unblocked} (${intentPreview.blocked} blocked)`
+                            : `Take ${intentPreview.unblocked} Sweat`}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {witnessQuote && (
+                <span className="witness-quote-tip" aria-hidden="true">
+                  {witnessQuote}
+                </span>
+              )}
             </div>
 
             <div className="witness-meta">
@@ -851,65 +926,6 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               </div>
             </div>
           </button>
-
-          <div className="witness-dialogue">
-            {state.turn === 1 && <div className="witness-caption">{witnessQuote}</div>}
-
-            {nextIntent && (
-              <div
-                key={`intent_${juice.enemyAttackSeq}`}
-                className={[
-                  'intent-card',
-                  intentIsSafe ? 'intent-card--safe' : '',
-                  intentBlockedAny ? 'intent-card--absorbing' : '',
-                  juice.activeIntentLunge ? 'intent-card--lunge' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                <div className="intent-card__hero">
-                  {intentPreview && intentHasSweat ? (
-                    <>
-                      <span className="intent-hero-num tnum">
-                        {intentPreview.blocked > 0
-                          ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
-                          : `${intentPreview.effectiveSweat}`}
-                      </span>
-                      <span
-                        className={`intent-badge tnum ${
-                          intentPreview.unblocked > 0 ? 'intent-badge--hit' : 'intent-badge--safe'
-                        }`}
-                      >
-                        {intentPreview.unblocked > 0 ? `Take ${intentPreview.unblocked}` : 'Blocked'}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="intent-badge intent-badge--safe">No Sweat</span>
-                  )}
-                </div>
-                {intentPreview && (intentHasPressure || (intentHasSweat && intentPreview.blocked > 0)) && (
-                  <div className="intent-chips">
-                    {intentPreview.dramaDelta > 0 && (
-                      <span className="intent-chip intent-chip--drama tnum">
-                        +{intentPreview.dramaDelta} Drama
-                      </span>
-                    )}
-                    {intentPreview.contemptDelta > 0 && (
-                      <span className="intent-chip intent-chip--contempt tnum">
-                        +{intentPreview.contemptDelta} Ctmp
-                      </span>
-                    )}
-                    {intentPreview.blocked > 0 && (
-                      <span className="intent-chip intent-chip--blk tnum">
-                        Blk {intentPreview.blocked}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="intent-card__move">{nextIntent.name}</div>
-              </div>
-            )}
-          </div>
         </section>
 
         {/* Right Presiding Judge Rule & Jury Profile (compact chips w/ hover tooltips) */}

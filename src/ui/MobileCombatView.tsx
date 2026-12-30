@@ -131,8 +131,6 @@ export function MobileCombatView({
   const intentHasSweat = intentPreview !== null && intentPreview.baseSweat > 0;
   const intentHasPressure =
     intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
-  const intentSafe = intentPreview !== null && intentPreview.unblocked === 0 && !intentHasPressure;
-  const intentBlockedAny = intentPreview !== null && intentPreview.blocked > 0 && intentHasSweat;
   const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
   const pipTotal = Math.max(state.maxEnergy, state.energy);
   const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
@@ -473,6 +471,59 @@ export function MobileCombatView({
               <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" draggable={false} />
               {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
             </div>
+            {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
+              <div
+                key={`mi_${juice.enemyAttackSeq}`}
+                className={[
+                  'witness-intent-anchor witness-intent-anchor--mobile',
+                  juice.activeIntentLunge ? 'intent-card--lunge' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-hidden="true"
+              >
+                {intentHasSweat && (
+                  <span
+                    className={[
+                      'witness-intent-badge witness-intent-badge--sm tnum',
+                      intentPreview.unblocked === 0
+                        ? 'witness-intent-badge--safe'
+                        : intentPreview.blocked > 0
+                          ? 'witness-intent-badge--partial'
+                          : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {intentPreview.unblocked === 0 ? (
+                      <>
+                        <ShieldIcon size={10} />
+                        <span>0</span>
+                      </>
+                    ) : (
+                      <>
+                        <FlameIcon size={10} />
+                        <span>
+                          {intentPreview.blocked > 0
+                            ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
+                            : intentPreview.effectiveSweat}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                )}
+                {intentPreview.dramaDelta > 0 && (
+                  <span className="witness-intent-sub witness-intent-sub--drama tnum">
+                    +{intentPreview.dramaDelta} Dr
+                  </span>
+                )}
+                {intentPreview.contemptDelta > 0 && (
+                  <span className="witness-intent-sub witness-intent-sub--contempt tnum">
+                    +{intentPreview.contemptDelta} Ct
+                  </span>
+                )}
+              </div>
+            )}
             <div className="m-poise-pill">
               <div
                 className="m-poise-fill"
@@ -494,52 +545,6 @@ export function MobileCombatView({
                 {state.witnessTraitName}
               </span>
             )}
-          </div>
-
-          <div className="m-callout">
-            {state.turn === 1 && <div className="m-quote">{witnessQuote}</div>}
-            <div
-              key={`mi_${juice.enemyAttackSeq}`}
-              className={[
-                'm-intent',
-                intentSafe ? 'm-intent--safe' : '',
-                intentBlockedAny ? 'intent-card--absorbing' : '',
-                juice.activeIntentLunge ? 'intent-card--lunge' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <div className="m-intent-main">
-                <span className="m-intent-name">{nextIntent?.name ?? 'Pending'}</span>
-                {intentPreview && intentHasSweat && (
-                  <span
-                    className={`intent-badge tnum ${
-                      intentPreview.unblocked > 0 ? 'intent-badge--hit' : 'intent-badge--safe'
-                    }`}
-                  >
-                    {intentPreview.unblocked > 0
-                      ? intentPreview.unblocked < intentPreview.effectiveSweat
-                        ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
-                        : `Take ${intentPreview.unblocked}`
-                      : 'Blocked'}
-                  </span>
-                )}
-              </div>
-              {intentPreview && intentHasPressure && (
-                <div className="intent-chips m-intent-chips">
-                  {intentPreview.dramaDelta > 0 && (
-                    <span className="intent-chip intent-chip--drama tnum">
-                      +{intentPreview.dramaDelta} Drama
-                    </span>
-                  )}
-                  {intentPreview.contemptDelta > 0 && (
-                    <span className="intent-chip intent-chip--contempt tnum">
-                      +{intentPreview.contemptDelta} Ctmp
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
           </div>
         </button>
 
