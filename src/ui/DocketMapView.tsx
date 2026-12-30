@@ -527,6 +527,7 @@ export function DocketMapView({
                   const isStar = Boolean(node.isElite);
                   const isMasked = Boolean(node.isSealedStop && !isAvail && !isDone);
                   const isReachable = isDone || isAvail || reachableIds.has(node.id);
+                  const isUpcoming = isReachable && !isAvail && !isDone && !isCurrent;
                   const heat = getHeatDelta(node);
                   const tilt = isOpener || isBoss ? '0' : ((hashNode(node.id) - 0.5) * 2.2).toFixed(2);
                   const witnessDef = node.witnessId ? witnessById.get(node.witnessId) : undefined;
@@ -540,6 +541,7 @@ export function DocketMapView({
                     isAvail ? 'wall-pin--available' : '',
                     isCurrent ? 'wall-pin--current' : '',
                     isDone && !isCurrent ? 'wall-pin--done' : '',
+                    isUpcoming ? 'wall-pin--upcoming' : '',
                     !isReachable ? 'wall-pin--skipped' : '',
                   ]
                     .filter(Boolean)

@@ -3379,9 +3379,29 @@
   background: rgba(36, 17, 20, 0.88);
 }
 
+@keyframes heroPinPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px rgba(240, 71, 84, 0.28),
+      0 0 18px rgba(230, 57, 70, 0.34),
+      0 14px 30px rgba(0, 0, 0, 0.68);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(240, 71, 84, 0.5),
+      0 0 28px rgba(230, 57, 70, 0.55),
+      0 14px 30px rgba(0, 0, 0, 0.68);
+  }
+}
+
 .wall-pin--hero-mod.wall-pin--available {
-  border-color: #e63946;
-  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.2), 0 12px 28px rgba(0, 0, 0, 0.62);
+  border-color: #f04754;
+  box-shadow:
+    0 0 0 3px rgba(240, 71, 84, 0.34),
+    0 0 22px rgba(230, 57, 70, 0.42),
+    0 14px 30px rgba(0, 0, 0, 0.68);
+  animation: heroPinPulse 2.1s ease-in-out infinite;
 }
 
 .wall-pin--hero-mod:hover {
@@ -3587,13 +3607,60 @@
   outline: none;
 }
 
+.wall-pin--upcoming {
+  opacity: 0.54;
+  filter: saturate(0.62) brightness(0.84);
+  transition: opacity 150ms ease, filter 150ms ease, transform 150ms var(--ease-spring);
+}
+
+.wall-pin--upcoming:hover,
+.wall-pin--upcoming:focus-visible {
+  opacity: 0.8;
+  filter: saturate(0.84) brightness(0.96);
+}
+
+.wall-pin.wall-pin--hero-mod.wall-pin--upcoming,
+.wall-pin.wall-pin--hero-mod.wall-pin--boss-mod.wall-pin--upcoming {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(22, 18, 15, 0.8);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.wall-pin--hero-mod.wall-pin--upcoming:hover {
+  transform: translateY(-1px) scale(1.01);
+}
+
+.wall-pin--medallion.wall-pin--upcoming .wall-medallion__frame {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wall-pin--medallion.wall-pin--star-mod.wall-pin--upcoming .wall-medallion__frame {
+  border-color: rgba(242, 100, 42, 0.34);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wall-pin--medallion.wall-pin--upcoming:hover .wall-medallion__frame {
+  transform: scale(1.02);
+}
+
+.wall-pin--stop.wall-pin--upcoming .wall-stop__img {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+
+.wall-pin--stop.wall-pin--upcoming:hover .wall-stop__img,
+.wall-pin--stop.wall-pin--upcoming:focus-visible .wall-stop__img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.68));
+}
+
 .wall-pin--skipped {
-  opacity: 0.6;
-  filter: saturate(0.55) brightness(0.92);
+  opacity: 0.34;
+  filter: grayscale(0.65) brightness(0.76);
 }
 
 .wall-pin--done:not(.wall-pin--hero-done) {
-  opacity: 0.68;
+  opacity: 0.72;
   filter: saturate(0.55) brightness(0.9);
 }
 
