@@ -3275,7 +3275,7 @@
   filter: saturate(0.55) brightness(0.92);
 }
 
-.wall-pin--done {
+.wall-pin--done:not(.wall-pin--hero-done) {
   opacity: 0.68;
   filter: saturate(0.55) brightness(0.9);
 }
@@ -3283,12 +3283,6 @@
 .wall-pin.wall-pin--hero-mod.wall-pin--hero-done {
   border-color: rgba(32, 180, 118, 0.45);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-}
-
-.wall-pin--hero-done .wall-hero__thumb,
-.wall-pin--hero-done .wall-hero__body {
-  opacity: 0.62;
-  filter: saturate(0.52) brightness(0.88);
 }
 
 .wall-pin-halo {
