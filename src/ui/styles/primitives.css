@@ -312,6 +312,7 @@
 }
 
 .modal-sheet--dossier .modal-header {
+  flex-shrink: 0;
   padding: 12px 16px;
   background: #0f0c09;
   border-bottom: 1px solid rgba(200, 148, 42, 0.22);
@@ -335,6 +336,11 @@
 }
 
 .modal-sheet--dossier .detail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -388,8 +394,13 @@
 .modal-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  align-items: stretch;
   gap: 14px;
   padding: 8px 6px 2px;
+}
+
+.modal-cards-grid .md-card {
+  height: 100%;
 }
 
 /* Detail Modal Content */
@@ -665,40 +676,40 @@
 @keyframes stampSlam {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.75) rotate(-8deg);
+    transform: translate3d(-50%, -50%, 0) scale(1.75) rotate(-8deg);
   }
   18% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(0.96) rotate(-3.5deg);
+    transform: translate3d(-50%, -50%, 0) scale(0.96) rotate(-3.5deg);
   }
   28% {
-    transform: translate(-50%, -50%) scale(1) rotate(-4deg);
+    transform: translate3d(-50%, -50%, 0) scale(1) rotate(-4deg);
   }
   78% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(-4deg);
+    transform: translate3d(-50%, -50%, 0) scale(1) rotate(-4deg);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -56%) scale(0.95) rotate(-4deg);
+    transform: translate3d(-50%, -56%, 0) scale(0.95) rotate(-4deg);
   }
 }
 
 @keyframes toastSlide {
   0% {
     opacity: 0;
-    transform: translateX(14px);
+    transform: translate3d(14px, 0, 0);
   }
   16% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   84% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translate3d(0, -4px, 0);
   }
 }
 
@@ -743,6 +754,7 @@
   align-items: center;
   gap: 4px;
   text-transform: uppercase;
+  will-change: transform, opacity;
   animation: stampSlam 1300ms var(--ease-spring) forwards;
 }
 
@@ -807,6 +819,7 @@
   border-left: 3px solid var(--accent-gold);
   background: rgba(16, 19, 28, 0.94);
   box-shadow: var(--shadow-md);
+  will-change: transform, opacity;
   animation: toastSlide 2300ms var(--ease-spring) forwards;
 }
 
@@ -888,5 +901,15 @@
     background: rgba(255, 255, 255, 0.22);
     margin: 0 auto 2px;
     flex-shrink: 0;
+  }
+  .modal-sheet--dossier {
+    padding: 0;
+    gap: 0;
+  }
+  .modal-sheet--dossier::before {
+    margin: 8px auto 0;
+  }
+  .modal-sheet--dossier .detail-body {
+    padding-bottom: max(20px, var(--safe-bottom));
   }
 }

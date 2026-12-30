@@ -123,7 +123,6 @@ export function MobileCombatView({
   const recentLog = state.activeLog.slice(-6).reverse();
   const caseTitle = state.caseTitle ?? trial.name;
   const witnessName = state.witnessName ?? trial.witnessName;
-  const prosecutorName = state.prosecutorName ?? trial.prosecutorName;
   const witnessSrc = getWitnessArt(state.trialId, state.witnessPortrait);
   const juryPct = clampPct(state.juryScore, state.targetJuryScore);
   const sweatPct = clampPct(state.sweat, state.maxSweat);
@@ -788,51 +787,71 @@ export function MobileCombatView({
       )}
 
       {detail === 'STAND' && (
-        <DetailModal kicker={caseTitle} title={prosecutorName} onClose={() => setDetail(null)}>
+        <DetailModal kicker={caseTitle} title={witnessName} onClose={() => setDetail(null)}>
           <div className="detail-section">
-            <span className="detail-label">Witness: {witnessName}</span>
-            {state.mediaHeadlineText && state.mediaHeadlineSummary && (
-              <span>
-                <strong>Breaking — &ldquo;{state.mediaHeadlineText}&rdquo;:</strong>{' '}
-                {state.mediaHeadlineSummary}
-              </span>
-            )}
-            {state.bossTwistId !== null && (
-              <span>
-                <strong>
-                  {state.bossTwistTriggered ? `Twist — ${state.bossTwistName}:` : 'Boss Twist:'}
-                </strong>{' '}
-                {state.bossTwistTriggered
-                  ? state.bossTwistSummary
-                  : 'Random bombshell triggers at 50% Jury.'}
-              </span>
-            )}
-            {state.bossTwist2Id !== null && (
-              <span>
-                <strong>
-                  {state.bossTwist2Triggered
-                    ? `Supreme Twist — ${state.bossTwist2Name}:`
-                    : 'Supreme Twist (75%):'}
-                </strong>{' '}
-                {state.bossTwist2Triggered
-                  ? state.bossTwist2Summary
-                  : 'Second bombshell fires with 25% Jury left!'}
-              </span>
-            )}
+            <span className="detail-label">
+              Nerve · {state.witnessCredibility}/{state.maxWitnessCredibility}
+            </span>
+            <span>0 → <strong>CRACK</strong> (+{crackBonus} Jury, next hit ×0.5)</span>
             {state.witnessTraitName && state.witnessTraitSummary && (
               <span>
-                Demeanor — <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}
+                <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}
               </span>
             )}
             <span className="detail-quote">{witnessQuote}</span>
-            <span>
-              Nerve: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+{crackBonus} Jury, next attack halved).
-            </span>
           </div>
+
+          {nextIntent && (
+            <div className="detail-section">
+              <span className="detail-label">Next Move</span>
+              <strong>{nextIntent.name}</strong>
+              {intentPreview && (
+                <span>
+                  {[
+                    intentPreview.baseSweat > 0 ? `+${intentPreview.effectiveSweat} Sweat` : '',
+                    intentPreview.dramaDelta > 0 ? `+${intentPreview.dramaDelta} Drama` : '',
+                    intentPreview.contemptDelta > 0 ? `+${intentPreview.contemptDelta} Contempt` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
+            </div>
+          )}
+
           {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
             <div className="detail-section">
-              <span className="detail-label">Presiding Judge: {state.judgeName ?? trial.judgeName}</span>
+              <span className="detail-label">
+                Judge · {(state.judgeName ?? trial.judgeName ?? '').replace(/^Judge\s+/i, '')}
+              </span>
               <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+            </div>
+          )}
+
+          {state.mediaHeadlineSummary && (
+            <div className="detail-section">
+              <span className="detail-label">News</span>
+              <span>{state.mediaHeadlineSummary}</span>
+            </div>
+          )}
+
+          {state.bossTwistId !== null && (
+            <div className="detail-section">
+              <span className="detail-label">
+                {state.bossTwistTriggered ? 'Twist (Active)' : 'Twist'}
+              </span>
+              <span>
+                {state.bossTwistTriggered && state.bossTwistName
+                  ? `${state.bossTwistName} — ${state.bossTwistSummary}`
+                  : 'Triggers at 50% Jury.'}
+              </span>
+              {state.bossTwist2Id !== null && (
+                <span>
+                  {state.bossTwist2Triggered && state.bossTwist2Name
+                    ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
+                    : '2nd twist at 75% Jury.'}
+                </span>
+              )}
             </div>
           )}
         </DetailModal>

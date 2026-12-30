@@ -165,7 +165,6 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     state.witnessIntents.length > 0 ? state.witnessIntents : trial.intents;
   const caseTitle = state.caseTitle ?? trial.name;
   const witnessName = state.witnessName ?? trial.witnessName;
-  const prosecutorName = state.prosecutorName ?? trial.prosecutorName;
   const nextIntent = activeIntents[state.intentIndex % activeIntents.length];
   const dramaTier = getDramaTier(state.drama);
   const isTotalCircus = dramaTier === 'TOTAL_CIRCUS';
@@ -210,23 +209,27 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   }, [state.trialId, state.turn, isMobile]);
 
   useEffect(() => {
-    if (actionSeq === 0 || rawStamps.length === 0) {
+    if (actionSeq === 0 || rawStamps.length === 0 || isFinished) {
       setStamps([]);
       return;
     }
     setStamps(rawStamps);
     const timer = window.setTimeout(() => setStamps([]), 2350);
     return () => window.clearTimeout(timer);
-  }, [actionSeq, rawStamps]);
+  }, [actionSeq, rawStamps, isFinished]);
 
   useEffect(() => {
     if (!playedGhost) return;
+    if (isFinished) {
+      setPlayedGhost(null);
+      return;
+    }
     const timer = window.setTimeout(() => setPlayedGhost(null), 360);
     return () => window.clearTimeout(timer);
-  }, [playedGhost]);
+  }, [playedGhost, isFinished]);
 
   const meterBump = juice.activeMeterBump;
-  const activeShakeClass = juice.activeImpactKind ? `stage-shake--${juice.activeImpactKind}` : '';
+  const activeShakeClass = !isFinished && juice.activeImpactKind ? `stage-shake--${juice.activeImpactKind}` : '';
 
   const handlePlayCardRef = useRef<(handIndex: number) => void>(() => {});
   handlePlayCardRef.current = handlePlayCard;
@@ -242,7 +245,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       const effectiveCost = getEffectiveCardCost(state, card);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
       const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-      const preview = previewCardOutcome(state, card);
+      const preview = isFinished ? undefined : previewCardOutcome(state, card);
       const offset = handIndex - mid;
       const fanStyle = {
         '--card-rot': `${(offset * 1.9).toFixed(2)}deg`,
@@ -269,7 +272,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         fanStyle,
       };
     });
-  }, [state, isPlayerTurn]);
+  }, [state, isPlayerTurn, isFinished]);
 
   const trialIndex = roster.trials.findIndex((t) => t.id === selectedTrialId);
   const nextTrial = trialIndex >= 0 ? roster.trials[trialIndex + 1] : undefined;
@@ -1034,7 +1037,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   playable={entry.playable}
                   gotchaReady={entry.gotchaReady}
                   circusActionLabel={entry.circusActionLabel}
-                  preview={entry.preview}
+                  {...(entry.preview ? { preview: entry.preview } : {})}
                   {...(entry.handIndex < 9 ? { hotkey: String(entry.handIndex + 1) } : {})}
                   playIndex={entry.handIndex}
                   onPlayIndex={handlePlayCardIndex}
@@ -1110,13 +1113,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
       <CombatFxLayer
         impactSeq={juice.impactSeq}
-        activeImpactKind={juice.activeImpactKind}
-        activeTurnBanner={juice.activeTurnBanner}
+        activeImpactKind={isFinished ? null : juice.activeImpactKind}
+        activeTurnBanner={isFinished ? null : juice.activeTurnBanner}
         suppressTurn1Banner={state.mediaHeadlineId !== null}
-        activePlayedGhost={playedGhost}
+        activePlayedGhost={isFinished ? null : playedGhost}
       />
 
-      <EventStamps stamps={stamps} />
+      {!isFinished && <EventStamps stamps={stamps} />}
 
       <BreakingNewsBanner
         key={`${state.seed}_${state.trialId}_${state.mediaHeadlineId ?? 'none'}`}
@@ -1169,7 +1172,6 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         trial={trial}
         caseTitle={caseTitle}
         witnessName={witnessName}
-        prosecutorName={prosecutorName}
         witnessQuote={witnessQuote}
         isTotalCircus={isTotalCircus}
         crackBonus={crackBonus}

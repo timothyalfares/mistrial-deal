@@ -1614,7 +1614,7 @@
   }
   .combat-arena {
     display: grid;
-    grid-template-columns: minmax(108px, 146px) minmax(0, 1fr) minmax(132px, 168px);
+    grid-template-columns: minmax(120px, 156px) minmax(0, 1fr) minmax(120px, 156px);
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
@@ -1720,7 +1720,7 @@
   grid-template-rows: auto 1fr auto;
   background:
     radial-gradient(
-      ellipse 90% 42% at 50% 34%,
+      ellipse 90% 42% at 50% 44%,
       rgba(255, calc(206 - var(--drama-heat) * 48), calc(128 - var(--drama-heat) * 70), calc(0.11 + var(--drama-heat) * 0.14)) 0%,
       transparent 66%
     ),
@@ -1732,7 +1732,7 @@
       rgba(16, 11, 8, 0.92) 78%,
       rgba(13, 9, 7, 0.98) 100%
     ),
-    var(--courtroom-bg-url) center 18% / cover no-repeat;
+    var(--courtroom-bg-url) center 38% / cover no-repeat;
   background-color: #16100c;
   color: var(--text-bright);
   user-select: none;
@@ -1963,6 +1963,9 @@
 }
 
 .m-stage-chips {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2003,12 +2006,17 @@
 }
 
 .m-hero {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 2px 0;
+  padding: 2px 0 8px;
   background: transparent;
   border: none;
   text-align: center;
@@ -2148,13 +2156,15 @@
 
 /* Interactive Drag-Up Drop Halo */
 .m-drop-zone {
-  flex: 1;
-  width: 100%;
-  min-height: 44px;
+  position: absolute;
+  inset: 4px max(12px, var(--safe-right)) 6px max(12px, var(--safe-left));
   border-radius: var(--radius-lg);
   border: 1.5px dashed transparent;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  z-index: 3;
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease, border-color 160ms ease, background-color 160ms ease;
@@ -6106,32 +6116,6 @@
   }
 }
 
-.notarize-card-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.notarize-diff {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-align: center;
-  color: #ffd56e;
-  line-height: 1.25;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(232, 170, 36, 0.14);
-  border: 1px solid rgba(232, 170, 36, 0.35);
-}
-
-.notarize-diff--done {
-  color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--hairline-dark);
-}
-
 .title-cta {
   width: 100%;
   display: flex;
@@ -7161,7 +7145,7 @@
     gap: 8px;
   }
   .combat-arena {
-    grid-template-columns: minmax(84px, 112px) minmax(0, 1fr) minmax(96px, 128px);
+    grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) minmax(90px, 120px);
     gap: 6px;
   }
   .witness-stage {

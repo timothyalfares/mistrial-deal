@@ -23,7 +23,6 @@ interface CombatInspectModalsProps {
   trial: TrialDefinition;
   caseTitle: string;
   witnessName: string;
-  prosecutorName: string;
   witnessQuote: string;
   isTotalCircus: boolean;
   crackBonus: number;
@@ -42,7 +41,6 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   trial,
   caseTitle,
   witnessName,
-  prosecutorName,
   witnessQuote,
   isTotalCircus,
   crackBonus,
@@ -129,62 +127,59 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   if (inspect.kind === 'WITNESS') {
     return (
       <DetailModal kicker={caseTitle} title={witnessName} onClose={onClose}>
-        {state.witnessTraitName && state.witnessTraitSummary && (
-          <div className="detail-section">
-            <span className="detail-label">Demeanor: {state.witnessTraitName}</span>
-            <span>{state.witnessTraitSummary}</span>
-          </div>
-        )}
-        {state.mediaHeadlineText && state.mediaHeadlineSummary && (
-          <div className="detail-section">
-            <span className="detail-label">Breaking News</span>
+        <div className="detail-section">
+          <span className="detail-label">
+            Nerve · {state.witnessCredibility}/{state.maxWitnessCredibility}
+          </span>
+          <span>0 → <strong>CRACK</strong> (+{crackBonus} Jury, next hit ×0.5)</span>
+          {state.witnessTraitName && state.witnessTraitSummary && (
             <span>
-              <strong>&ldquo;{state.mediaHeadlineText}&rdquo;</strong> — {state.mediaHeadlineSummary}
+              <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}
             </span>
+          )}
+          <span className="detail-quote">{witnessQuote}</span>
+        </div>
+
+        {nextIntent && (
+          <div className="detail-section">
+            <span className="detail-label">Next Move</span>
+            <strong>{nextIntent.name}</strong>
+            {intentPreview && (
+              <span>
+                {[
+                  intentPreview.baseSweat > 0 ? `+${intentPreview.effectiveSweat} Sweat` : '',
+                  intentPreview.dramaDelta > 0 ? `+${intentPreview.dramaDelta} Drama` : '',
+                  intentPreview.contemptDelta > 0 ? `+${intentPreview.contemptDelta} Contempt` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
           </div>
         )}
+
+        {state.mediaHeadlineSummary && (
+          <div className="detail-section">
+            <span className="detail-label">News</span>
+            <span>{state.mediaHeadlineSummary}</span>
+          </div>
+        )}
+
         {state.bossTwistId !== null && (
           <div className="detail-section">
             <span className="detail-label">
-              {state.bossTwistTriggered ? 'Mid-Fight Twist (Active)' : 'Mid-Fight Twist (At 50% Jury)'}
+              {state.bossTwistTriggered ? 'Twist (Active)' : 'Twist'}
             </span>
             <span>
               {state.bossTwistTriggered && state.bossTwistName
                 ? `${state.bossTwistName} — ${state.bossTwistSummary}`
-                : 'A random courtroom bombshell triggers when Jury persuasion reaches 50%.'}
+                : 'Triggers at 50% Jury.'}
             </span>
-          </div>
-        )}
-        {state.bossTwist2Id !== null && (
-          <div className="detail-section">
-            <span className="detail-label">
-              {state.bossTwist2Triggered
-                ? 'Supreme Twist (Active)'
-                : 'Supreme Twist (At 75% Jury)'}
-            </span>
-            <span>
-              {state.bossTwist2Triggered && state.bossTwist2Name
-                ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
-                : 'A second courtroom bombshell fires with 25% Jury left!'}
-            </span>
-          </div>
-        )}
-        <div className="detail-section">
-          <span className="detail-label">Testimony</span>
-          <span className="detail-quote">{witnessQuote}</span>
-          <span>
-            Nerve: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. Drop to 0 to <strong>CRACK</strong> (+{crackBonus} Jury &amp; halve next Sweat attack).
-          </span>
-        </div>
-        {nextIntent && (
-          <div className="detail-section">
-            <span className="detail-label">Next Move · {prosecutorName}</span>
-            <strong>{nextIntent.name}</strong>
-            {intentPreview && (
+            {state.bossTwist2Id !== null && (
               <span>
-                {intentPreview.baseSweat > 0 && `+${intentPreview.effectiveSweat} Sweat `}
-                {intentPreview.dramaDelta > 0 && `+${intentPreview.dramaDelta} Drama `}
-                {intentPreview.contemptDelta > 0 && `+${intentPreview.contemptDelta} Contempt`}
+                {state.bossTwist2Triggered && state.bossTwist2Name
+                  ? `${state.bossTwist2Name} — ${state.bossTwist2Summary}`
+                  : '2nd twist at 75% Jury.'}
               </span>
             )}
           </div>
