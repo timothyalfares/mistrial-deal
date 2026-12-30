@@ -1905,3 +1905,218 @@
     gap: 8px;
   }
 }
+
+/* ═══ Mobile Portrait Overlap Fix: flanking rings + space-aware portrait ═══ */
+.m-combat .m-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 4px max(10px, var(--safe-right)) 4px max(10px, var(--safe-left));
+  min-height: 0;
+  overflow: visible;
+}
+
+.m-combat .m-stage-chips {
+  flex: none;
+  z-index: 6;
+  margin-top: 0;
+}
+
+.m-combat--has-hint .m-stage-chips {
+  margin-top: 26px;
+}
+
+.m-combat--has-hint .m-vitals {
+  margin-top: 0;
+}
+
+.m-stand-row {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 8px;
+  container-type: size;
+  position: relative;
+  z-index: 4;
+}
+
+.m-stand-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m-stand-ring .hud-ring {
+  width: 52px;
+  height: 52px;
+}
+
+.m-stand-ring .hud-ring__val {
+  font-size: 0.78rem;
+}
+
+.m-stand-ring .hud-ring__label {
+  font-size: 0.43rem;
+}
+
+.m-combat .m-hero {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin-top: 0;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m-combat .m-portrait-wrap {
+  width: auto;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.m-combat .m-portrait {
+  height: clamp(104px, calc(100dvh - 520px), 192px);
+  width: auto;
+  aspect-ratio: 0.85;
+  max-width: 100%;
+}
+
+@supports (height: 1cqh) {
+  .m-combat .m-portrait {
+    height: clamp(104px, calc(100cqh - 46px), 196px);
+  }
+}
+
+.m-combat .m-poise-pill {
+  width: min(148px, 100%);
+  min-width: 108px;
+  height: 17px;
+  margin-top: -8px;
+}
+
+.m-combat .witness-intent-anchor--mobile {
+  top: 4px;
+  right: 4px;
+}
+
+.m-witness-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 3px;
+  max-width: 100%;
+}
+
+.m-witness-meta-row .hud-crack-tag {
+  margin-top: 0;
+  font-size: 0.48rem;
+  padding: 1px 5px;
+}
+
+.m-witness-meta-row .m-witness-trait {
+  margin-top: 0;
+  font-size: 0.48rem;
+  padding: 1px 6px;
+}
+
+/* Tighten console vertical footprint cleanly (all tap targets remain >=44px) */
+.m-combat .m-console {
+  gap: 5px;
+  padding: 5px max(10px, var(--safe-right)) max(8px, var(--safe-bottom)) max(10px, var(--safe-left));
+}
+
+.m-combat .m-hand-stage {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 380px) {
+  .m-stand-row {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 6px;
+  }
+
+  .m-stand-ring .hud-ring {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Real iOS Safari chrome (640-720px effective height) & iPhone SE */
+@media (max-height: 720px) {
+  .m-combat .m-hand-stage {
+    height: 206px;
+    padding-bottom: 6px;
+  }
+
+  .m-combat .m-console-tray {
+    gap: 6px;
+  }
+
+  .m-combat .m-console-energy {
+    margin: -14px 4px 0 0;
+  }
+
+  .m-combat .hud-seal {
+    width: 56px;
+    height: 56px;
+  }
+
+  .m-combat .hud-end-plate {
+    min-height: 50px;
+  }
+}
+
+/* Fix horizontal grid blowout on 375px / 390px when Exhaust pile is visible */
+.m-combat {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.m-combat .m-console-main {
+  gap: 7px;
+  min-width: 0;
+}
+
+@media (max-width: 400px) {
+  .m-combat .m-console-main {
+    gap: 6px;
+  }
+
+  .m-combat .m-console-main .hud-pile {
+    width: 40px;
+    height: 40px;
+  }
+
+  .m-combat .m-console-main .hud-pile::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+
+  .m-combat .m-console-energy {
+    margin: -14px 2px 0 0;
+  }
+
+  .m-combat .m-console-energy .hud-seal {
+    width: 56px;
+    height: 56px;
+  }
+
+  .m-combat .m-console-main .hud-end-plate {
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: 0.88rem;
+    min-width: 0;
+    white-space: nowrap;
+  }
+}

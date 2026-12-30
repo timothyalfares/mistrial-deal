@@ -268,35 +268,6 @@ export function MobileCombatView({
 
       {/* ═══ ZONE 2: Atmospheric Courtroom Stage + Drop Halo ═══ */}
       <main className="m-stage" onClick={dismissFocus}>
-        <div className="m-vitals" role="group" aria-label="Courtroom event meters">
-          <VitalRing
-            kind="drama"
-            label={isTotalCircus ? 'Circus!' : 'Drama'}
-            value={state.drama}
-            model={dramaRing(state.drama, intentPreview?.dramaDelta ?? 0)}
-            bump={meterBump.drama}
-            ariaLabel={`Drama ${state.drama} of 100${dramaBadge ? ` (${dramaBadge})` : ''}${intentPreview?.dramaDelta ? `, projected +${intentPreview.dramaDelta}` : ''}`}
-            onClick={() => setDetail('DRAMA')}
-          >
-            <FloatingPopups popups={juice.popups} slot="drama" />
-            {dramaBadge && !isTotalCircus && (
-              <span className="hud-ring__subbadge tnum" aria-hidden="true">
-                {dramaBadge}
-              </span>
-            )}
-          </VitalRing>
-          <VitalRing
-            kind="contempt"
-            label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
-            value={state.contempt}
-            model={contemptRing(state.contempt, intentPreview?.contemptDelta ?? 0)}
-            bump={meterBump.contempt}
-            ariaLabel={`Contempt ${state.contempt} of 100${intentPreview?.contemptDelta ? `, projected +${intentPreview.contemptDelta}` : ''}`}
-            onClick={() => setDetail('CONTEMPT')}
-          >
-            <FloatingPopups popups={juice.popups} slot="contempt" />
-          </VitalRing>
-        </div>
         <div className="m-stage-chips">
           {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
             <button
@@ -324,73 +295,112 @@ export function MobileCombatView({
           )}
         </div>
 
-        <button
-          type="button"
-          className="m-hero"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (focusedIndex !== null) {
-              setFocusedIndex(null);
-            } else {
-              setDetail('STAND');
-            }
-          }}
-        >
-          <div className="m-portrait-wrap">
-            <FloatingPopups popups={juice.popups} slot="witness" />
-            <div
-              key={`mw_${juice.witnessSeq}`}
-              className={[
-                'm-portrait',
-                state.witnessBroken ? 'm-portrait--cracked' : '',
-                dragCue?.armed && dragCue.targetsWitness ? 'm-portrait--targeted' : '',
-                juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
+        <div className="m-stand-row">
+          <div className="m-stand-ring" role="group" aria-label="Drama meter">
+            <VitalRing
+              kind="drama"
+              label={isTotalCircus ? 'Circus!' : 'Drama'}
+              value={state.drama}
+              model={dramaRing(state.drama, intentPreview?.dramaDelta ?? 0)}
+              bump={meterBump.drama}
+              ariaLabel={`Drama ${state.drama} of 100${dramaBadge ? ` (${dramaBadge})` : ''}${intentPreview?.dramaDelta ? `, projected +${intentPreview.dramaDelta}` : ''}`}
+              onClick={() => setDetail('DRAMA')}
             >
-              <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" draggable={false} />
-              {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
-            </div>
-            {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
-              <div className="witness-intent-anchor witness-intent-anchor--mobile">
-                <IntentBadge
-                  intentName={nextIntent.name}
-                  intentPreview={intentPreview}
-                  compact
-                  lunge={juice.activeIntentLunge}
-                  seqKey={`mi_${juice.enemyAttackSeq}`}
-                />
-              </div>
-            )}
-            <div className="m-poise-pill hud-nerve-bar">
-              <div
-                className="m-poise-fill"
-                style={{
-                  transform: `scaleX(${clampPct(state.witnessCredibility, state.maxWitnessCredibility) / 100})`,
-                }}
-              />
-              <span className="m-poise-txt tnum">
-                {state.witnessBroken
-                  ? 'CRACKED'
-                  : `NERVE ${state.witnessCredibility}/${state.maxWitnessCredibility}`}
-              </span>
-            </div>
-            {!state.witnessBroken && (
-              <span className="hud-crack-tag tnum">
-                Crack → +{crackBonus} Jury
-              </span>
-            )}
-            {state.witnessTraitName && (
-              <span
-                className="m-witness-trait"
-                title={state.witnessTraitSummary ?? undefined}
-              >
-                {state.witnessTraitName}
-              </span>
-            )}
+              <FloatingPopups popups={juice.popups} slot="drama" />
+              {dramaBadge && !isTotalCircus && (
+                <span className="hud-ring__subbadge tnum" aria-hidden="true">
+                  {dramaBadge}
+                </span>
+              )}
+            </VitalRing>
           </div>
-        </button>
+
+          <button
+            type="button"
+            className="m-hero"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (focusedIndex !== null) {
+                setFocusedIndex(null);
+              } else {
+                setDetail('STAND');
+              }
+            }}
+          >
+            <div className="m-portrait-wrap">
+              <FloatingPopups popups={juice.popups} slot="witness" />
+              <div
+                key={`mw_${juice.witnessSeq}`}
+                className={[
+                  'm-portrait',
+                  state.witnessBroken ? 'm-portrait--cracked' : '',
+                  dragCue?.armed && dragCue.targetsWitness ? 'm-portrait--targeted' : '',
+                  juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" draggable={false} />
+                {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
+              </div>
+              {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
+                <div className="witness-intent-anchor witness-intent-anchor--mobile">
+                  <IntentBadge
+                    intentName={nextIntent.name}
+                    intentPreview={intentPreview}
+                    compact
+                    lunge={juice.activeIntentLunge}
+                    seqKey={`mi_${juice.enemyAttackSeq}`}
+                  />
+                </div>
+              )}
+              <div className="m-poise-pill hud-nerve-bar">
+                <div
+                  className="m-poise-fill"
+                  style={{
+                    transform: `scaleX(${clampPct(state.witnessCredibility, state.maxWitnessCredibility) / 100})`,
+                  }}
+                />
+                <span className="m-poise-txt tnum">
+                  {state.witnessBroken
+                    ? 'CRACKED'
+                    : `NERVE ${state.witnessCredibility}/${state.maxWitnessCredibility}`}
+                </span>
+              </div>
+              {(!state.witnessBroken || state.witnessTraitName) && (
+                <div className="m-witness-meta-row">
+                  {!state.witnessBroken && (
+                    <span className="hud-crack-tag tnum">
+                      Crack +{crackBonus}
+                    </span>
+                  )}
+                  {state.witnessTraitName && (
+                    <span
+                      className="m-witness-trait"
+                      title={state.witnessTraitSummary ?? undefined}
+                    >
+                      {state.witnessTraitName}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </button>
+
+          <div className="m-stand-ring" role="group" aria-label="Contempt meter">
+            <VitalRing
+              kind="contempt"
+              label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
+              value={state.contempt}
+              model={contemptRing(state.contempt, intentPreview?.contemptDelta ?? 0)}
+              bump={meterBump.contempt}
+              ariaLabel={`Contempt ${state.contempt} of 100${intentPreview?.contemptDelta ? `, projected +${intentPreview.contemptDelta}` : ''}`}
+              onClick={() => setDetail('CONTEMPT')}
+            >
+              <FloatingPopups popups={juice.popups} slot="contempt" />
+            </VitalRing>
+          </div>
+        </div>
 
         {/* Interactive Drag-Up Drop-Target Halo in Open Airspace */}
         <div
