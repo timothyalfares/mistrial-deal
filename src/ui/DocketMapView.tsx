@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getRelicById, type RosterData } from '../engine/dataLoader';
+import { resolveAssetUrl } from './assetUrl';
 import type { DocketNode, RunState, TrackMutatorId } from '../engine/run';
 import { getSelectableNodeIds } from '../engine/run';
 import { DeckViewerModal } from './components/DeckViewerModal';
@@ -62,6 +63,15 @@ const MUTATOR_LABEL: Record<TrackMutatorId, string> = {
   RECOVERY: '-6 Sweat',
 };
 
+const STOP_EMBLEM_URL: Partial<Record<DocketNode['kind'], string>> = {
+  RELIC_CACHE: 'assets/stop_vault.png',
+  RECESS: 'assets/stop_recess.png',
+  PLEA_BARGAIN: 'assets/stop_plea.png',
+  PURGE: 'assets/stop_purge.png',
+  NOTARIZE: 'assets/stop_upgrade.png',
+  COURTHOUSE_EVENT: 'assets/stop_incident.png',
+};
+
 function getPinDimensions(
   node: DocketNode,
   compact: boolean,
@@ -72,12 +82,14 @@ function getPinDimensions(
     if (isBoss) return { w: 214, h: 96 };
     if (isOpener) return { w: 206, h: 92 };
     if (node.kind === 'TRIAL') return { w: 76, h: 92 };
-    return { w: 74, h: 62 };
+    if (node.isSealedStop) return { w: 72, h: 74 };
+    return { w: 72, h: 74 };
   }
   if (isBoss) return { w: 256, h: 106 };
   if (isOpener) return { w: 246, h: 100 };
   if (node.kind === 'TRIAL') return { w: 112, h: 128 };
-  return { w: 108, h: 68 };
+  if (node.isSealedStop) return { w: 96, h: 92 };
+  return { w: 96, h: 92 };
 }
 
 function hashNode(str: string): number {
@@ -211,13 +223,13 @@ export function DocketMapView({
   );
 
   // Top → Bottom vertical board coordinates (zero horizontal scroll!)
-  const { posById, maxRow, boardH, bossY } = useMemo(() => {
+  const { posById, maxRow, boardH, bossLineY } = useMemo(() => {
     const maxR = Math.max(0, ...runState.mapNodes.map((n) => n.row));
     const padX = isCompact ? 48 : 88;
     const padTop = isCompact ? 76 : 84;
     const padBottom = isCompact ? 72 : 78;
-    const rowStep = isCompact ? 166 : 184;
-    const bossExtraGap = 52;
+    const rowStep = isCompact ? 158 : 176;
+    const bossExtraGap = 48;
     const colStep = (boardWidth - padX * 2) / 3;
 
     const grouped = new Map<number, DocketNode[]>();
@@ -228,9 +240,11 @@ export function DocketMapView({
     }
 
     const pos = new Map<string, { x: number; y: number }>();
+    let bossNode: DocketNode | undefined;
     for (const [r, list] of grouped.entries()) {
       const fallbackCount = list.length;
       list.forEach((n, idx) => {
+        if (n.nextIds.length === 0) bossNode = n;
         const col =
           n.col !== undefined
             ? n.col
@@ -248,11 +262,13 @@ export function DocketMapView({
       });
     }
 
+    const bossYPos = padTop + maxR * rowStep + bossExtraGap;
+    const refNode = bossNode ?? runState.mapNodes[0]!;
     return {
       posById: pos,
       maxRow: maxR,
-      boardH: padTop + maxR * rowStep + bossExtraGap + padBottom,
-      bossY: padTop + maxR * rowStep + bossExtraGap,
+      boardH: bossYPos + padBottom,
+      bossLineY: bossYPos - getPinDimensions(refNode, isCompact).h / 2 - 22,
     };
   }, [runState.mapNodes, boardWidth, isCompact]);
 
@@ -355,11 +371,6 @@ export function DocketMapView({
     return <span className="wall-heat-chip">0</span>;
   };
 
-  const bossLineY = bossY - getPinDimensions(
-    runState.mapNodes.find((n) => n.nextIds.length === 0) ?? runState.mapNodes[0]!,
-    isCompact,
-  ).h / 2 - 22;
-
   return (
     <div className="run-screen run-screen--docket">
       <div className="run-container run-container--docket run-container--docket-vert">
@@ -454,16 +465,11 @@ export function DocketMapView({
           </div>
 
           <section
-            className="evidence-board-shell"
+            className="evidence-board-shell evidence-board-shell--open"
             data-archetype={runState.archetype}
             aria-label="Evidence board docket graph"
           >
-            <span className="brass-corner brass-corner--tl" aria-hidden="true" />
-            <span className="brass-corner brass-corner--tr" aria-hidden="true" />
-            <span className="brass-corner brass-corner--bl" aria-hidden="true" />
-            <span className="brass-corner brass-corner--br" aria-hidden="true" />
-
-            <div ref={shellInnerRef} className="evidence-board-vertical">
+            <div ref={shellInnerRef} className="evidence-board-vertical evidence-board-vertical--open">
               <div className="evidence-board-canvas" style={{ width: '100%', height: `${boardH}px` }}>
                 {/* Minimal START & BOSS markers */}
                 <span className="wall-zone-tab wall-zone-tab--center" style={{ top: '10px' }}>
@@ -522,7 +528,7 @@ export function DocketMapView({
                   const isMasked = Boolean(node.isSealedStop && !isAvail && !isDone);
                   const isReachable = isDone || isAvail || reachableIds.has(node.id);
                   const heat = getHeatDelta(node);
-                  const tilt = isOpener || isBoss ? '0' : ((hashNode(node.id) - 0.5) * 4.8).toFixed(2);
+                  const tilt = isOpener || isBoss ? '0' : ((hashNode(node.id) - 0.5) * 2.2).toFixed(2);
                   const witnessDef = node.witnessId ? witnessById.get(node.witnessId) : undefined;
                   const portraitUrl =
                     node.kind === 'TRIAL'
@@ -539,16 +545,6 @@ export function DocketMapView({
                     .filter(Boolean)
                     .join(' ');
 
-                  const pushpinColor = isCurrent
-                    ? 'var(--accent-gold)'
-                    : isAvail
-                      ? 'var(--accent-crimson)'
-                      : isStar
-                        ? 'var(--accent-drama)'
-                        : isBoss
-                          ? '#8e1420'
-                          : '#c99632';
-
                   const pinStyle = {
                     left: `${pt.x - dims.w / 2}px`,
                     top: `${pt.y - dims.h / 2}px`,
@@ -563,51 +559,32 @@ export function DocketMapView({
                       <button
                         key={node.id}
                         type="button"
-                        className={`wall-pin wall-pin--sealed ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
-                        style={pinStyle}
-                        aria-label={`Sealed folder, Heat ${heat > 0 ? `+${heat}` : heat}`}
+                        className={`wall-pin wall-pin--sealed-mod ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
+                        style={{ ...pinStyle, transform: 'none' }}
+                        aria-label="Sealed stop"
                         onClick={() => handlePinClick(node)}
                       >
-                        <span
-                          className="wall-pushpin"
-                          style={{ background: 'radial-gradient(circle at 35% 35%, #b8a38f, #5c4b3c)' }}
-                          aria-hidden="true"
-                        />
-                        <div className="wall-sealed__top">
-                          <span className="wall-stamp-q">?</span>
-                          {renderHeatChip(heat)}
-                        </div>
-                        <div className="wall-sealed__bars" aria-hidden="true">
-                          <span />
-                          <span className="short" />
-                        </div>
-                        <span className="wall-sealed__stamp">Sealed</span>
+                        <span className="wall-sealed-disc" aria-hidden="true">
+                          <span className="wall-sealed-disc__q">?</span>
+                        </span>
+                        <span className="wall-stop__title">Sealed</span>
                       </button>
                     );
                   }
 
                   if (node.kind === 'TRIAL') {
-                    // Horizontal hero layout for Opening & Boss so square witness portraits never crop!
+                    // Sleek modern glass hero pill for Opening & Boss
                     if (isOpener || isBoss) {
                       return (
                         <button
                           key={node.id}
                           type="button"
-                          className={`wall-pin wall-pin--polaroid wall-pin--hero ${isBoss ? 'wall-pin--boss' : ''} ${stateClasses}`}
+                          className={`wall-pin wall-pin--hero-mod ${isBoss ? 'wall-pin--boss-mod' : ''} ${stateClasses}`}
                           style={pinStyle}
                           aria-label={`${isBoss ? 'Final Boss' : 'Opening Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
                           onClick={() => handlePinClick(node)}
                         >
-                          {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
-                          {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
-                          <span
-                            className="wall-pushpin"
-                            style={{
-                              background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.72), ${pushpinColor} 58%, #1a0b0c)`,
-                            }}
-                            aria-hidden="true"
-                          />
-                          <div className="wall-hero__thumb">
+                          <div className="wall-hero__thumb wall-hero__thumb--mod">
                             <img
                               src={portraitUrl}
                               alt={node.witnessName ?? 'Witness'}
@@ -616,12 +593,16 @@ export function DocketMapView({
                             />
                           </div>
                           <div className="wall-hero__body">
-                            <div className="wall-hero__top">
-                              <span className={`wall-hero__kicker ${isBoss ? 'wall-hero__kicker--boss' : ''}`}>
-                                {isBoss ? 'Supreme' : 'Start'}
-                              </span>
-                              {renderHeatChip(heat)}
-                            </div>
+                            {(isBoss || heat !== 0) && (
+                              <div className="wall-hero__top">
+                                {isBoss && (
+                                  <span className="wall-hero__kicker wall-hero__kicker--boss">
+                                    Supreme
+                                  </span>
+                                )}
+                                {heat !== 0 && renderHeatChip(heat)}
+                              </div>
+                            )}
                             <span className="wall-hero__title">
                               {isBoss ? 'Boss' : 'Opening'}
                             </span>
@@ -632,81 +613,69 @@ export function DocketMapView({
                       );
                     }
 
+                    // Clean borderless rounded portrait medallion for web Trial / Hostile stops
                     const useCompactChin = isCompact;
                     return (
                       <button
                         key={node.id}
                         type="button"
-                        className={`wall-pin wall-pin--polaroid ${isStar ? 'wall-pin--star' : ''} ${useCompactChin ? 'wall-pin--compact' : ''} ${stateClasses}`}
-                        style={pinStyle}
+                        className={`wall-pin wall-pin--medallion ${isStar ? 'wall-pin--star-mod' : ''} ${useCompactChin ? 'wall-pin--compact' : ''} ${stateClasses}`}
+                        style={{ ...pinStyle, transform: 'none' }}
                         aria-label={`${isStar ? 'Hostile Witness' : 'Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
                         onClick={() => handlePinClick(node)}
                       >
-                        {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
-                        {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
-                        <span
-                          className="wall-pushpin"
-                          style={{
-                            background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.72), ${pushpinColor} 58%, #1a0b0c)`,
-                          }}
-                          aria-hidden="true"
-                        />
-                        <div
-                          className={`wall-polaroid__frame ${useCompactChin ? 'wall-polaroid__frame--compact' : ''}`}
-                        >
+                        {isAvail && <span className="wall-stop-glow" aria-hidden="true" />}
+                        <div className="wall-medallion__frame">
                           <img
                             src={portraitUrl}
                             alt={node.witnessName ?? 'Witness'}
-                            className="wall-polaroid__img"
+                            className="wall-medallion__img"
                             decoding="async"
                           />
-                          <div className="wall-polaroid__heat">{renderHeatChip(heat)}</div>
-                          {isStar && <span className="wall-ribbon wall-ribbon--star">Hostile</span>}
-                        </div>
-                        <div className={`wall-polaroid__chin ${useCompactChin ? 'wall-polaroid__chin--single' : ''}`}>
-                          {useCompactChin ? (
-                            <span className="wall-polaroid__title">{surname}</span>
-                          ) : (
-                            <>
-                              <span className="wall-polaroid__title">
-                                {isStar ? 'Hostile' : 'Trial'}
-                              </span>
-                              <span className="wall-polaroid__name">{surname}</span>
-                            </>
+                          {heat !== 0 && (
+                            <div className="wall-medallion__heat">{renderHeatChip(heat)}</div>
                           )}
+                          {isStar && <span className="wall-medallion__badge">Hostile</span>}
                         </div>
-                        {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                        <span className="wall-stop__title">
+                          {useCompactChin ? surname : `${isStar ? 'Hostile' : 'Trial'} · ${surname}`}
+                        </span>
+                        {isDone && <span className="wall-stop__done-dot" aria-hidden="true">✓</span>}
                       </button>
                     );
                   }
 
-                  // Utility Evidence Tag
+                  // Borderless Floating Utility Stop Icon + Label
+                  const emblemRel = STOP_EMBLEM_URL[node.kind];
+                  const emblemUrl = emblemRel ? resolveAssetUrl(emblemRel) : '';
+                  const stopTilt = ((hashNode(node.id) - 0.5) * 3.0).toFixed(2);
                   return (
                     <button
                       key={node.id}
                       type="button"
-                      className={`wall-pin wall-pin--tag wall-pin--kind-${node.kind} ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
-                      style={pinStyle}
+                      className={`wall-pin wall-pin--stop wall-pin--kind-${node.kind} ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
+                      style={{ ...pinStyle, transform: `rotate(${stopTilt}deg)` }}
                       aria-label={`${NODE_KIND_LABEL[node.kind]}${isAvail ? ', selectable' : ''}`}
                       onClick={() => handlePinClick(node)}
                     >
-                      {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
-                      {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
-                      <span className="wall-tape" aria-hidden="true" />
-                      <div className="wall-tag__banner" aria-hidden="true" />
-                      <div className="wall-tag__body">
-                        <div className="wall-tag__top">
-                          <span className="wall-tag__title">{NODE_SHORT_LABEL[node.kind]}</span>
-                          {!isCompact && renderHeatChip(heat)}
-                        </div>
-                        <div className="wall-tag__foot">
-                          <span className="wall-tag__icon">
-                            <NodeKindIcon kind={node.kind} />
-                          </span>
-                          <span>{isCompact ? (heat > 0 ? `+${heat}` : heat) : isAvail ? 'Enter →' : isDone ? 'Done' : 'Stop'}</span>
-                        </div>
+                      {isAvail && <span className="wall-stop-glow" aria-hidden="true" />}
+                      <div className="wall-stop__icon-wrap">
+                        {emblemUrl ? (
+                          <img
+                            src={emblemUrl}
+                            alt={NODE_KIND_LABEL[node.kind]}
+                            className="wall-stop__img"
+                            decoding="async"
+                          />
+                        ) : (
+                          <NodeKindIcon kind={node.kind} />
+                        )}
+                        {heat !== 0 && (
+                          <div className="wall-stop__heat">{renderHeatChip(heat)}</div>
+                        )}
                       </div>
-                      {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                      <span className="wall-stop__title">{NODE_SHORT_LABEL[node.kind]}</span>
+                      {isDone && <span className="wall-stop__done-dot" aria-hidden="true">✓</span>}
                     </button>
                   );
                 })}
@@ -834,7 +803,6 @@ export function DocketMapView({
             <div className="dossier-classified">
               <div className="dossier-classified__head">
                 <span className="dossier-classified__stamp">Classified</span>
-                {renderHeatChip(inspectHeat)}
               </div>
               <div className="wall-sealed__bars" aria-hidden="true">
                 <span />
@@ -842,8 +810,7 @@ export function DocketMapView({
                 <span className="mid" />
               </div>
               <p className="dossier-classified__note">
-                Contents stay sealed until you clear a connected pin leading here. Only its Heat
-                impact is visible on the case wall.
+                Contents and Heat stay sealed until you clear a connected pin leading here.
               </p>
             </div>
           ) : inspectNode.kind === 'TRIAL' ? (
@@ -921,17 +888,27 @@ export function DocketMapView({
               )}
             </>
           ) : (
-            <>
-              <div className="docket-modal-badges">
-                <span className="dossier-heat-tag">
-                  Heat {inspectHeat > 0 ? `+${inspectHeat}` : inspectHeat}
-                </span>
+            <div className="dossier-trial-hero">
+              {STOP_EMBLEM_URL[inspectNode.kind] && (
+                <div className="dossier-stop-icon">
+                  <img
+                    src={resolveAssetUrl(STOP_EMBLEM_URL[inspectNode.kind]!)}
+                    alt={NODE_KIND_LABEL[inspectNode.kind]}
+                    className="dossier-stop-icon__img"
+                  />
+                </div>
+              )}
+              <div className="dossier-trial-summary">
+                <div className="docket-modal-badges">
+                  <span className="dossier-heat-tag">
+                    Heat {inspectHeat > 0 ? `+${inspectHeat}` : inspectHeat}
+                  </span>
+                </div>
+                <div className="dossier-subline">
+                  {STOP_SIMPLE_SUBTITLE[inspectNode.kind] ?? inspectNode.subtitle}
+                </div>
               </div>
-              <div className="detail-section">
-                <span className="detail-label">Stop Effect</span>
-                <div>{STOP_SIMPLE_SUBTITLE[inspectNode.kind] ?? inspectNode.subtitle}</div>
-              </div>
-            </>
+            </div>
           )}
 
           {inspectIsAvail ? (

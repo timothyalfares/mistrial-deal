@@ -2763,33 +2763,38 @@
 .docket-abandon-link {
   appearance: none;
   background: transparent;
-  border: 1px solid rgba(204, 41, 54, 0.35);
-  border-radius: var(--radius-xs);
-  color: #d98e95;
+  border: none;
+  color: rgba(217, 142, 149, 0.78);
   font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  padding: 4px 8px;
+  padding: 4px 6px;
   min-height: 28px;
   cursor: pointer;
 }
 
 .docket-abandon-link:hover {
-  border-color: var(--accent-crimson);
   color: #ffb8be;
 }
 
 .run-screen--docket {
-  padding-top: max(10px, var(--safe-top));
-  padding-bottom: max(10px, var(--safe-bottom));
+  padding: max(0px, var(--safe-top)) 0 max(0px, var(--safe-bottom));
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(232, 170, 36, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 80% 44% at 50% 100%, rgba(204, 41, 54, 0.08) 0%, transparent 65%),
+    #14100d;
 }
 
 .run-container--docket {
   max-width: 1160px;
-  background: rgba(15, 11, 9, 0.92);
-  border-color: rgba(200, 148, 42, 0.2);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .run-container--docket-vert {
@@ -2797,18 +2802,19 @@
 }
 
 .run-main--docket {
-  gap: 8px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  gap: 4px;
+  padding: 6px 8px 8px;
 }
 
 .docket-footer {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid rgba(200, 148, 42, 0.16);
-  background: rgba(15, 11, 9, 0.96);
+  padding: 10px 16px max(12px, var(--safe-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(16, 12, 9, 0.9);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .docket-footer-meta {
@@ -2868,6 +2874,218 @@
 }
 
 /* ─── Night-Shift Public Defender's Case Wall (Left→Right DAG) ─── */
+.evidence-board-shell--open {
+  border: none;
+  outline: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.evidence-board-vertical--open {
+  background: transparent;
+  box-shadow: none;
+}
+
+.evidence-board-shell--open .evidence-board-legend {
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  justify-content: center;
+  padding-top: 10px;
+}
+
+/* Lighter tonal status pills inside Docket header */
+.docket-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(16, 12, 9, 0.65);
+}
+
+.docket-stat-pill {
+  border-color: transparent;
+  background: rgba(204, 41, 54, 0.16);
+  border-radius: var(--radius-pill);
+}
+
+.docket-hdr-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-pill);
+}
+
+.docket-icon-btn {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+}
+
+/* Sleek Modern Circular Sealed Medallion */
+.wall-pin--sealed-mod {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wall-sealed-disc {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 35% 30%, rgba(74, 58, 45, 0.65) 0%, rgba(30, 23, 18, 0.85) 100%);
+  border: 1.5px dashed rgba(200, 175, 138, 0.34);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48);
+  display: grid;
+  place-items: center;
+  transition: transform 150ms var(--ease-spring), border-color 150ms ease;
+}
+
+.wall-pin--compact .wall-sealed-disc {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.wall-sealed-disc__q {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: rgba(232, 214, 184, 0.78);
+  line-height: 1;
+}
+
+.wall-pin--sealed-mod:hover .wall-sealed-disc {
+  transform: scale(1.06);
+  border-color: rgba(232, 170, 36, 0.6);
+}
+
+/* Sleek Modern Rounded Witness Portrait Medallion (No Double Polaroid Box!) */
+.wall-pin--medallion {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wall-medallion__frame {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(232, 170, 36, 0.38);
+  background: #140f0b;
+  overflow: visible;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62);
+  transition: transform 150ms var(--ease-spring), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wall-pin--compact .wall-medallion__frame {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+}
+
+.wall-pin--star-mod .wall-medallion__frame {
+  border-color: var(--accent-drama);
+  box-shadow: 0 0 0 1px rgba(242, 100, 42, 0.35), 0 8px 22px rgba(242, 100, 42, 0.25);
+}
+
+.wall-pin--medallion.wall-pin--available .wall-medallion__frame {
+  border-color: var(--accent-crimson);
+  box-shadow: 0 0 0 2px rgba(204, 41, 54, 0.4), 0 8px 22px rgba(0, 0, 0, 0.65);
+}
+
+.wall-medallion__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  border-radius: 12.5px;
+  display: block;
+}
+
+.wall-medallion__heat {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  z-index: 2;
+}
+
+.wall-medallion__badge {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-drama);
+  color: #fff6ea;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+}
+
+.wall-pin--medallion:hover .wall-medallion__frame {
+  transform: translateY(-2px) scale(1.05);
+}
+
+/* Sleek Modern Glass Hero Pill (Opening & Boss) */
+.wall-pin.wall-pin--hero-mod {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px 7px 7px;
+  border-radius: 18px;
+  background: rgba(26, 20, 15, 0.88);
+  border: 1.5px solid rgba(204, 41, 54, 0.52);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--card-parchment);
+  transition: transform 150ms var(--ease-spring), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wall-pin--hero-mod.wall-pin--boss-mod {
+  border-color: rgba(204, 41, 54, 0.65);
+  background: rgba(36, 17, 20, 0.88);
+}
+
+.wall-pin--hero-mod.wall-pin--available {
+  border-color: #e63946;
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.2), 0 12px 28px rgba(0, 0, 0, 0.62);
+}
+
+.wall-pin--hero-mod:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.wall-hero__thumb.wall-hero__thumb--mod {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.wall-pin--hero-mod .wall-hero__body {
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px 0 0;
+}
+
+.wall-pin--hero-mod .wall-hero__thumb--mod .wall-polaroid__img {
+  filter: none;
+  border-radius: inherit;
+}
+
 .evidence-board-shell {
   --board-arch-accent: var(--accent-gold);
   position: relative;
@@ -2896,26 +3114,12 @@
   --board-arch-accent: var(--accent-chaos);
 }
 
-.brass-corner {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  z-index: 8;
-  pointer-events: none;
-}
-
-.brass-corner--tl { top: 2px; left: 2px; border-top: 2px solid #c99632; border-left: 2px solid #c99632; }
-.brass-corner--tr { top: 2px; right: 2px; border-top: 2px solid #c99632; border-right: 2px solid #c99632; }
-.brass-corner--bl { bottom: 2px; left: 2px; border-bottom: 2px solid #c99632; border-left: 2px solid #c99632; }
-.brass-corner--br { bottom: 2px; right: 2px; border-bottom: 2px solid #c99632; border-right: 2px solid #c99632; }
-
 .evidence-board-vertical {
   width: 100%;
   background-color: #241b15;
   background-image:
     radial-gradient(ellipse 75% 32% at 50% 8%, rgba(232, 170, 36, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 75% 34% at 50% 94%, rgba(204, 41, 54, 0.11) 0%, transparent 72%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 75% 34% at 50% 94%, rgba(204, 41, 54, 0.11) 0%, transparent 72%);
   box-shadow: inset 0 0 46px rgba(7, 5, 4, 0.72);
 }
 
@@ -2933,86 +3137,15 @@
   z-index: 4;
 }
 
-.wall-polaroid__frame--compact {
-  aspect-ratio: 1 / 1;
-  height: auto;
-}
-
-.wall-polaroid__chin--single {
-  justify-content: center;
-  padding: 3px 1px 1px;
-}
-
-.wall-pin--compact.wall-pin--polaroid {
-  padding: 3px;
-}
-
-.wall-pin--compact.wall-pin--polaroid .wall-polaroid__title {
-  font-size: 0.66rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wall-pin--compact.wall-pin--tag .wall-tag__body {
-  padding: 4px 5px 4px;
-}
-
-.wall-pin--compact.wall-pin--tag .wall-tag__title {
-  font-size: 0.68rem;
-  width: 100%;
-  text-align: center;
-}
-
-.wall-pin--compact.wall-pin--sealed {
-  padding: 5px 4px 4px;
-}
-
-.wall-pin--compact.wall-pin--sealed .wall-sealed__stamp {
-  font-size: 0.5rem;
-  padding: 1px 2px;
-}
-
 @media (max-width: 640px) {
   .run-screen--docket {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-  .evidence-board-shell {
-    border-width: 5px;
+    padding-left: 0;
+    padding-right: 0;
   }
   .run-main--docket {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
-}
-
-.evidence-board-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  background-color: #241b15;
-  background-image:
-    radial-gradient(ellipse 68% 60% at 24% 18%, rgba(232, 170, 36, 0.13) 0%, transparent 66%),
-    radial-gradient(ellipse 58% 68% at 88% 55%, rgba(204, 41, 54, 0.08) 0%, transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
-  box-shadow: inset 0 0 46px rgba(7, 5, 4, 0.72);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(232, 170, 36, 0.45) rgba(0, 0, 0, 0.25);
-}
-
-.evidence-board-scroll::-webkit-scrollbar {
-  height: 7px;
-}
-
-.evidence-board-scroll::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.28);
-}
-
-.evidence-board-scroll::-webkit-scrollbar-thumb {
-  background: var(--board-arch-accent);
-  opacity: 0.65;
-  border-radius: 999px;
 }
 
 .evidence-board-canvas {
@@ -3085,29 +3218,29 @@
 
 .board-edge--taken {
   stroke: var(--accent-gold);
-  stroke-width: 2.8;
+  stroke-width: 2.4;
   opacity: 0.96;
 }
 
 .board-edge--available {
   stroke: var(--accent-crimson);
-  stroke-width: 2.9;
+  stroke-width: 2.6;
   opacity: 0.95;
   animation: boardEdgePulse 1.9s ease-in-out infinite;
 }
 
 .board-edge--future {
-  stroke: #7d6a56;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
-  opacity: 0.62;
+  stroke: rgba(232, 212, 180, 0.68);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 5;
+  opacity: 0.9;
 }
 
 .board-edge--skipped {
-  stroke: #3b3129;
-  stroke-width: 1.1;
-  stroke-dasharray: 3 4;
-  opacity: 0.32;
+  stroke: rgba(148, 128, 104, 0.4);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+  opacity: 0.48;
 }
 
 @keyframes boardEdgePulse {
@@ -3126,7 +3259,7 @@
   cursor: pointer;
   text-align: left;
   padding: 0;
-  transition: transform 150ms var(--ease-spring), filter 150ms ease;
+  transition: transform 150ms var(--ease-spring);
 }
 
 .wall-pin:hover,
@@ -3214,34 +3347,6 @@
   color: #6be8b3;
 }
 
-/* 1. Witness Polaroid — Dark Noir Card (Trial / Hostile / Boss) */
-.wall-pin--polaroid {
-  padding: 4px;
-  background: linear-gradient(180deg, #211a15 0%, #15100c 100%);
-  border: 1.5px solid #49392b;
-  border-radius: 4px;
-  color: var(--card-parchment);
-  box-shadow: 0 3px 0 #090705, 0 8px 18px rgba(0, 0, 0, 0.68);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.wall-pin--boss {
-  border-color: #9b2632;
-  box-shadow:
-    0 0 0 1px var(--accent-crimson),
-    0 3px 0 #090705,
-    0 10px 22px rgba(0, 0, 0, 0.72);
-}
-
-.wall-pin--hero {
-  flex-direction: row;
-  align-items: stretch;
-  gap: 8px;
-  padding: 5px;
-}
-
 .wall-hero__thumb {
   height: 100%;
   flex-shrink: 0;
@@ -3300,20 +3405,6 @@
   text-overflow: ellipsis;
 }
 
-.wall-polaroid__frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 2px;
-  border: 1px solid rgba(200, 148, 42, 0.28);
-  background: #120e0b;
-  overflow: hidden;
-}
-
-.wall-polaroid__frame--boss {
-  aspect-ratio: 1 / 1;
-}
-
 .wall-polaroid__img {
   width: 100%;
   height: 100%;
@@ -3327,186 +3418,126 @@
   filter: contrast(1.06) brightness(1);
 }
 
-.wall-polaroid__heat {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  z-index: 2;
-}
-
 .wall-pin--compact .wall-heat-chip {
   font-size: 0.54rem;
   padding: 1px 3px;
 }
 
-.wall-ribbon {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.15;
-  padding: 1px 4px;
-}
-
-.wall-ribbon--star {
-  bottom: 0;
-  left: 0;
-  background: var(--accent-drama);
-  color: #fff6ea;
-}
-
-.wall-ribbon--boss {
-  bottom: 0;
-  inset-inline: 0;
-  text-align: center;
-  background: #75121c;
-  color: #ffe9dc;
-}
-
-.wall-polaroid__chin {
+/* 2. Borderless Floating Utility Stop Icon + Label (Slay-the-Spire clean silhouette) */
+.wall-pin--stop {
+  --tag-color: var(--accent-gold);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--card-parchment);
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 3px 2px 1px;
-  line-height: 1.1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
 }
 
-.wall-polaroid__title {
+.wall-stop-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(204, 41, 54, 0.42) 0%, rgba(204, 41, 54, 0.08) 56%, transparent 74%);
+  pointer-events: none;
+  animation: boardEdgePulse 1.9s ease-in-out infinite;
+  z-index: 0;
+}
+
+.wall-stop__icon-wrap {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+
+.wall-pin--compact .wall-stop__icon-wrap {
+  width: 54px;
+  height: 54px;
+}
+
+.wall-stop__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.78));
+  transition: transform 150ms var(--ease-spring);
+}
+
+.wall-pin--stop:hover .wall-stop__img,
+.wall-pin--stop:focus-visible .wall-stop__img {
+  transform: scale(1.1);
+  filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.85)) brightness(1.08);
+}
+
+.wall-pin--stop.wall-pin--done .wall-stop__img {
+  opacity: 0.5;
+  filter: grayscale(0.45) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+}
+
+.wall-stop__heat {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  z-index: 2;
+}
+
+.wall-stop__title {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--card-parchment);
+  line-height: 1.05;
+  color: #e9dec7;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.92), 0 0 2px rgba(0, 0, 0, 0.95);
   white-space: nowrap;
 }
 
-.wall-polaroid__name {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  font-weight: 600;
-  color: #c2b39c;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.wall-pin--compact.wall-pin--stop .wall-stop__title {
+  font-size: 0.66rem;
 }
 
-/* 2. Utility Evidence Tag — Dark Noir Card */
-.wall-pin--tag {
-  --tag-color: var(--accent-gold);
-  background: linear-gradient(180deg, #211a15 0%, #16110d 100%);
-  border: 1.5px solid #443528;
-  border-radius: 4px;
-  color: var(--card-parchment);
-  box-shadow: 0 2px 0 #090705, 0 6px 14px rgba(0, 0, 0, 0.62);
-  overflow: visible;
-  display: flex;
-  flex-direction: column;
-}
-
-.wall-pin--kind-RELIC_CACHE { --tag-color: var(--accent-stonewall); }
-.wall-pin--kind-RECESS,
-.wall-pin--kind-COURTHOUSE_EVENT { --tag-color: var(--accent-verdict); }
-.wall-pin--kind-PURGE { --tag-color: var(--accent-chaos); }
-.wall-pin--kind-NOTARIZE,
-.wall-pin--kind-PLEA_BARGAIN { --tag-color: var(--accent-gold); }
-
-.wall-tag__banner {
-  height: 5px;
-  width: 100%;
-  background: var(--tag-color);
-  border-radius: 2.5px 2.5px 0 0;
-  flex-shrink: 0;
-}
-
-.wall-tag__body {
-  flex: 1;
-  padding: 6px 7px 5px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.wall-tag__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.wall-tag__title {
-  font-family: var(--font-display);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--card-parchment);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wall-tag__foot {
-  border-top: 1px dashed rgba(243, 234, 215, 0.16);
-  padding-top: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #b8a991;
-}
-
-.wall-tag__icon {
-  display: inline-flex;
-  color: var(--tag-color);
-}
-
-/* 3. Redacted Kraft Sealed Folder */
-.wall-pin--sealed {
-  padding: 6px 8px;
-  background: linear-gradient(180deg, #43352b 0%, #30261e 100%);
-  border: 1.5px solid #634f40;
-  border-radius: 3px;
-  color: #d8c6a8;
-  box-shadow: 0 2px 0 #0d0a08, 0 6px 14px rgba(0, 0, 0, 0.52);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.wall-pin--sealed::before {
-  content: '';
+.wall-stop__done-dot {
   position: absolute;
-  top: -6px;
+  top: 2px;
   left: 6px;
-  width: 34px;
-  height: 6px;
-  background: #4d3d31;
-  border: 1.5px solid #634f40;
-  border-bottom: none;
-  border-radius: 3px 3px 0 0;
-}
-
-.wall-sealed__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.wall-stamp-q {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #122920;
+  border: 1.5px solid var(--accent-verdict);
+  color: #6ee8b5;
+  font-size: 0.64rem;
   font-weight: 800;
-  padding: 1px 5px;
-  border: 1px solid rgba(204, 41, 54, 0.72);
-  border-radius: 2px;
-  background: #2a1d19;
-  color: #ee7c86;
+  display: grid;
+  place-items: center;
+  z-index: 3;
 }
 
+.dossier-stop-icon {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.dossier-stop-icon__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
+}
+
+/* 3. Redacted Classified Bars (used inside Classified modal) */
 .wall-sealed__bars {
   display: flex;
   flex-direction: column;
@@ -3527,20 +3558,6 @@
 
 .wall-sealed__bars span.mid {
   width: 55%;
-}
-
-.wall-sealed__stamp {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-align: center;
-  border: 1px solid rgba(204, 41, 54, 0.55);
-  background: rgba(44, 25, 26, 0.85);
-  color: #df848d;
-  padding: 1px 4px;
-  border-radius: 2px;
 }
 
 /* 4. Slanted Cleared Rubber Stamp */
