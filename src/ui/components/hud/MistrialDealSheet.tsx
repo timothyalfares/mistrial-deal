@@ -1,3 +1,4 @@
+import { computeMistrialDealSweat } from '../../combatViewHelpers';
 import { DetailModal } from '../DetailModal';
 
 interface MistrialDealSheetProps {
@@ -32,8 +33,7 @@ export function MistrialDealSheet({
   onConfirm,
   onClose,
 }: MistrialDealSheetProps) {
-  const sweatSaved = Math.floor(sweat / 2);
-  const nextSweat = sweat - sweatSaved;
+  const { nextSweat, sweatSaved } = computeMistrialDealSweat(sweat);
   const needSweat = Math.max(0, threshold - sweat);
   const needEnergy = Math.max(0, 2 - energy);
 
@@ -77,7 +77,7 @@ export function MistrialDealSheet({
             <div className="hud-deal-row">
               <span className="hud-deal-row__label">Penalty</span>
               <span className="hud-deal-row__val hud-deal-row__val--cost">
-                +1 Sanction (adds Fine)
+                +1 Sanction (adds Fine this trial)
               </span>
             </div>
           </div>

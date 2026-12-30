@@ -462,4 +462,27 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       }
     }
   });
+
+  it('never rolls Tabloid Regulars for non-Showman defenders and avoids duplicate witnesses within a tier when supply allows', () => {
+    for (const archetype of roster.archetypes) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const init = createRunState(roster, { seed, archetype }).state;
+        const trials = init.mapNodes.filter((n) => n.kind === 'TRIAL');
+        if (archetype !== 'SHOWMAN') {
+          expect(trials.some((t) => t.juryProfileId === 'jury_tabloid')).toBe(false);
+        }
+        for (const tier of ['MISDEMEANOR', 'FELONY'] as const) {
+          const tierWitnessPoolSize = roster.witnesses.filter((w) => w.tier === tier).length;
+          const tierTrials = trials.filter((t) => {
+            const w = roster.witnesses.find((entry) => entry.id === t.witnessId);
+            return w?.tier === tier;
+          });
+          if (tierTrials.length <= tierWitnessPoolSize) {
+            const ids = tierTrials.map((t) => t.witnessId);
+            expect(new Set(ids).size).toBe(ids.length);
+          }
+        }
+      }
+    }
+  });
 });

@@ -28,6 +28,7 @@ import { EventStamps, extractStampsFromEvents } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
 import {
   clampPct,
+  computeMistrialDealSweat,
   getDramaTierBadge,
   getMistrialDealTerms,
   GOTCHA_GLOW_THRESHOLD,
@@ -230,7 +231,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     }
     setStamps(rawStamps);
     const timer = window.setTimeout(() => setStamps([]), 2350);
-    return () => window.clearTimeout(timer);
+  return () => window.clearTimeout(timer);
   }, [actionSeq, rawStamps, isFinished]);
 
   useEffect(() => {
@@ -240,7 +241,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       return;
     }
     const timer = window.setTimeout(() => setPlayedGhost(null), 360);
-    return () => window.clearTimeout(timer);
+  return () => window.clearTimeout(timer);
   }, [playedGhost, isFinished]);
 
   const meterBump = juice.activeMeterBump;
@@ -402,7 +403,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   useEffect(() => {
     const listener = (e: KeyboardEvent) => keydownRef.current(e);
     window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
+  return () => window.removeEventListener('keydown', listener);
   }, []);
 
   const latestBanner = summarizeLatestEvent(events);
@@ -426,7 +427,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
   const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
   const crackBonus = getWitnessCrackBonus(state);
-  const dramaBadge = getDramaTierBadge(state.drama);
+  const dramaBadge = getDramaTierBadge(state.drama, state.archetype);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
   const hasGotchaPayoffInHand = state.hand.some((inst) => {
     const card = getInstanceCardDef(roster, inst);
@@ -447,7 +448,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     : trial.tier;
 
   if (isMobile) {
-    return (
+  return (
       <>
         <MobileCombatView
           state={state}
@@ -499,6 +500,43 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       </>
     );
   }
+
+  const dramaRingNode = (
+    <div className="d-vitals-left" role="group" aria-label="Drama gauge">
+      <VitalRing
+        kind="drama"
+        label={isTotalCircus ? 'Circus!' : 'Drama'}
+        value={state.drama}
+        model={dramaRing(state.drama, intentPreview?.dramaDelta ?? 0)}
+        bump={meterBump.drama}
+        ariaLabel={`Drama ${state.drama} of 100${dramaBadge ? ` (${dramaBadge})` : ''}${intentPreview?.dramaDelta ? `, projected +${intentPreview.dramaDelta}` : ''}`}
+        onClick={() => setInspect({ kind: 'DRAMA' })}
+      >
+        <FloatingPopups popups={juice.popups} slot="drama" />
+        {dramaBadge && !isTotalCircus && (
+          <span className="hud-ring__subbadge tnum" aria-hidden="true">
+            {dramaBadge}
+          </span>
+        )}
+      </VitalRing>
+    </div>
+  );
+
+  const contemptRingNode = (
+    <div className="d-vitals-right" role="group" aria-label="Contempt gauge">
+      <VitalRing
+        kind="contempt"
+        label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
+        value={state.contempt}
+        model={contemptRing(state.contempt, intentPreview?.contemptDelta ?? 0)}
+        bump={meterBump.contempt}
+        ariaLabel={`Contempt ${state.contempt} of 100${intentPreview?.contemptDelta ? `, projected +${intentPreview.contemptDelta}` : ''}`}
+        onClick={() => setInspect({ kind: 'CONTEMPT' })}
+      >
+        <FloatingPopups popups={juice.popups} slot="contempt" />
+      </VitalRing>
+    </div>
+  );
 
   return (
     <div
@@ -671,7 +709,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             {state.relicIds.map((id) => {
               const relic = relicById.get(id);
               const isFlaring = juice.activeRelicIds.includes(id);
-              return (
+  return (
                 <button
                   key={isFlaring ? `${id}_${juice.relicPulseSeq}` : id}
                   type="button"
@@ -689,24 +727,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
         {/* Center Spotlight Witness + Flanking Event Rings (Drama left, Contempt right) */}
         <section className="witness-stage d-witness-stage" aria-label="Witness stand">
-          <div className="d-vitals-left" role="group" aria-label="Drama gauge">
-            <VitalRing
-              kind="drama"
-              label={isTotalCircus ? 'Circus!' : 'Drama'}
-              value={state.drama}
-              model={dramaRing(state.drama, intentPreview?.dramaDelta ?? 0)}
-              bump={meterBump.drama}
-              ariaLabel={`Drama ${state.drama} of 100${dramaBadge ? ` (${dramaBadge})` : ''}${intentPreview?.dramaDelta ? `, projected +${intentPreview.dramaDelta}` : ''}`}
-              onClick={() => setInspect({ kind: 'DRAMA' })}
-            >
-              <FloatingPopups popups={juice.popups} slot="drama" />
-              {dramaBadge && !isTotalCircus && (
-                <span className="hud-ring__subbadge tnum" aria-hidden="true">
-                  {dramaBadge}
-                </span>
-              )}
-            </VitalRing>
-          </div>
+          {!isLandscape && dramaRingNode}
 
           <button
             type="button"
@@ -784,19 +805,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             </div>
           </button>
 
-          <div className="d-vitals-right" role="group" aria-label="Contempt gauge">
-            <VitalRing
-              kind="contempt"
-              label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
-              value={state.contempt}
-              model={contemptRing(state.contempt, intentPreview?.contemptDelta ?? 0)}
-              bump={meterBump.contempt}
-              ariaLabel={`Contempt ${state.contempt} of 100${intentPreview?.contemptDelta ? `, projected +${intentPreview.contemptDelta}` : ''}`}
-              onClick={() => setInspect({ kind: 'CONTEMPT' })}
-            >
-              <FloatingPopups popups={juice.popups} slot="contempt" />
-            </VitalRing>
-          </div>
+          {!isLandscape && contemptRingNode}
         </section>
 
         {/* Right Presiding Judge Rule & Jury Profile (compact chips w/ hover tooltips) */}
@@ -844,56 +853,18 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         ) : null}
       </main>
 
-      {/* Bottom Unified Console & Fanned Card Hand */}
-      <footer className="combat-desk d-console">
-        <div className="d-console-tray">
-          <FloatingPopups popups={juice.popups} slot="desk" />
-          <ResourceTokens
-            block={state.block}
-            evidence={state.evidenceStacks}
-            evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
-            onEvidenceClick={() => setInspect({ kind: 'CASE_STATE' })}
-          />
-          {!state.mistrialDealUsed && (
-            <DealStamp
-              ready={dealReady}
-              sweat={state.sweat}
-              sweatSaved={Math.floor(state.sweat / 2)}
-              threshold={dealThreshold}
-              onClick={() => setInspect({ kind: 'DEAL' })}
-            />
-          )}
-        </div>
-
-        <div className="d-console-main">
-          <div className="d-console-left">
-            <SweatBar
-              sweat={state.sweat}
-              maxSweat={state.maxSweat}
-              model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
-              bump={meterBump.sweat}
-              compact={isLandscape}
-              onClick={() => setInspect({ kind: 'SWEAT' })}
-            >
-              <FloatingPopups popups={juice.popups} slot="sweat" />
-            </SweatBar>
-            <div className="d-console-energy-row">
-              <div className={meterBump.energy ? 'energy-dial--pop' : ''}>
-                <EnergySeal energy={state.energy} maxEnergy={state.maxEnergy} />
-              </div>
-              <PileButton
-                label="Draw"
-                count={state.drawPile.length}
-                icon={<FileStackIcon size={18} />}
-                onClick={() => setOpenPile('DRAW')}
-              />
-            </div>
-          </div>
+      {/* Bottom Unified Console & Fanned Card Hand (Desktop) vs. Dedicated Hand Row + 2-Col Shelf (Landscape) */}
+      {isLandscape ? (
+        <>
+          <aside className="l-vitals" aria-label="Drama and Contempt gauges">
+            {dramaRingNode}
+            {contemptRingNode}
+          </aside>
 
           <div
-            className={`combat-hand ${state.hand.length >= 6 ? 'combat-hand--crowded' : ''} ${
-              isLayoutFlip ? 'combat-hand--no-deal' : ''
-            } ${isLandscape ? 'combat-hand--landscape' : ''}`}
+            className={`combat-hand combat-hand--landscape ${
+              state.hand.length >= 5 ? 'combat-hand--crowded' : ''
+            }`}
             aria-label="Card hand"
           >
             {state.hand.length === 0 ? (
@@ -907,9 +878,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                     playable={entry.playable}
                     gotchaReady={entry.gotchaReady}
                     circusActionLabel={entry.circusActionLabel}
-                    compact={isLandscape}
+                    compact
                     {...(entry.preview ? { preview: entry.preview } : {})}
-                    {...(entry.handIndex < 9 && !isLandscape ? { hotkey: String(entry.handIndex + 1) } : {})}
                     playIndex={entry.handIndex}
                     onPlayIndex={handlePlayCardIndex}
                   />
@@ -918,35 +888,195 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             )}
           </div>
 
-          <div className="d-console-right">
-            <div className="d-console-piles">
+          <aside className="l-shelf" aria-label="Turn controls">
+            <div className="l-shelf__sweat l-shelf__span2">
+              <SweatBar
+                sweat={state.sweat}
+                maxSweat={state.maxSweat}
+                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
+                bump={meterBump.sweat}
+                compact
+                onClick={() => setInspect({ kind: 'SWEAT' })}
+              >
+                <FloatingPopups popups={juice.popups} slot="sweat" />
+              </SweatBar>
+            </div>
+
+            <div className="l-shelf__cell">
+              <div className={meterBump.energy ? 'energy-dial--pop' : ''}>
+                <EnergySeal energy={state.energy} maxEnergy={state.maxEnergy} />
+              </div>
+            </div>
+            <div className="l-shelf__cell">
+              <PileButton
+                label="Draw"
+                count={state.drawPile.length}
+                icon={<FileStackIcon size={17} />}
+                onClick={() => setOpenPile('DRAW')}
+              />
+            </div>
+
+            <div className="l-shelf__tokens l-shelf__span2">
+              <FloatingPopups popups={juice.popups} slot="desk" />
+              <ResourceTokens
+                block={state.block}
+                evidence={state.evidenceStacks}
+                evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+                onEvidenceClick={() => setInspect({ kind: 'CASE_STATE' })}
+              />
+            </div>
+
+            {!state.mistrialDealUsed && (
+              <div className={`l-shelf__deal ${state.exhaustPile.length > 0 ? 'l-shelf__span2' : ''}`}>
+                <DealStamp
+                  ready={dealReady}
+                  sweat={state.sweat}
+                  sweatSaved={computeMistrialDealSweat(state.sweat).sweatSaved}
+                  threshold={dealThreshold}
+                  compact
+                  onClick={() => setInspect({ kind: 'DEAL' })}
+                />
+              </div>
+            )}
+
+            <div
+              className={`l-shelf__cell ${
+                state.mistrialDealUsed && state.exhaustPile.length === 0 ? 'l-shelf__span2' : ''
+              }`}
+            >
               <PileButton
                 label="Discard"
                 count={state.discardPile.length}
-                icon={<TrashBinIcon size={18} />}
+                icon={<TrashBinIcon size={17} />}
                 onClick={() => setOpenPile('DISCARD')}
               />
-              {state.exhaustPile.length > 0 && (
+            </div>
+
+            {state.exhaustPile.length > 0 && (
+              <div className="l-shelf__cell">
                 <PileButton
                   label="Exhaust"
                   count={state.exhaustPile.length}
-                  icon={<FlameIcon size={18} />}
+                  icon={<FlameIcon size={17} />}
                   dim
                   onClick={() => setOpenPile('EXHAUST')}
                 />
+              </div>
+            )}
+
+            <div className="l-shelf__end l-shelf__span2">
+              <EndTurnPlate
+                tone={endTurnTone(isLethalTurn, fineStingTotal)}
+                fineStingTotal={fineStingTotal}
+                incomingSweat={endTurnSweatRisk}
+                disabled={!isPlayerTurn}
+                onClick={handleEndTurn}
+              />
+            </div>
+          </aside>
+        </>
+      ) : (
+        <footer className="combat-desk d-console">
+          <div className="d-console-tray">
+            <FloatingPopups popups={juice.popups} slot="desk" />
+            <ResourceTokens
+              block={state.block}
+              evidence={state.evidenceStacks}
+              evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+              onEvidenceClick={() => setInspect({ kind: 'CASE_STATE' })}
+            />
+            {!state.mistrialDealUsed && (
+              <DealStamp
+                ready={dealReady}
+                sweat={state.sweat}
+                sweatSaved={computeMistrialDealSweat(state.sweat).sweatSaved}
+                threshold={dealThreshold}
+                onClick={() => setInspect({ kind: 'DEAL' })}
+              />
+            )}
+          </div>
+
+          <div className="d-console-main">
+            <div className="d-console-left">
+              <SweatBar
+                sweat={state.sweat}
+                maxSweat={state.maxSweat}
+                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
+                bump={meterBump.sweat}
+                onClick={() => setInspect({ kind: 'SWEAT' })}
+              >
+                <FloatingPopups popups={juice.popups} slot="sweat" />
+              </SweatBar>
+              <div className="d-console-energy-row">
+                <div className={meterBump.energy ? 'energy-dial--pop' : ''}>
+                  <EnergySeal energy={state.energy} maxEnergy={state.maxEnergy} />
+                </div>
+                <PileButton
+                  label="Draw"
+                  count={state.drawPile.length}
+                  icon={<FileStackIcon size={18} />}
+                  onClick={() => setOpenPile('DRAW')}
+                />
+              </div>
+            </div>
+
+            <div
+              className={`combat-hand ${state.hand.length >= 6 ? 'combat-hand--crowded' : ''} ${
+                isLayoutFlip ? 'combat-hand--no-deal' : ''
+              }`}
+              aria-label="Card hand"
+            >
+              {state.hand.length === 0 ? (
+                <div className="hand-empty">Empty · End Turn →</div>
+              ) : (
+                handCards.map((entry) => (
+                  <div key={entry.instanceId} className="combat-hand-slot" style={entry.fanStyle}>
+                    <CardView
+                      card={entry.card}
+                      effectiveCost={entry.effectiveCost}
+                      playable={entry.playable}
+                      gotchaReady={entry.gotchaReady}
+                      circusActionLabel={entry.circusActionLabel}
+                      {...(entry.preview ? { preview: entry.preview } : {})}
+                      {...(entry.handIndex < 9 ? { hotkey: String(entry.handIndex + 1) } : {})}
+                      playIndex={entry.handIndex}
+                      onPlayIndex={handlePlayCardIndex}
+                    />
+                  </div>
+                ))
               )}
             </div>
-            <EndTurnPlate
-              tone={endTurnTone(isLethalTurn, fineStingTotal)}
-              fineStingTotal={fineStingTotal}
-              incomingSweat={endTurnSweatRisk}
-              disabled={!isPlayerTurn}
-              {...(isLandscape ? {} : { keyHint: 'E' })}
-              onClick={handleEndTurn}
-            />
+
+            <div className="d-console-right">
+              <div className="d-console-piles">
+                <PileButton
+                  label="Discard"
+                  count={state.discardPile.length}
+                  icon={<TrashBinIcon size={18} />}
+                  onClick={() => setOpenPile('DISCARD')}
+                />
+                {state.exhaustPile.length > 0 && (
+                  <PileButton
+                    label="Exhaust"
+                    count={state.exhaustPile.length}
+                    icon={<FlameIcon size={18} />}
+                    dim
+                    onClick={() => setOpenPile('EXHAUST')}
+                  />
+                )}
+              </div>
+              <EndTurnPlate
+                tone={endTurnTone(isLethalTurn, fineStingTotal)}
+                fineStingTotal={fineStingTotal}
+                incomingSweat={endTurnSweatRisk}
+                disabled={!isPlayerTurn}
+                keyHint="E"
+                onClick={handleEndTurn}
+              />
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       <CombatFxLayer
         impactSeq={juice.impactSeq}

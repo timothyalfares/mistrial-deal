@@ -222,7 +222,7 @@ export function TitleScreen({
         <span className="title-footer__dot" aria-hidden="true" />
         <span>48 Cards</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>20 Relics</span>
+        <span>20 Stash Items</span>
       </footer>
 
       {showRules && (

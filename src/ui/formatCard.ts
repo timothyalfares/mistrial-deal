@@ -1,3 +1,4 @@
+import { GOTCHA_JURY_PER_EVIDENCE } from '../engine/combatMath';
 import type { AnyCardDefinition } from '../engine/dataLoader';
 
 export type EffectTone =
@@ -113,7 +114,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.sweatCoolFromDramaRatio !== undefined && fx.sweatCoolFromDramaRatio > 0) {
     items.push({
-      text: `Cool 1 Sweat / ${Math.max(1, Math.round(1 / fx.sweatCoolFromDramaRatio))} Drama`,
+      text: `−1 Sweat / ${Math.max(1, Math.round(1 / fx.sweatCoolFromDramaRatio))} Drama`,
       tone: 'jury',
     });
   }
@@ -195,7 +196,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.sweat !== undefined && fx.sweat !== 0) {
     items.push({
-      text: fx.sweat > 0 ? `+${fx.sweat} Sweat` : `Cool ${Math.abs(fx.sweat)} Sweat`,
+      text: fx.sweat > 0 ? `+${fx.sweat} Sweat` : `−${Math.abs(fx.sweat)} Sweat`,
       tone: fx.sweat > 0 ? 'danger' : 'jury',
     });
   }
@@ -219,7 +220,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (isGotchaPayoff) {
     items.push({
-      text: 'GOTCHA: All Ev.',
+      text: `GOTCHA: +${GOTCHA_JURY_PER_EVIDENCE} Jury/Ev.`,
       tone: 'evidence',
       metric: 'gotcha',
     });

@@ -530,15 +530,40 @@
   align-items: flex-end;
 }
 
-/* Desktop HUD places utility buttons (? / Audio / Abandon) directly beneath the meters,
-   so anchor meter delta popups below that row and drift them downward into open space. */
-.combat-stage .float-layer--sweat,
+/* Desktop HUD places Drama/Contempt rings near the witness stand and SweatBar at bottom-left.
+   Float Sweat delta popups upward above the SweatBar so they never clip at the bottom edge. */
+.combat-stage .float-layer--sweat {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: 0;
+  align-items: flex-start;
+}
+
+/* In landscape, SweatBar sits at the top of the right shelf — float popups cleanly below-right. */
+.combat-stage--landscape .l-shelf .float-layer--sweat {
+  top: calc(100% + 4px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+  align-items: flex-end;
+  z-index: 40;
+}
+
+.combat-stage--landscape .l-shelf .float-layer--sweat .float-pop {
+  animation-name: floatPopDrop;
+}
+
+.combat-stage--landscape .l-shelf .float-layer--desk {
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .combat-stage .float-layer--drama,
 .combat-stage .float-layer--contempt {
   top: calc(100% + 58px);
 }
 
-.combat-stage .float-layer--sweat .float-pop,
 .combat-stage .float-layer--drama .float-pop,
 .combat-stage .float-layer--contempt .float-pop {
   animation-name: floatPopDrop;
@@ -895,7 +920,7 @@
 
 .turn-banner {
   position: fixed;
-  top: 22%;
+  top: 70px;
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;

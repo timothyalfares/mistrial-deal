@@ -6,6 +6,7 @@ import type { RunDifficulty } from '../engine/run';
 import type { Archetype } from '../types/cards';
 import { ArchetypeIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 import { resolveAssetUrl } from './assetUrl';
+import { DetailModal } from './components/DetailModal';
 import { useIsMobile } from './useIsMobile';
 
 interface ArchetypeSelectProps {
@@ -104,6 +105,10 @@ export function ArchetypeSelect({
   );
   const [difficulty, setDifficulty] = useState<RunDifficulty>('STANDARD');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [pendingOverwrite, setPendingOverwrite] = useState<{
+    archetype: Archetype;
+    difficulty: RunDifficulty;
+  } | null>(null);
 
   const selectedInfo = ARCHETYPE_INFO[selectedArch];
   const canPlaySupremeSelected =
@@ -118,6 +123,14 @@ export function ArchetypeSelect({
     return map;
   }, [roster]);
 
+  function requestStartRun(arch: Archetype, diff: RunDifficulty) {
+    if (savedRunLabel) {
+      setPendingOverwrite({ archetype: arch, difficulty: diff });
+      return;
+    }
+    onSelectArchetype(arch, diff);
+  }
+
   function handleCardClick(arch: Archetype) {
     const archSupreme =
       careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
@@ -127,7 +140,7 @@ export function ArchetypeSelect({
           onPlaySfx?.('error_buzz');
           return;
         }
-        onSelectArchetype(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
+        requestStartRun(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
         return;
       }
       onPlaySfx?.('card_focus');
@@ -138,7 +151,7 @@ export function ArchetypeSelect({
       onPlaySfx?.('error_buzz');
       return;
     }
-    onSelectArchetype(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
+    requestStartRun(arch, difficulty === 'SUPREME' ? 'SUPREME' : 'STANDARD');
   }
 
   function handleCardKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -349,8 +362,12 @@ export function ArchetypeSelect({
                     <div className="dossier-card__heading-row">
                       <h2 className="dossier-card__name">{info.name}</h2>
                       {hasRecord && (
-                        <span className="dossier-card__record tnum">
-                          {archStats.wins}–{archStats.runs - archStats.wins}
+                        <span
+                          className="dossier-card__record tnum"
+                          title={`${archStats.wins} Wins, ${archStats.runs - archStats.wins} Losses`}
+                          aria-label={`${archStats.wins} wins, ${archStats.runs - archStats.wins} losses`}
+                        >
+                          {archStats.wins}W–{archStats.runs - archStats.wins}L
                           {archSupremeWins > 0 ? ` · ★${archSupremeWins}` : ''}
                         </span>
                       )}
@@ -397,7 +414,7 @@ export function ArchetypeSelect({
             type="button"
             className="m-defender-dock__cta"
             disabled={difficulty === 'SUPREME' && !canPlaySupremeSelected}
-            onClick={() => onSelectArchetype(selectedArch, effectiveDifficulty)}
+            onClick={() => requestStartRun(selectedArch, effectiveDifficulty)}
           >
             <span>
               {difficulty === 'SUPREME' && !canPlaySupremeSelected
@@ -412,6 +429,42 @@ export function ArchetypeSelect({
           </button>
         </footer>
       </div>
+
+      {pendingOverwrite && (
+        <DetailModal
+          kicker="Active Case File"
+          title="Overwrite saved run?"
+          onClose={() => setPendingOverwrite(null)}
+        >
+          <div className="detail-section">
+            <span>
+              Starting a new case as{' '}
+              <strong>{ARCHETYPE_INFO[pendingOverwrite.archetype].name}</strong> will discard your
+              active run: <strong>{savedRunLabel}</strong>.
+            </span>
+          </div>
+          <div className="guide-actions">
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setPendingOverwrite(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn--crimson btn--sm"
+              onClick={() => {
+                const target = pendingOverwrite;
+                setPendingOverwrite(null);
+                onSelectArchetype(target.archetype, target.difficulty);
+              }}
+            >
+              Start New Run
+            </button>
+          </div>
+        </DetailModal>
+      )}
     </div>
   );
 }

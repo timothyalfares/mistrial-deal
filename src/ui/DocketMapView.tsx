@@ -186,6 +186,7 @@ export function DocketMapView({
   onPlaySfx,
 }: DocketMapViewProps) {
   const [deckOpen, setDeckOpen] = useState(false);
+  const [heatOpen, setHeatOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
   const [inspectNodeId, setInspectNodeId] = useState<string | null>(null);
@@ -439,7 +440,8 @@ export function DocketMapView({
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
 
-            <span
+            <button
+              type="button"
               className={[
                 'docket-heat-pill',
                 runState.caseHeat > 0 ? 'docket-heat-pill--hot' : '',
@@ -447,10 +449,14 @@ export function DocketMapView({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              title="Trial stops add +1 Heat (+2 Hostile Witness). Recess, Purge & Plea cut -1 Heat. Boss gains +15 Drama per +Heat, or +8% Jury per -Heat."
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setHeatOpen(true);
+              }}
+              aria-label={`Case Heat ${runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}. Tap to explain Heat effects.`}
             >
               Heat {runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}
-            </span>
+            </button>
           </div>
         </header>
 
@@ -770,6 +776,49 @@ export function DocketMapView({
           roster={roster}
           onClose={() => setDeckOpen(false)}
         />
+      )}
+
+      {heatOpen && (
+        <DetailModal
+          kicker="Final Boss Modifier"
+          title={`Case Heat: ${runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}`}
+          onClose={() => setHeatOpen(false)}
+        >
+          <div className="detail-section">
+            <span className="detail-label">Current Effect on Supreme Showdown</span>
+            <span>
+              {runState.caseHeat > 0 ? (
+                <>
+                  The final boss starts with <strong>+{runState.caseHeat * 15} Drama</strong>{' '}
+                  (+15 per Heat above 0).
+                </>
+              ) : runState.caseHeat < 0 ? (
+                <>
+                  The final boss&apos;s Jury goal increases by{' '}
+                  <strong>+{Math.min(16, Math.abs(runState.caseHeat) * 8)}%</strong> (+8% per
+                  negative Heat).
+                </>
+              ) : (
+                <>
+                  <strong>Balanced docket:</strong> no bonus Drama or Jury goal change on the final
+                  boss.
+                </>
+              )}
+            </span>
+          </div>
+          <div className="detail-section">
+            <span className="detail-label">How Heat Changes (Clamped −2 to +3)</span>
+            <span>
+              <strong>Trials:</strong> +1 · <strong>Hostile Witness:</strong> +2 ·{' '}
+              <strong>Recess, Purge &amp; Plea:</strong> −1 · <strong>Other stops:</strong> 0
+            </span>
+          </div>
+          <div className="guide-actions">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHeatOpen(false)}>
+              Got it
+            </button>
+          </div>
+        </DetailModal>
       )}
 
       {activeRelic && (

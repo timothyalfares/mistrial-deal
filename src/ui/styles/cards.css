@@ -91,7 +91,8 @@
   color: #fffaf0;
   border-bottom: 2px solid #161310;
   flex-shrink: 0;
-  height: 38px;
+  min-height: 38px;
+  height: auto;
 }
 
 .md-card__cost {
@@ -128,12 +129,14 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-display);
-  font-size: 0.71rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.08;
   letter-spacing: -0.02em;
   color: #fffaf0;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+  overflow-wrap: break-word;
+  word-break: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -404,9 +407,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  flex-wrap: wrap;
+  column-gap: 5px;
+  row-gap: 1px;
   flex: 1;
   min-width: 0;
+}
+
+.md-fx__boost-row > span:first-child {
+  white-space: nowrap;
 }
 
 .md-fx__delta {
@@ -548,9 +557,16 @@
 
 .md-card--compact .md-card__name {
   font-size: 0.67rem;
-  line-height: 1.08;
+  line-height: 1.1;
   overflow-wrap: break-word;
   word-break: normal;
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.md-card--compact .md-card__role {
+  display: none;
 }
 
 .md-card--compact .md-card__body {

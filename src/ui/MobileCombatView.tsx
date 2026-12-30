@@ -88,6 +88,7 @@ interface MobileCombatViewProps {
 
 import {
   clampPct,
+  computeMistrialDealSweat,
   getDramaTierBadge,
   getMistrialDealTerms,
   JUROR_THRESHOLDS,
@@ -165,7 +166,7 @@ export function MobileCombatView({
   const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
   const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
   const crackBonus = getWitnessCrackBonus(state);
-  const dramaBadge = getDramaTierBadge(state.drama);
+  const dramaBadge = getDramaTierBadge(state.drama, state.archetype);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
   const fineStingTotal = previewUnplayedFinesSweat(state, roster);
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
@@ -469,7 +470,7 @@ export function MobileCombatView({
               <DealStamp
                 ready={dealReady}
                 sweat={state.sweat}
-                sweatSaved={Math.floor(state.sweat / 2)}
+                sweatSaved={computeMistrialDealSweat(state.sweat).sweatSaved}
                 threshold={dealThreshold}
                 compact
                 onClick={() => {
@@ -745,7 +746,14 @@ export function MobileCombatView({
       {detail === 'DRAMA' && (
         <DetailModal kicker="Push Your Luck" title="Drama & TOTAL CIRCUS" onClose={() => setDetail(null)}>
           <div className="detail-section">
-            <span>Showman Jury bonus: 25→+1, 50→+2, 75→+4. Cools -5/turn. At <strong>100</strong>: ×1.5 Jury &amp; ×1.5 Sweat!</span>
+            <span>
+              {state.archetype === 'SHOWMAN' ? (
+                <>Showman Jury bonus: 25→+1, 50→+2, 75→+4. </>
+              ) : (
+                <><em>Showman only:</em> +1/+2/+4 Jury at 25/50/75 Drama. </>
+              )}
+              Cools -5/turn. At <strong>100</strong>: ×1.5 Jury &amp; ×1.5 Sweat!
+            </span>
           </div>
         </DetailModal>
       )}

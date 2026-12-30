@@ -281,9 +281,18 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             Current Drama: <strong>{state.drama} / 100</strong>. Cools by 5 each turn.
           </span>
           <span>
-            Showman Jury bonus thresholds: <strong>25→+1</strong>, <strong>50→+2</strong>,{' '}
-            <strong>75→+4</strong>. At <strong>100 (TOTAL CIRCUS)</strong>: ×1.5 Jury gain{' '}
-            <em>and</em> ×1.5 enemy Sweat!
+            {state.archetype === 'SHOWMAN' ? (
+              <>
+                Showman Jury bonus: <strong>25→+1</strong>, <strong>50→+2</strong>,{' '}
+                <strong>75→+4</strong>.{' '}
+              </>
+            ) : (
+              <>
+                <em>Showman only:</em> Jury bonus at 25/50/75 Drama (+1/+2/+4).{' '}
+              </>
+            )}
+            At <strong>100 (TOTAL CIRCUS)</strong>: ×1.5 Jury gain <em>and</em> ×1.5 enemy Sweat
+            for all defenders!
           </span>
         </div>
       </DetailModal>
@@ -304,7 +313,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
           </span>
           <span>
             <strong>Sanctions stay all trial</strong> even after clearing the Fine — powering up{' '}
-            <em>/ Sanction</em> payoff cards.
+            per-Sanction payoff cards.
             {state.archetype === 'CHAOS_GREMLIN' && (
               <>
                 {' '}

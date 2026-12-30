@@ -305,11 +305,22 @@ export function buildDocketMap(
   roster: RosterData,
   rngState: number,
   difficulty: RunDifficulty = 'STANDARD',
+  archetype?: Archetype,
 ): { nodes: DocketNode[]; nextRngState: number } {
   const firstRoll = shuffle(roster.judges, rngState);
   const secondRoll = shuffle(roster.judges, firstRoll.nextState);
-  const juryRoll = shuffle(roster.juryProfiles, secondRoll.nextState);
-  const juryRoll2 = shuffle(roster.juryProfiles, juryRoll.nextState);
+  const juryCandidates =
+    archetype !== undefined && archetype !== 'SHOWMAN'
+      ? roster.juryProfiles.filter((j) => j.id !== 'jury_tabloid')
+      : roster.juryProfiles;
+  const juryRoll = shuffle(
+    juryCandidates.length > 0 ? juryCandidates : roster.juryProfiles,
+    secondRoll.nextState,
+  );
+  const juryRoll2 = shuffle(
+    juryCandidates.length > 0 ? juryCandidates : roster.juryProfiles,
+    juryRoll.nextState,
+  );
   const seatsM1 = rollJurorSeats(roster, juryRoll2.nextState);
   const seatsB1 = rollJurorSeats(roster, seatsM1.nextRngState);
   const traitRoll = shuffle(roster.witnessTraits, seatsB1.nextRngState);
@@ -698,9 +709,11 @@ export function buildDocketMap(
   let juryCursor = 1;
   let traitCursor = 1;
   const assignedWitnessById = new Map<string, string>();
+  const globalUsedWitnessIds = new Set<string>();
   const ancestorWitnessIdsById = new Map<string, Set<string>>();
   if (witnessM1) {
     assignedWitnessById.set('node_m1', witnessM1.id);
+    globalUsedWitnessIds.add(witnessM1.id);
     ancestorWitnessIdsById.set('node_m1', new Set([witnessM1.id]));
   } else {
     ancestorWitnessIdsById.set('node_m1', new Set());
@@ -760,11 +773,15 @@ export function buildDocketMap(
         }
 
         const isElite = d.isElite;
+        const unusedGlobally = unusedByAncestors.filter((w) => !globalUsedWitnessIds.has(w.id));
         const witness =
+          unusedGlobally.find((w) => !parentWitnessIds.has(w.id)) ??
+          unusedGlobally[0] ??
           unusedByAncestors.find((w) => !rowUsedWitnessIds.has(w.id) && !parentWitnessIds.has(w.id)) ??
           unusedByAncestors.find((w) => !rowUsedWitnessIds.has(w.id)) ??
           unusedByAncestors[0]!;
         assignedWitnessById.set(d.id, witness.id);
+        globalUsedWitnessIds.add(witness.id);
         rowUsedWitnessIds.add(witness.id);
         const nextAncestors = new Set(ancestors);
         nextAncestors.add(witness.id);
@@ -1277,7 +1294,7 @@ export function createRunState(
   const starter = roster.starterDecks[options.archetype];
   const normalizedSeed = options.seed >>> 0;
   const difficulty: RunDifficulty = options.difficulty ?? 'STANDARD';
-  const builtMap = buildDocketMap(roster, normalizedSeed, difficulty);
+  const builtMap = buildDocketMap(roster, normalizedSeed, difficulty, options.archetype);
   const rolledDeck = rollStarterDeckCardIds(roster, options.archetype, builtMap.nextRngState);
 
   const state: RunState = {

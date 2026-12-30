@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { computeMistrialDealSweat } from '../../combatViewHelpers';
 import { BoltIcon, FolderIcon, GavelIcon, ShieldIcon } from '../Icons';
 import { dealStampState, pipRingPositions, ringDashOffset, type EndTurnTone } from './hudHelpers';
 
@@ -101,7 +102,7 @@ export function DealStamp({
   const safeThreshold = threshold > 0 ? threshold : 1;
   const currentSweat = sweat ?? 0;
   const chargePct = Math.max(0, Math.min(100, (currentSweat / safeThreshold) * 100));
-  const saved = sweatSaved ?? Math.floor(currentSweat / 2);
+  const saved = sweatSaved ?? computeMistrialDealSweat(currentSweat).sweatSaved;
   const state = dealStampState(ready, currentSweat, threshold);
 
   return (

@@ -1,3 +1,4 @@
+import type { Archetype } from '../types/cards';
 import type { CombatState } from '../engine/state';
 
 export const JUROR_THRESHOLDS = [20, 40, 60, 80, 100] as const;
@@ -9,12 +10,24 @@ export function clampPct(value: number, max: number): number {
   return Math.max(0, Math.min(100, (value / max) * 100));
 }
 
-export function getDramaTierBadge(drama: number): string | null {
+export function getDramaTierBadge(drama: number, archetype?: Archetype): string | null {
   if (drama >= 100) return '×1.5';
+  if (archetype !== undefined && archetype !== 'SHOWMAN') return null;
   if (drama >= 75) return '+4';
   if (drama >= 50) return '+2';
   if (drama >= 25) return '+1';
   return null;
+}
+
+export function computeMistrialDealSweat(sweat: number): {
+  nextSweat: number;
+  sweatSaved: number;
+} {
+  const nextSweat = Math.floor(sweat * 0.5);
+  return {
+    nextSweat,
+    sweatSaved: sweat - nextSweat,
+  };
 }
 
 export function getMistrialDealTerms(state: Pick<CombatState, 'maxSweat' | 'targetJuryScore'>): {

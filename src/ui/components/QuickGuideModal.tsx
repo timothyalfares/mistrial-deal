@@ -115,7 +115,8 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout">
           <ScaleIcon size={14} />
           <span>
-            Tap any meter or the <strong>?</strong> button anytime for a quick refresher.
+            <strong>Docket Heat:</strong> Trials raise Heat (boss starts hotter); Recess &amp;
+            Purge cool it (tougher boss Jury goal). Tap any meter or <strong>?</strong> anytime.
           </span>
         </div>
       </div>

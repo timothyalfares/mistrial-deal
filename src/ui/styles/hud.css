@@ -824,30 +824,34 @@
   min-width: 0;
 }
 
-/* ═══ Phone landscape combat layout (.combat-stage--landscape) ═══ */
+/* ═══ Phone landscape combat layout (.combat-stage--landscape) ═══
+   Explicit 3-row center (ribbon | stage | hand) + left vitals column + 2-column right shelf.
+   Zero margin-top / translateY collision hacks. */
 .combat-stage--landscape {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 152px;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr) 168px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'ribbon ribbon ribbon'
-    'vitals center right';
-  padding-left: max(10px, var(--safe-left));
-  padding-right: max(10px, var(--safe-right));
+    'vitals stage  shelf'
+    'vitals hand   shelf';
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 0 max(8px, var(--safe-right)) max(6px, var(--safe-bottom)) max(8px, var(--safe-left));
   height: 100dvh;
   overflow: hidden;
 }
 
 .combat-stage--landscape > .hud-ribbon {
   grid-area: ribbon;
-  min-height: 38px;
-  padding: 4px 6px;
+  min-height: 36px;
+  padding: 4px 6px 2px;
   gap: 8px;
 }
 
 .combat-stage--landscape .hud-icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
 }
 
 .combat-stage--landscape .hud-icon-btn::before {
@@ -874,13 +878,21 @@
 }
 
 .combat-stage--landscape .hud-seat {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
-/* Unwrap .combat-arena and .d-witness-stage so children join the outer 3-col grid */
+/* Center stage: dedicated row above hand so cards never collide with witness */
 .combat-stage--landscape .combat-arena {
-  display: contents;
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 4px;
+  min-height: 0;
+  overflow: visible;
 }
 
 .combat-stage--landscape .arena-rail--left {
@@ -888,16 +900,18 @@
 }
 
 .combat-stage--landscape .arena-rail--right {
-  grid-area: center;
-  align-self: start;
-  justify-self: center;
+  order: -1;
+  position: relative;
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
   gap: 6px;
-  margin-top: 8px;
+  margin: 0;
+  padding: 0;
+  width: auto;
   z-index: 12;
-  position: relative;
 }
 
 .combat-stage--landscape .arena-rail--right .rail-kicker {
@@ -906,34 +920,37 @@
 
 .combat-stage--landscape .court-chip.hud-nameplate {
   width: auto;
-  min-height: 22px;
+  min-height: 20px;
   padding: 2px 8px;
-  font-size: 0.56rem;
+  font-size: 0.54rem;
+}
+
+/* Dedicated left vitals column (Drama over Contempt) */
+.l-vitals {
+  grid-area: vitals;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  z-index: 12;
 }
 
 .combat-stage--landscape .d-witness-stage {
   display: contents;
 }
 
-.combat-stage--landscape .d-vitals-left,
-.combat-stage--landscape .d-vitals-right {
-  grid-area: vitals;
-  justify-self: center;
-  align-self: center;
-  gap: 8px;
-}
-
-.combat-stage--landscape .d-vitals-left {
-  transform: translateY(-76px);
-}
-
-.combat-stage--landscape .d-vitals-right {
-  transform: translateY(36px);
+.combat-stage--landscape .l-vitals .d-vitals-left,
+.combat-stage--landscape .l-vitals .d-vitals-right {
+  position: relative;
+  margin: 0;
+  transform: none;
 }
 
 .combat-stage--landscape .hud-ring {
-  width: 46px;
-  height: 46px;
+  width: 50px;
+  height: 50px;
 }
 
 .combat-stage--landscape .hud-ring__val {
@@ -941,63 +958,50 @@
 }
 
 .combat-stage--landscape .hud-ring__label {
-  font-size: 0.4rem;
+  font-size: 0.36rem;
+  letter-spacing: 0.03em;
 }
 
 .combat-stage--landscape .witness-card {
-  grid-area: center;
-  align-self: center;
-  justify-self: center;
-  transform: translateY(-28px);
+  position: relative;
+  transform: none;
   flex-direction: row;
   align-items: center;
-  gap: 22px;
-  padding: 6px 12px;
-  background: rgba(14, 11, 9, 0.45);
+  gap: 10px;
+  padding: 5px 10px;
+  max-height: 100%;
+  background: rgba(14, 11, 9, 0.56);
   border: 1px solid rgba(232, 170, 36, 0.28);
   border-radius: var(--radius-md);
 }
 
-.combat-stage--landscape .witness-intent-anchor {
-  top: 2px;
-  right: 2px;
-}
-
 .combat-stage--landscape .witness-portrait {
-  width: 78px;
-  height: 90px;
+  width: 68px;
+  height: 78px;
 }
 
 .combat-stage--landscape .witness-meta {
   min-width: 112px;
 }
 
-/* Keep bottom edge of compact cards & text crisp on narrow landscape phones */
 .combat-stage--landscape .witness-card .witness-name {
-  font-size: 0.82rem;
-  line-height: 1.15;
+  font-size: 0.8rem;
+  line-height: 1.12;
 }
 
-/* Right thumb column in landscape: reuse .d-console via display: contents */
-.combat-stage--landscape .combat-desk.d-console {
-  display: contents;
-}
-
-.combat-stage--landscape .d-console-main {
-  display: contents;
-}
-
+/* Dedicated bottom hand row in center column */
 .combat-stage--landscape .combat-hand--landscape {
-  grid-area: center;
+  grid-area: hand;
   align-self: end;
   justify-self: center;
   width: 100%;
   max-width: 100%;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 0 4px max(6px, var(--safe-bottom));
+  align-items: stretch;
+  gap: 5px;
+  padding: 2px 2px 0;
+  margin: 0;
   z-index: 15;
   overflow: visible;
 }
@@ -1008,76 +1012,153 @@
   max-width: 146px;
   margin-left: 0;
   transform: none !important;
+  display: flex;
 }
 
 .combat-stage--landscape .combat-hand--landscape .md-card--compact {
   width: 100%;
-  min-height: 76px;
-  height: auto;
+  min-height: 72px;
+  height: 100%;
   border-top: 3px solid var(--card-accent, var(--hud-brass));
 }
 
-.combat-stage--landscape .d-console-tray {
-  grid-area: right;
-  align-self: start;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-  margin-top: 70px;
-  padding: 0 4px;
+.combat-stage--landscape .combat-hand--crowded.combat-hand--landscape {
+  gap: 4px;
 }
 
-.combat-stage--landscape .d-console-tray .hud-token {
-  justify-content: center;
-  min-height: 28px;
-  padding: 2px 8px;
+.combat-stage--landscape .combat-hand--crowded.combat-hand--landscape .md-card__banner {
+  padding: 2px 4px;
+  gap: 3px;
 }
 
-.combat-stage--landscape .d-console-tray .hud-stamp-tab {
-  transform: none;
-  min-height: 28px;
+.combat-stage--landscape .combat-hand--crowded.combat-hand--landscape .md-card__body {
+  padding: 3px 4px;
+}
+
+.combat-stage--landscape .combat-hand--crowded.combat-hand--landscape .md-fx {
   font-size: 0.54rem;
-  padding: 3px 6px;
 }
 
-.combat-stage--landscape .d-console-left {
-  grid-area: right;
-  align-self: start;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
-  padding: 0;
-}
-
-.combat-stage--landscape .hud-seal {
-  width: 52px;
-  height: 52px;
-}
-
-.combat-stage--landscape .hud-seal__val {
-  font-size: 1.05rem;
-}
-
-.combat-stage--landscape .d-console-right {
-  grid-area: right;
-  align-self: end;
-  flex-direction: column;
-  align-items: stretch;
+/* 2-Column Framed Right Control Shelf */
+.l-shelf {
+  grid-area: shelf;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: space-between;
   gap: 6px;
-  padding: 0 4px max(6px, var(--safe-bottom));
+  padding: 6px;
+  margin-top: 2px;
+  background: rgba(12, 10, 8, 0.72);
+  border: 1px solid rgba(232, 170, 36, 0.22);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 199, 0.06), 0 8px 20px rgba(0, 0, 0, 0.42);
+  overflow: visible;
+  z-index: 16;
 }
 
-.combat-stage--landscape .d-console-piles {
-  justify-content: center;
-  gap: 10px;
+.l-shelf__span2 {
+  grid-column: 1 / -1;
 }
 
-.combat-stage--landscape .d-console-right .hud-end-plate {
+.l-shelf__sweat .hud-sweat-bar {
   width: 100%;
-  min-height: 46px;
-  padding: 8px 10px;
-  font-size: 0.88rem;
+  min-width: 0;
+  padding: 4px 6px 5px;
+}
+
+.l-shelf__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.l-shelf__tokens {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5px;
+}
+
+.l-shelf__tokens .hud-token {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: 0.68rem;
+}
+
+.l-shelf__deal {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.l-shelf__deal .hud-stamp-tab {
+  width: 100%;
+  min-width: 0;
+  transform: none;
+  min-height: 36px;
+  font-size: 0.52rem;
+  line-height: 1.1;
+  padding: 3px 5px;
+  text-align: center;
+  justify-content: center;
+}
+
+.l-shelf .hud-seal {
+  width: 48px;
+  height: 48px;
+}
+
+.l-shelf .hud-seal__val {
+  font-size: 0.96rem;
+}
+
+.l-shelf .hud-pile {
+  width: 100%;
+  min-height: 42px;
+  justify-content: center;
+}
+
+.l-shelf__end .hud-end-plate {
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  font-size: 0.84rem;
   white-space: nowrap;
+}
+
+@media (max-height: 345px) {
+  .combat-stage--landscape {
+    grid-template-columns: 54px minmax(0, 1fr) 158px;
+    row-gap: 2px;
+  }
+  .combat-stage--landscape .witness-portrait {
+    width: 58px;
+    height: 66px;
+  }
+  .combat-stage--landscape .hud-ring {
+    width: 44px;
+    height: 44px;
+  }
+  .l-shelf {
+    gap: 4px;
+    padding: 4px;
+  }
+  .l-shelf .hud-seal {
+    width: 42px;
+    height: 42px;
+  }
+  .l-shelf .hud-pile {
+    min-height: 36px;
+  }
+  .l-shelf__end .hud-end-plate {
+    min-height: 36px;
+    font-size: 0.78rem;
+  }
 }
 
 /* ═══ UX Clarity Upgrades: Hero Jury Block, Ghost Rings, Intent Card, Deal Charge ═══ */
@@ -1838,38 +1919,6 @@
   margin-bottom: 2px;
 }
 
-/* Landscape: Drama left-top, Contempt left-bottom; SweatBar at top of right column above Energy */
-.combat-stage--landscape .d-vitals-left {
-  transform: translateY(-34px);
-}
-
-.combat-stage--landscape .d-vitals-right {
-  transform: translateY(34px);
-}
-
-.combat-stage--landscape .d-console-left {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.combat-stage--landscape .d-console-left .hud-sweat-bar {
-  width: 100%;
-  min-width: 0;
-}
-
-.combat-stage--landscape .d-console-energy-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.combat-stage--landscape .d-console-tray {
-  margin-top: 102px;
-}
-
 /* ═══ Wide Desktop: symmetrical centered hand & balanced bottom console ═══ */
 @media (min-width: 1121px) {
   .combat-stage--desktop .d-console-main {
@@ -2163,51 +2212,4 @@
   }
 }
 
-/* ═══ Mobile Landscape Polish: clear ribbon/pills, Sweat/Energy dot, ring label ═══ */
-.combat-stage--landscape {
-  grid-template-columns: 58px minmax(0, 1fr) 146px;
-}
 
-.combat-stage--landscape .arena-rail--right {
-  margin-top: 12px;
-}
-
-.combat-stage--landscape .hud-ring {
-  width: 50px;
-  height: 50px;
-}
-
-.combat-stage--landscape .hud-ring__label {
-  font-size: 0.36rem;
-  letter-spacing: 0.03em;
-}
-
-.combat-stage--landscape .d-console-left {
-  gap: 12px;
-  margin-top: 6px;
-  padding: 0 4px;
-}
-
-.combat-stage--landscape .d-console-left .hud-sweat-bar {
-  width: 100%;
-  min-width: 0;
-}
-
-/* Put Block + Evidence side-by-side in landscape to open vertical breathing room */
-.combat-stage--landscape .d-console-tray {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  margin-top: 112px;
-  padding: 0 4px;
-}
-
-.combat-stage--landscape .d-console-tray .hud-stamp-tab {
-  grid-column: 1 / -1;
-}
-
-.combat-stage--landscape .d-console-tray .hud-token {
-  min-width: 0;
-  padding: 2px 6px;
-  font-size: 0.66rem;
-}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { computeMistrialDealSweat, getDramaTierBadge } from '../src/ui/combatViewHelpers';
 import {
   contemptRing,
   dealStampState,
@@ -53,6 +54,23 @@ describe('HUD helpers (src/ui/components/hud/hudHelpers.ts)', () => {
     expect(ringDashOffset(1, 20)).toBeCloseTo(0);
     expect(ringDashOffset(0.5, 20)).toBeCloseTo(c / 2);
     expect(ringDashOffset(2, 20)).toBeCloseTo(0);
+  });
+
+  it('scopes Drama tier Jury bonus badges to Showman while keeping TOTAL CIRCUS for all', () => {
+    expect(getDramaTierBadge(40, 'SHOWMAN')).toBe('+1');
+    expect(getDramaTierBadge(55, 'SHOWMAN')).toBe('+2');
+    expect(getDramaTierBadge(80, 'SHOWMAN')).toBe('+4');
+    expect(getDramaTierBadge(100, 'SHOWMAN')).toBe('×1.5');
+
+    expect(getDramaTierBadge(40, 'INVESTIGATOR')).toBeNull();
+    expect(getDramaTierBadge(80, 'STONEWALL')).toBeNull();
+    expect(getDramaTierBadge(100, 'INVESTIGATOR')).toBe('×1.5');
+  });
+
+  it('matches engine Mistrial Deal Sweat rounding for odd values', () => {
+    expect(computeMistrialDealSweat(29)).toEqual({ nextSweat: 14, sweatSaved: 15 });
+    expect(computeMistrialDealSweat(26)).toEqual({ nextSweat: 13, sweatSaved: 13 });
+    expect(computeMistrialDealSweat(25)).toEqual({ nextSweat: 12, sweatSaved: 13 });
   });
 
   it('resolves seat status', () => {

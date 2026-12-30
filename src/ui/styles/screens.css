@@ -2231,6 +2231,7 @@
   border: none;
   border-radius: 0;
   box-shadow: none;
+  overflow: visible;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -2245,12 +2246,15 @@
 }
 
 .docket-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 16px max(12px, var(--safe-bottom));
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(16, 12, 9, 0.9);
+  background: rgba(16, 12, 9, 0.94);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -2335,8 +2339,13 @@
 
 /* Lighter tonal status pills inside Docket header */
 .docket-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(16, 12, 9, 0.65);
+  background: rgba(16, 12, 9, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .docket-stat-pill {
@@ -3357,7 +3366,7 @@
 }
 
 .docket-heat-pill {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--hairline-dark-strong);
   background: rgba(18, 22, 32, 0.85);
@@ -3368,6 +3377,18 @@
   text-transform: uppercase;
   color: var(--text-soft);
   white-space: nowrap;
+  cursor: pointer;
+  transition: filter 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.docket-heat-pill:hover {
+  filter: brightness(1.16);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.docket-heat-pill:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 .docket-heat-pill--hot {
@@ -4004,13 +4025,14 @@
 .draft-cards-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 224px));
+  align-items: stretch;
   justify-content: center;
   gap: 20px;
   padding: 6px 0;
 }
 
 .draft-cards-row .md-card {
-  flex: 1;
+  flex: 1 1 auto;
   height: 100%;
   min-height: 344px;
 }
@@ -5267,6 +5289,17 @@
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
 }
 
+@keyframes titleActionsSettle {
+  from {
+    opacity: 0.92;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Primary Menu Buttons */
 .title-actions {
   display: flex;
@@ -5274,7 +5307,7 @@
   align-items: center;
   gap: 11px;
   width: min(320px, 100%);
-  animation: titleRise 680ms var(--ease-spring) 120ms both;
+  animation: titleActionsSettle 320ms var(--ease-spring) both;
 }
 
 .title-actions__row {
