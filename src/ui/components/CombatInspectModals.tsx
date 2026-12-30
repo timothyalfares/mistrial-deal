@@ -306,6 +306,16 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             At 100 Contempt, resets to 0 and adds a <strong>Contempt Fine</strong> (1 Energy &amp; 2 Sweat
             to clear, or +3 unblocked Sweat if left in hand).
           </span>
+          <span>
+            <strong>Sanctions stay all trial</strong> even after clearing the Fine — powering up{' '}
+            <em>/ Sanction</em> payoff cards.
+            {state.archetype === 'CHAOS_GREMLIN' && (
+              <>
+                {' '}
+                Playing a Fine as Chaos Gremlin also grants <strong>+2 Jury</strong>!
+              </>
+            )}
+          </span>
         </div>
       </DetailModal>
     );

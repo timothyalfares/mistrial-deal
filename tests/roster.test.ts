@@ -191,6 +191,35 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.witnessCredibility).toBe(11); // 20 - (7 + 2)
   });
 
+  it('CHAOS_GREMLIN starter deck has both payoff cards and turns Contempt Fine into +2 Jury while keeping sanctionsCount', () => {
+    const starterIds = roster.starterDecks.CHAOS_GREMLIN.cardIds;
+    expect(starterIds).toContain('cha_03');
+    expect(starterIds).toContain('cha_08');
+
+    const chaosInit = createCombatState(roster, {
+      seed: 9,
+      archetype: 'CHAOS_GREMLIN',
+      trialId: 'trial_01',
+      deckCardIds: ['snc_01'],
+    });
+    const chaosStart = { ...chaosInit.state, sanctionsCount: 1, energy: 1, juryScore: 0 };
+    const chaosRes = dispatch(chaosStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(chaosRes.state.juryScore).toBe(2);
+    expect(chaosRes.state.sanctionsCount).toBe(1);
+    expect(chaosRes.state.exhaustPile.some((c) => c.cardId === 'snc_01')).toBe(true);
+
+    const otherInit = createCombatState(roster, {
+      seed: 9,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      deckCardIds: ['snc_01'],
+    });
+    const otherStart = { ...otherInit.state, sanctionsCount: 1, energy: 1, juryScore: 0 };
+    const otherRes = dispatch(otherStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(otherRes.state.juryScore).toBe(0);
+    expect(otherRes.state.sanctionsCount).toBe(1);
+  });
+
   it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +8 Jury", () => {
     const start = makeState(['snc_01'], { relicIds: ['rel_15'], energy: 1, juryScore: 0 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);

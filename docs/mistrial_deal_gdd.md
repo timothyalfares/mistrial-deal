@@ -32,7 +32,8 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
 4. **Contempt & Sanctions (`100% CONTEMPT`):**
    - Antagonizing the bench increases the Judge's **Contempt** meter (`0–100`).
    - At `>= 100` Contempt, the Judge slaps you with a **Sanction**: `sanctionsCount` increments, Contempt resets cleanly to `0` (no overflow), and a **Contempt Fine** (`snc_01`) curse card is added to your discard pile.
-   - **Contempt Fine (`snc_01`):** Costs 1 Energy & 2 self-Sweat to **Exhaust** out of your deck; if left unplayed in hand at end of turn, it stings for **+3 unblocked Sweat**.
+   - `sanctionsCount` **persists for the entire trial** — paying/exhausting a **Contempt Fine** removes the curse from your deck without lowering your Sanction count.
+   - **Contempt Fine (`snc_01`):** Costs 1 Energy & 2 self-Sweat to **Exhaust** out of your deck; if left unplayed in hand at end of turn, it stings for **+3 unblocked Sweat**. As **Chaos Gremlin**, playing a Contempt Fine turns it into a stunt for **+2 Jury**.
    - *Chaos Gremlin* builds intentionally trigger Sanctions to scale offensive and defensive payoffs.
 
 5. **`GOTCHA!` Combos:**

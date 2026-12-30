@@ -110,11 +110,11 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
       relicIds: ['rel_15'],
       mediaHeadlineId: 'news_vip_watching',
     });
-    const card = getCardById(roster, 'snc_01'); // +8 Jury + 1 first-card bonus, 0E with rel_15
+    const card = getCardById(roster, 'snc_01'); // +8 Donut + 2 Chaos Fine + 1 first-card bonus, 0E with rel_15
     const preview = previewCardOutcome(init.state, card);
     expect(preview.cost).toBe(0);
     expect(preview.firstCardBonusApplied).toBe(true);
-    expect(preview.finalJury).toBe(9);
+    expect(preview.finalJury).toBe(11);
   });
 
   it('fires universal Jury Tipping Point (-3 Sweat) once at 55% Jury when jurorSeats is empty', () => {

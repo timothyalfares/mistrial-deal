@@ -50,11 +50,11 @@
       "startingRelicId": "rel_09",
       "randomNeutralCommons": 1,
       "cardIds": [
-        "cha_02", "cha_02",
-        "cha_07", "cha_07", "cha_07",
+        "cha_02", "cha_02", "cha_02",
+        "cha_07", "cha_07",
         "cha_06", "cha_06",
-        "cha_05",
-        "cha_03"
+        "cha_03",
+        "cha_08"
       ]
     }
   },

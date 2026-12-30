@@ -141,6 +141,8 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     !state.triggeredRelicsThisTrial.includes('rel_15')
       ? 8
       : 0;
+  const chaosFineJuryBonus =
+    card.id === 'snc_01' && state.archetype === 'CHAOS_GREMLIN' ? 2 : 0;
 
   const firstCardBonusApplied = impatientBonus > 0;
   const baseJury = fx.jury ?? 0;
@@ -157,7 +159,8 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     totalCircusCardBonus +
     chaosRelicBonus +
     defenseRelicJuryBonus +
-    donutJuryBonus;
+    donutJuryBonus +
+    chaosFineJuryBonus;
   let finalJury =
     rawJury > 0 && nextDrama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
   if (finalJury > 0 && state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0) {

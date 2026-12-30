@@ -742,6 +742,8 @@ export function resolvePlayCard(
     });
   }
   const donutJuryBonus = usedDonut ? 8 : 0;
+  const chaosFineJuryBonus =
+    card.id === 'snc_01' && state.archetype === 'CHAOS_GREMLIN' ? 2 : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
   if (chaosRelicBonus > 0) {
     events.push({
@@ -764,7 +766,8 @@ export function resolvePlayCard(
     totalCircusCardBonus +
     chaosRelicBonus +
     defenseRelicJuryBonus +
-    donutJuryBonus;
+    donutJuryBonus +
+    chaosFineJuryBonus;
 
   if (rawJury !== 0) {
     let finalJury = rawJury > 0 && state.drama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
