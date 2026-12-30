@@ -505,6 +505,16 @@ export function resolvePlayCard(
     dramaBlockGain +
     getRelicBlockBonus(state, card);
   let block = state.block + blockGain;
+  if (effects.multiplyBlock !== undefined && effects.multiplyBlock > 1) {
+    block = Math.floor(block * effects.multiplyBlock);
+  }
+  const retainBlockCapThisTurn =
+    effects.retainBlockCap !== undefined && effects.retainBlockCap > 0
+      ? Math.max(state.retainBlockCapThisTurn ?? 0, effects.retainBlockCap)
+      : (state.retainBlockCapThisTurn ?? 0);
+  const retainAllBlockThisTurn = Boolean(
+    state.retainAllBlockThisTurn || effects.retainAllBlock === true,
+  );
   let sweat = state.sweat;
   if (effects.sweat !== undefined) {
     if (effects.sweat > 0) {
@@ -517,7 +527,7 @@ export function resolvePlayCard(
     const cool = Math.floor(state.drama * effects.sweatCoolFromDramaRatio);
     if (cool > 0) sweat = Math.max(0, sweat - cool);
   }
-  state = { ...state, block, sweat };
+  state = { ...state, block, sweat, retainBlockCapThisTurn, retainAllBlockThisTurn };
 
   // Step 6: Contempt & Sanctions (plus Judge Stickler STRICT_PROCEDURE rule)
   state = applyContemptDelta(state, effects.contempt ?? 0, true, events);
@@ -611,8 +621,16 @@ export function resolvePlayCard(
   }
 
   // Step 8: Witness Credibility & Witness Crack
+  const blockRatioWitness =
+    effects.witnessFromBlockRatio !== undefined
+      ? -Math.floor(state.block * effects.witnessFromBlockRatio)
+      : 0;
+  const hasBlockWitnessBonus = hadBlockBeforePlay ? (effects.witnessIfHasBlock ?? 0) : 0;
   let witnessDelta =
-    (effects.witness ?? 0) + (effects.witnessPerSanction ?? 0) * state.sanctionsCount;
+    (effects.witness ?? 0) +
+    (effects.witnessPerSanction ?? 0) * state.sanctionsCount +
+    blockRatioWitness +
+    hasBlockWitnessBonus;
   const redMarkerBonus = getRelicWitnessBonusDamage(state, witnessDelta);
   if (redMarkerBonus !== 0) {
     witnessDelta += redMarkerBonus;
@@ -724,6 +742,12 @@ export function resolvePlayCard(
     effects.juryFromBlockRatio !== undefined
       ? Math.floor(state.block * effects.juryFromBlockRatio)
       : 0;
+  const hasBlockJuryBonus = hadBlockBeforePlay ? (effects.juryIfHasBlock ?? 0) : 0;
+  const blockThresholdJuryBonus =
+    effects.juryIfBlockAtLeast !== undefined &&
+    state.block >= (effects.blockThreshold ?? 0)
+      ? effects.juryIfBlockAtLeast
+      : 0;
   const dramaRatioJury =
     effects.juryFromDramaRatio !== undefined
       ? Math.floor(Math.max(preDrama, state.drama) * effects.juryFromDramaRatio)
@@ -757,6 +781,8 @@ export function resolvePlayCard(
     (effects.jury ?? 0) +
     (effects.juryPerSanction ?? 0) * state.sanctionsCount +
     blockRatioJury +
+    hasBlockJuryBonus +
+    blockThresholdJuryBonus +
     dramaRatioJury +
     (gotchaTriggered ? gotchaBonusJury : 0) +
     showmanTierBonus +
@@ -788,6 +814,10 @@ export function resolvePlayCard(
   // Cash Out Drama resets Drama to 0 AFTER Jury/Block/Sweat-cool scaling and TOTAL CIRCUS ×1.5!
   if (effects.cashOutDrama === true && state.drama > 0) {
     state = { ...state, drama: 0 };
+  }
+  // Cash Out Block resets Block to 0 AFTER Block→Jury / Block→Nerve scaling!
+  if (effects.cashOutBlock === true && state.block > 0) {
+    state = { ...state, block: 0 };
   }
 
   // Flip any individual juror seats crossed by Jury gains on this play
@@ -998,12 +1028,16 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
   }
 
   // Step 7: Start next player turn
-  const retainedBlock = getStartOfTurnRetainedBlock(state, state.block);
-  if (retainedBlock > 0) {
+  const relicRetained = getStartOfTurnRetainedBlock(state, state.block);
+  const cardRetained = state.retainAllBlockThisTurn
+    ? state.block
+    : Math.min(state.block, state.retainBlockCapThisTurn ?? 0);
+  const retainedBlock = Math.max(relicRetained, cardRetained);
+  if (relicRetained > 0 && relicRetained >= cardRetained) {
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_16',
-      detail: `Retained ${retainedBlock} Block`,
+      detail: `Retained ${relicRetained} Block`,
     });
   }
 
@@ -1036,6 +1070,8 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     turn: nextTurn,
     phase: 'PLAYER_TURN',
     block: retainedBlock,
+    retainBlockCapThisTurn: 0,
+    retainAllBlockThisTurn: false,
     sweat: startOfTurnSweat,
     energy: nextEnergy,
     nextTurnEnergyPenalty: 0,

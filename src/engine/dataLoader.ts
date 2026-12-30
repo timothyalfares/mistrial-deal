@@ -150,6 +150,15 @@ const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'blockPerSanction',
   'refundEnergyIfSanctioned',
   'juryFromBlockRatio',
+  'witnessFromBlockRatio',
+  'multiplyBlock',
+  'cashOutBlock',
+  'retainBlockCap',
+  'retainAllBlock',
+  'juryIfHasBlock',
+  'witnessIfHasBlock',
+  'blockThreshold',
+  'juryIfBlockAtLeast',
   'unplayedEndOfTurnSweat',
 ]);
 
@@ -208,7 +217,12 @@ function validateEffects(value: unknown, label: string): CardEffects {
     if (!VALID_EFFECT_KEYS.has(key)) {
       throw new Error(`Invalid roster data: unknown effect key "${key}" in ${label}`);
     }
-    if (key === 'exhaust' || key === 'cashOutDrama') {
+    if (
+      key === 'exhaust' ||
+      key === 'cashOutDrama' ||
+      key === 'cashOutBlock' ||
+      key === 'retainAllBlock'
+    ) {
       if (typeof entry !== 'boolean') {
         throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
       }

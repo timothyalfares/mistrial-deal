@@ -164,7 +164,7 @@ export function EventStamps({ stamps }: EventStampsProps) {
   if (stamps.length === 0) return null;
 
   const bigStamp = stamps.find((s) => s.tone !== 'relic');
-  const secondaryToasts = stamps.filter((s) => s.id !== bigStamp?.id).slice(0, 4);
+  const secondaryToasts = stamps.filter((s) => s.id !== bigStamp?.id).slice(0, 2);
 
   return (
     <div className="stamps-layer" aria-live="assertive">

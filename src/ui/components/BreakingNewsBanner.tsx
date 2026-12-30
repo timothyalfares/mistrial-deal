@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const SEEN_STORAGE_KEY = 'mistrial_deal_seen_headlines_v2';
-const BANNER_DURATION_MS = 4400;
+const BANNER_DURATION_MS = 8800;
 const seenHeadlineStartedAt = new Map<string, number>();
 
 function loadSeenHeadlines(): void {
@@ -88,18 +88,19 @@ export function BreakingNewsBanner({
   if (!headlineText || dismissedKey === trialKey) return null;
   const skipFlash = mountTiming.elapsed > 150;
 
+  const handleDismiss = () => {
+    markHeadlineDone(trialKey);
+    setDismissedKey(trialKey);
+    onDismiss?.();
+  };
+
   return (
     <div className="breaking-overlay" aria-live="polite">
       {!skipFlash && <div className="breaking-flash" aria-hidden="true" />}
-      <button
-        type="button"
+      <div
+        role="status"
         className="breaking-strip"
-        onClick={() => {
-          markHeadlineDone(trialKey);
-          setDismissedKey(trialKey);
-          onDismiss?.();
-        }}
-        title="Tap to dismiss"
+        onClick={handleDismiss}
       >
         <div className="breaking-strip__row">
           <span className="breaking-strip__kicker">Breaking News</span>
@@ -107,9 +108,20 @@ export function BreakingNewsBanner({
           {statTag && <span className="breaking-strip__tag tnum">{statTag}</span>}
         </div>
         {summary && <div className="breaking-strip__summary">{summary}</div>}
-        <span className="breaking-strip__hint">Tap to dismiss</span>
+        <button
+          type="button"
+          className="banner-dismiss-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDismiss();
+          }}
+          aria-label="Dismiss breaking news"
+        >
+          <span>Dismiss</span>
+          <span aria-hidden="true">✕</span>
+        </button>
         <span className="breaking-strip__progress" aria-hidden="true" />
-      </button>
+      </div>
     </div>
   );
 }

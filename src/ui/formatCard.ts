@@ -56,8 +56,34 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     });
   }
   if (fx.juryFromBlockRatio !== undefined && fx.juryFromBlockRatio > 0) {
+    const pct = `${Number(fx.juryFromBlockRatio.toFixed(2))}×`;
     items.push({
-      text: fx.juryFromBlockRatio === 0.5 ? '+½ Blk → Jury' : `+${fx.juryFromBlockRatio}× Blk → Jury`,
+      text: fx.juryFromBlockRatio === 0.5 ? '+½ Blk → Jury' : `+${pct} Blk → Jury`,
+      tone: 'jury',
+    });
+  }
+  if (fx.witnessFromBlockRatio !== undefined && fx.witnessFromBlockRatio > 0) {
+    const pct = `${Number(fx.witnessFromBlockRatio.toFixed(2))}×`;
+    items.push({
+      text: `−${pct} Blk → Nerve`,
+      tone: 'witness',
+    });
+  }
+  if (fx.juryIfHasBlock !== undefined && fx.juryIfHasBlock > 0) {
+    items.push({
+      text: `Wall: +${fx.juryIfHasBlock} Jury`,
+      tone: 'jury',
+    });
+  }
+  if (fx.witnessIfHasBlock !== undefined && fx.witnessIfHasBlock !== 0) {
+    items.push({
+      text: `Wall: ${fx.witnessIfHasBlock} Nerve`,
+      tone: 'witness',
+    });
+  }
+  if (fx.juryIfBlockAtLeast !== undefined && fx.juryIfBlockAtLeast > 0) {
+    items.push({
+      text: `Blk ${fx.blockThreshold ?? 0}+: +${fx.juryIfBlockAtLeast} Jury`,
       tone: 'jury',
     });
   }
@@ -102,6 +128,29 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       text: `+${fx.block} Block`,
       tone: 'block',
       metric: 'block',
+    });
+  }
+  if (fx.multiplyBlock !== undefined && fx.multiplyBlock > 1) {
+    items.push({
+      text: fx.multiplyBlock === 2 ? 'Double Block' : `×${fx.multiplyBlock} Block`,
+      tone: 'block',
+    });
+  }
+  if (fx.retainAllBlock === true) {
+    items.push({
+      text: 'Keep all Block',
+      tone: 'block',
+    });
+  } else if (fx.retainBlockCap !== undefined && fx.retainBlockCap > 0) {
+    items.push({
+      text: `Keep ≤${fx.retainBlockCap} Block`,
+      tone: 'block',
+    });
+  }
+  if (fx.cashOutBlock === true) {
+    items.push({
+      text: 'Reset Block → 0',
+      tone: 'danger',
     });
   }
   if (fx.blockPerSanction !== undefined && fx.blockPerSanction !== 0) {
@@ -211,4 +260,72 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
 
 export function formatCardEffects(card: AnyCardDefinition): string[] {
   return formatCardEffectItems(card).map((item) => item.text);
+}
+
+export interface FormattedUpgradeEffect extends FormattedEffect {
+  beforeVal?: string;
+  afterVal?: string;
+  prefix?: string;
+  suffix?: string;
+  isChanged?: boolean;
+  isNew?: boolean;
+}
+
+const FX_VALUE_RE = /^([+\-−]?\d+(?:\.\d+)?[×x]?)\s*(.*)$/;
+const FX_PREFIX_NUM_RE = /^(Draw|Cool)\s+(\d+)(.*)$/;
+
+function splitEffectToken(text: string): { key: string; prefix?: string; val: string; suffix: string } | null {
+  const pref = FX_PREFIX_NUM_RE.exec(text);
+  if (pref) {
+    return {
+      key: `${pref[1]}:${pref[3] ?? ''}`,
+      prefix: pref[1]!,
+      val: pref[2]!,
+      suffix: pref[3] ?? '',
+    };
+  }
+  const lead = FX_VALUE_RE.exec(text);
+  if (lead) {
+    return {
+      key: `lead:${lead[2] ?? ''}`,
+      val: lead[1]!,
+      suffix: lead[2] ?? '',
+    };
+  }
+  return null;
+}
+
+export function formatCardUpgradeEffects(
+  base: AnyCardDefinition,
+  upgraded: AnyCardDefinition,
+): FormattedUpgradeEffect[] {
+  const baseItems = formatCardEffectItems(base);
+  const upItems = formatCardEffectItems(upgraded);
+  const baseByKey = new Map<string, { val: string; text: string }>();
+  for (const item of baseItems) {
+    const tok = splitEffectToken(item.text);
+    baseByKey.set(tok ? tok.key : `raw:${item.text}`, { val: tok ? tok.val : item.text, text: item.text });
+  }
+
+  return upItems.map((item) => {
+    const tok = splitEffectToken(item.text);
+    if (!tok) {
+      return baseByKey.has(`raw:${item.text}`) ? item : { ...item, isNew: true };
+    }
+    const prev = baseByKey.get(tok.key);
+    if (!prev) {
+      return { ...item, isNew: true };
+    }
+    if (prev.val === tok.val) {
+      return item;
+    }
+    return {
+      ...item,
+      isChanged: true,
+      beforeVal: prev.val,
+      afterVal: tok.val,
+      ...(tok.prefix ? { prefix: `${tok.prefix} ` } : {}),
+      suffix: tok.suffix,
+    };
+  });
 }

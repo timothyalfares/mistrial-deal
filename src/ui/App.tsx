@@ -8,7 +8,7 @@ import {
   type RecordedRunMeta,
 } from '../engine/career';
 import { loadRosterData } from '../engine/dataLoader';
-import { validateSavedRunState } from '../engine/saveValidation';
+import { parseRunEnvelope, serializeRunEnvelope } from '../engine/saveValidation';
 import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
 import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
 import type { CombatEvent, CombatState } from '../engine/state';
@@ -35,33 +35,13 @@ interface RunSession {
 }
 
 function parseSavedSession(raw: string | null): RunSession | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return null;
-    }
-    const obj = parsed as Record<string, unknown>;
-    const validRunState = validateSavedRunState(obj['runState'], roster);
-    if (!validRunState) return null;
-    return {
-      runState: validRunState,
-      lastCombatEvents: Array.isArray(obj['lastCombatEvents'])
-        ? obj['lastCombatEvents'].filter(
-            (e): e is CombatEvent =>
-              typeof e === 'object' &&
-              e !== null &&
-              typeof (e as { type?: unknown }).type === 'string',
-          )
-        : [],
-      actionSeq:
-        typeof obj['actionSeq'] === 'number' && Number.isFinite(obj['actionSeq']) && obj['actionSeq'] >= 0
-          ? Math.floor(obj['actionSeq'])
-          : 0,
-    };
-  } catch {
-    return null;
-  }
+  const envelope = parseRunEnvelope(raw, roster);
+  if (!envelope) return null;
+  return {
+    runState: envelope.runState,
+    lastCombatEvents: envelope.lastCombatEvents,
+    actionSeq: envelope.actionSeq,
+  };
 }
 
 function playFeedbackSfx(
@@ -472,11 +452,7 @@ export function App() {
         void platform.saveCareer(serializeCareerRecord(updated.record));
       }
     } else {
-      const payload = JSON.stringify({
-        runState: session.runState,
-        lastCombatEvents: [],
-        actionSeq: session.actionSeq,
-      });
+      const payload = serializeRunEnvelope(session.runState, [], session.actionSeq);
       if (phase === 'COMBAT' || pendingVictory !== null) {
         pendingSaveJsonRef.current = payload;
         if (saveTimerRef.current !== null) {

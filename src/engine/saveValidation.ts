@@ -1,7 +1,16 @@
 import type { Archetype, CardInstance } from '../types/cards';
 import type { RosterData } from './dataLoader';
 import type { RunDifficulty, RunState } from './run';
-import type { CombatState } from './state';
+import type { CombatEvent, CombatState } from './state';
+
+export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
+
+export interface SavedRunEnvelope {
+  version: typeof RUN_SAVE_SCHEMA_VERSION;
+  runState: RunState;
+  lastCombatEvents: CombatEvent[];
+  actionSeq: number;
+}
 
 const ACTIVE_PHASES = new Set<string>(['MAP', 'COMBAT', 'DRAFT', 'EVENT']);
 
@@ -86,6 +95,13 @@ function sanitizeCombatState(
     nextTurnEnergyPenalty: isFiniteNonNeg(raw['nextTurnEnergyPenalty'])
       ? Math.floor(raw['nextTurnEnergyPenalty'] as number)
       : 0,
+    retainBlockCapThisTurn: isFiniteNonNeg(raw['retainBlockCapThisTurn'])
+      ? Math.floor(raw['retainBlockCapThisTurn'] as number)
+      : 0,
+    retainAllBlockThisTurn:
+      typeof raw['retainAllBlockThisTurn'] === 'boolean'
+        ? raw['retainAllBlockThisTurn']
+        : false,
     witnessPortrait: safePortrait,
     juryTippingPointTriggered:
       typeof raw['juryTippingPointTriggered'] === 'boolean'
@@ -204,4 +220,69 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
       ? (raw['eventResult'] as unknown as RunState['eventResult'])
       : null,
   };
+}
+
+/**
+ * Serializes an active run session with an explicit schema `version` field
+ * so future updates can migrate or cleanly discard incompatible saves.
+ */
+export function serializeRunEnvelope(
+  runState: RunState,
+  lastCombatEvents: CombatEvent[],
+  actionSeq: number,
+): string {
+  const envelope: SavedRunEnvelope = {
+    version: RUN_SAVE_SCHEMA_VERSION,
+    runState,
+    lastCombatEvents,
+    actionSeq,
+  };
+  return JSON.stringify(envelope);
+}
+
+/**
+ * Parses and migrates a serialized run save envelope.
+ * - Unversioned legacy saves (missing `version`) are migrated to v1 on load.
+ * - Future or unrecognized `version` values are cleanly discarded (`null`).
+ */
+export function parseRunEnvelope(
+  raw: string | null,
+  roster: RosterData,
+): SavedRunEnvelope | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return null;
+
+    const rawVersion = parsed['version'];
+    // Support v0 (legacy unversioned saves) and v1; reject unknown versions.
+    if (rawVersion !== undefined && rawVersion !== RUN_SAVE_SCHEMA_VERSION) {
+      return null;
+    }
+
+    const validRunState = validateSavedRunState(parsed['runState'], roster);
+    if (!validRunState) return null;
+
+    const lastCombatEvents = Array.isArray(parsed['lastCombatEvents'])
+      ? parsed['lastCombatEvents'].filter(
+          (e): e is CombatEvent =>
+            isRecord(e) && typeof e['type'] === 'string',
+        )
+      : [];
+    const actionSeq =
+      typeof parsed['actionSeq'] === 'number' &&
+      Number.isFinite(parsed['actionSeq']) &&
+      parsed['actionSeq'] >= 0
+        ? Math.floor(parsed['actionSeq'])
+        : 0;
+
+    return {
+      version: RUN_SAVE_SCHEMA_VERSION,
+      runState: validRunState,
+      lastCombatEvents,
+      actionSeq,
+    };
+  } catch {
+    return null;
+  }
 }

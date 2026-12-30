@@ -32,6 +32,15 @@ export interface CardEffects {
   blockPerSanction?: number;
   refundEnergyIfSanctioned?: number;
   juryFromBlockRatio?: number;
+  witnessFromBlockRatio?: number;
+  multiplyBlock?: number;
+  cashOutBlock?: boolean;
+  retainBlockCap?: number;
+  retainAllBlock?: boolean;
+  juryIfHasBlock?: number;
+  witnessIfHasBlock?: number;
+  blockThreshold?: number;
+  juryIfBlockAtLeast?: number;
   unplayedEndOfTurnSweat?: number;
 }
 

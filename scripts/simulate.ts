@@ -69,8 +69,29 @@ function pickGreedyCardIndex(state: CombatState): number {
       if (fx.evidence && fx.evidence > 0) score += fx.evidence * 7;
       if (fx.jury && fx.jury > 0) score += fx.jury * 2.5;
       if (fx.juryPerSanction) score += fx.juryPerSanction * state.sanctionsCount * 2.5;
+      const projectedBlock = Math.floor(
+        (state.block + (fx.block ?? 0)) * (fx.multiplyBlock ?? 1),
+      );
       if (fx.juryFromBlockRatio) {
-        score += Math.floor((state.block + (fx.block ?? 0)) * fx.juryFromBlockRatio) * 2.5;
+        score += Math.floor(projectedBlock * fx.juryFromBlockRatio) * 2.5;
+      }
+      if (fx.witnessFromBlockRatio) {
+        const wDmg = Math.min(state.witnessCredibility, Math.floor(projectedBlock * fx.witnessFromBlockRatio));
+        score += wDmg * 2.1;
+        if (wDmg >= state.witnessCredibility && !state.witnessBroken) score += 16;
+        if (fx.cashOutBlock && state.sweat >= state.maxSweat * 0.65 && wDmg < state.witnessCredibility) {
+          score -= 18;
+        }
+      }
+      if (fx.multiplyBlock && fx.multiplyBlock > 1) {
+        score += (projectedBlock - state.block - (fx.block ?? 0)) * (blockWeight + 0.4);
+      }
+      if (fx.retainAllBlock) score += 8;
+      else if (fx.retainBlockCap) score += 4;
+      if (fx.juryIfHasBlock && state.block > 0) score += fx.juryIfHasBlock * 2.5;
+      if (fx.witnessIfHasBlock && state.block > 0) score += Math.abs(fx.witnessIfHasBlock) * 1.8;
+      if (fx.juryIfBlockAtLeast && projectedBlock >= (fx.blockThreshold ?? 0)) {
+        score += fx.juryIfBlockAtLeast * 2.5;
       }
       if (fx.block && fx.block > 0) score += fx.block * blockWeight;
       if (fx.blockFromDramaRatio) score += Math.floor(state.drama * fx.blockFromDramaRatio) * blockWeight;

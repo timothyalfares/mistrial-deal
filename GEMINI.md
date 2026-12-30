@@ -4,7 +4,7 @@ You are building **Mistrial Deal**, a courtroom roguelike deckbuilder (formerly 
 
 ## Source of Truth
 - Game design & rules: `docs/mistrial_deal_gdd.md`
-- Card & relic data (36 cards, 20 relics): `docs/ROSTER_DATA.json`
+- Card & relic data (48 cards, 20 relics): `docs/ROSTER_DATA.json`
 - Engine schema & state machine: `docs/TECH_SPEC.md`
 
 Always follow the definitions in those files for mechanics (**Sweat**, **Drama** tiers & `TOTAL CIRCUS`, **Contempt** & **Sanctions** at 100%, and **`GOTCHA!`** combos) and the 4 Public Defender archetypes (**Investigator**, **Showman**, **Stonewall**, **Chaos Gremlin**).

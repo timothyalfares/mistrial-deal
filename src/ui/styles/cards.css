@@ -348,6 +348,54 @@
   margin: 0 -2px;
 }
 
+.md-fx--upgraded {
+  background: rgba(21, 148, 96, 0.13);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin: 0 -2px;
+}
+
+.md-fx__before {
+  color: rgba(28, 24, 19, 0.45);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  font-weight: 600;
+}
+
+.md-fx__arrow {
+  color: #159460;
+  font-weight: 800;
+  margin: 0 2px;
+}
+
+.md-fx__after {
+  color: #0b6e44;
+  font-weight: 800;
+}
+
+.md-fx__new {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #159460;
+  color: #fffaf0;
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.md-card__max-pill {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(28, 24, 19, 0.14);
+  color: #4f463a;
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
 .md-fx--circus {
   background: rgba(222, 83, 30, 0.16);
 }
@@ -501,8 +549,8 @@
 .md-card--compact .md-card__name {
   font-size: 0.67rem;
   line-height: 1.08;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .md-card--compact .md-card__body {

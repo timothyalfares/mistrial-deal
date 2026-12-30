@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const SEEN_STORAGE_KEY = 'mistrial_deal_seen_twists_v2';
-const TWIST_DURATION_MS = 4600;
+const TWIST_DURATION_MS = 9200;
 const seenTwistStartedAt = new Map<string, number>();
 
 function loadSeenTwists(): void {
@@ -96,18 +96,19 @@ export function BossTwistBanner({
   if (!twistName || dismissedKey === twistKey) return null;
   const skipFlash = mountTiming.elapsed > 150;
 
+  const handleDismiss = () => {
+    markTwistDone(twistKey);
+    setDismissedKey(twistKey);
+    onDismiss?.();
+  };
+
   return (
     <div className="boss-twist-overlay" aria-live="assertive">
       {!skipFlash && <div className="boss-twist-flash" aria-hidden="true" />}
-      <button
-        type="button"
+      <div
+        role="alert"
         className="boss-twist-strip"
-        onClick={() => {
-          markTwistDone(twistKey);
-          setDismissedKey(twistKey);
-          onDismiss?.();
-        }}
-        title="Tap to dismiss"
+        onClick={handleDismiss}
       >
         <div className="boss-twist-art" aria-hidden="true">
           <svg className="boss-twist-burst" viewBox="0 0 120 120">
@@ -134,11 +135,22 @@ export function BossTwistBanner({
           <span className="boss-twist-kicker">Court Order · {witnessName}</span>
           <span className="boss-twist-title">{twistName}</span>
           {twistSummary && <span className="boss-twist-summary">{twistSummary}</span>}
-          <span className="boss-twist-hint">Tap to dismiss</span>
+          <button
+            type="button"
+            className="banner-dismiss-btn banner-dismiss-btn--dark"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDismiss();
+            }}
+            aria-label="Dismiss announcement"
+          >
+            <span>Dismiss</span>
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
 
         <span className="boss-twist-progress" aria-hidden="true" />
-      </button>
+      </div>
     </div>
   );
 }

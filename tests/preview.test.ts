@@ -63,6 +63,44 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     expect(preview.finalJury).toBe(actual.state.juryScore);
   });
 
+  it('matches Bury in Paperwork (multiplyBlock) and Procedural Trap (witnessFromBlockRatio) previews', () => {
+    const buryInit = createCombatState(roster, {
+      seed: 14,
+      archetype: 'STONEWALL',
+      trialId: 'trial_01',
+      deckCardIds: ['sto_07'],
+      relicIds: [],
+    });
+    const buryState = {
+      ...buryInit.state,
+      block: 6,
+      hand: [{ instanceId: 'b1', cardId: 'sto_07' }],
+    };
+    const buryCard = getCardById(roster, 'sto_07');
+    const buryPreview = previewCardOutcome(buryState, buryCard);
+    const buryActual = dispatch(buryState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(buryPreview.finalBlock).toBe(buryActual.state.block - 6); // (6+3)*2 - 6 = 12
+
+    const trapInit = createCombatState(roster, {
+      seed: 15,
+      archetype: 'STONEWALL',
+      trialId: 'trial_01',
+      deckCardIds: ['sto_08'],
+      relicIds: [],
+    });
+    const trapState = {
+      ...trapInit.state,
+      block: 8,
+      witnessCredibility: 30,
+      hand: [{ instanceId: 't1', cardId: 'sto_08' }],
+    };
+    const trapCard = getCardById(roster, 'sto_08');
+    const trapPreview = previewCardOutcome(trapState, trapCard);
+    const trapActual = dispatch(trapState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(trapPreview.witnessDelta).toBe(trapActual.state.witnessCredibility - 30);
+    expect(trapActual.state.block).toBe(0);
+  });
+
   it('matches enemy intent preview under CRACKED and TOTAL CIRCUS modifiers', () => {
     const trial = getTrialById(roster, 'trial_01');
     const intent = trial.intents[0];

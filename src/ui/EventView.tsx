@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AnyCardDefinition, RosterData } from '../engine/dataLoader';
+import type { RosterData } from '../engine/dataLoader';
 import { getCardById, getRelicById, upgradeCardDefinition } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
@@ -7,43 +7,6 @@ import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 import { useIsMobile } from './useIsMobile';
-
-function summarizeUpgradeDiff(base: AnyCardDefinition, upgraded: AnyCardDefinition): string {
-  const parts: string[] = [];
-  if (upgraded.cost !== base.cost) parts.push(`${base.cost}E→${upgraded.cost}E`);
-  const pairs: Array<[string, number | undefined, number | undefined]> = [
-    ['Jury', base.effects.jury, upgraded.effects.jury],
-    ['Block', base.effects.block, upgraded.effects.block],
-    ['Nerve', base.effects.witness, upgraded.effects.witness],
-    ['Ev.', base.effects.evidence, upgraded.effects.evidence],
-    ['Drama', base.effects.drama, upgraded.effects.drama],
-    ['Contempt', base.effects.contempt, upgraded.effects.contempt],
-    ['Draw', base.effects.draw, upgraded.effects.draw],
-    ['Sweat', base.effects.sweat, upgraded.effects.sweat],
-    ['Jury/S', base.effects.juryPerSanction, upgraded.effects.juryPerSanction],
-    ['Nerve/S', base.effects.witnessPerSanction, upgraded.effects.witnessPerSanction],
-    ['Block/S', base.effects.blockPerSanction, upgraded.effects.blockPerSanction],
-    ['Circus+', base.effects.bonusAtTotalCircus, upgraded.effects.bonusAtTotalCircus],
-  ];
-  for (const [label, before, after] of pairs) {
-    if (before === after || after === undefined) continue;
-    if (after === 0 && before !== undefined && before !== 0) {
-      parts.push(`No ${label}`);
-    } else if (after !== 0) {
-      parts.push(
-        before !== undefined && before !== 0
-          ? `${before > 0 ? `+${before}` : before}→${after > 0 ? `+${after}` : after} ${label}`
-          : `${after > 0 ? `+${after}` : after} ${label}`,
-      );
-    }
-  }
-  if (base.effects.juryFromBlockRatio !== upgraded.effects.juryFromBlockRatio) {
-    const beforePct = Math.round((base.effects.juryFromBlockRatio ?? 0) * 100);
-    const afterPct = Math.round((upgraded.effects.juryFromBlockRatio ?? 0) * 100);
-    parts.push(`${beforePct}%→${afterPct}% Blk→Jury`);
-  }
-  return parts.length > 0 ? parts.join(' · ') : 'Enhanced';
-}
 
 interface EventViewProps {
   runState: RunState;
@@ -224,25 +187,17 @@ export function EventView({
                   const base = getCardById(roster, cardId);
                   const alreadyUpgraded = runState.upgradedDeckIndices.includes(idx);
                   const previewCard = upgradeCardDefinition(base);
-                  const diffLabel = alreadyUpgraded
-                    ? 'Already +'
-                    : summarizeUpgradeDiff(base, previewCard);
                   return (
-                    <div key={`upg_${cardId}_${idx}`} className="notarize-card-slot">
-                      <span
-                        className={`notarize-diff tnum ${alreadyUpgraded ? 'notarize-diff--done' : ''}`}
-                      >
-                        {diffLabel}
-                      </span>
-                      <CardView
-                        card={previewCard}
-                        effectiveCost={previewCard.cost}
-                        playable={!alreadyUpgraded}
-                        compact
-                        selected={isMobile && selectedUpgradeIdx === idx}
-                        onClick={() => handleUpgradeTap(idx)}
-                      />
-                    </div>
+                    <CardView
+                      key={`upg_${cardId}_${idx}`}
+                      card={previewCard}
+                      {...(alreadyUpgraded ? { alreadyUpgraded: true } : { upgradeFrom: base })}
+                      effectiveCost={previewCard.cost}
+                      playable={!alreadyUpgraded}
+                      compact
+                      selected={isMobile && selectedUpgradeIdx === idx}
+                      onClick={() => handleUpgradeTap(idx)}
+                    />
                   );
                 })}
               </div>

@@ -109,26 +109,27 @@ In addition to `cards`, `sanctionCards`, `relics`, and baseline `trials`, `docs/
 - `juryProfiles` (5): trial-level persuasion bonuses and `targetJuryMultiplier`.
 - `jurorTypes` (6): 5 unique seats per trial at `JUROR_SEAT_THRESHOLDS = [15, 35, 55, 75, 90]`, flipped once via `checkJurorFlips` (supports chain flips on Witness Crack).
 - `witnessTraits` (6): demeanor modifiers (`maxWitnessMultiplier`, first-hit reduction, Crack bonuses, intent skew, Drama-on-hit).
-- `witnesses` (6, 2 per tier): portrait path, idle quote, case title, prosecutor name, and custom `intents[]`.
+- `witnesses` (11): portrait path, idle quote, case title, prosecutor name, and custom `intents[]`.
 
 `createCombatState` accepts optional overrides for each pool so direct combat tests remain backward-compatible with baseline `trial_01`–`trial_03` definitions while full runs compose fresh courtrooms from `run.seed`. Row 2 branches into `node_f1` (Courtroom A) and `node_f2` (Courtroom B) with guaranteed distinct judges, jury profiles, witness traits, and witnesses.
 
 ## 5. Exact Resolution Rules & Deterministic Order
 
 ### Trial Initialization (`createCombatState`)
-1. Initialize `rngState = seed >>> 0`, base `maxEnergy = 3`, `maxSweat = 40`.
+1. Initialize `rngState = seed >>> 0`, base `maxEnergy = 3`, `maxSweat = 50`.
 2. Apply trial-start relics:
    - `rel_20` (*Public Defender Badge*): `maxSweat += 5`
-   - `rel_01` (*Coffee-Stained Briefcase*): `evidenceStacks += 1`
-   - `rel_10` (*Courtroom Sketch*): `drama = Math.min(100, drama + 10)`
+   - `rel_01` (*Coffee-Stained Briefcase*): `evidenceStacks += 2`
+   - `rel_10` (*Courtroom Sketch*): `drama = Math.min(100, drama + 25)`
 3. Build `CardInstance[]` from starter deck (or custom deck list), shuffle deterministically with Mulberry32.
 4. Run Turn 1 Start:
-   - `block = hasRelic('rel_12') ? 4 : 0` (*Lucky Tie Pin*)
+   - `block = hasRelic('rel_12') ? 2 : 0` (*Lucky Tie Pin*, also `+2 Block` on Witness Crack)
    - Draw `4 + (hasRelic('rel_06') ? 1 : 0)` cards (*Pocket Statute Book*).
 
 ### Effective Card Cost
 - Base `card.cost`.
-- If `card.id === 'sto_03'` (*Motion to Delay*) and `hasRelic('rel_13')` (*Broken Watch*): `Math.max(0, card.cost - 1)`.
+- If `card.id === 'snc_01'` and `hasRelic('rel_15')` (*Bailiff's Donut*) not triggered this trial: `0`.
+- If `card.cost === 2` and `hasRelic('rel_13')` (*Broken Watch*) not triggered this turn: `Math.max(0, card.cost - 1)`.
 
 ### Play Card Resolution Order (`PLAY_CARD`)
 1. **Validate:** Must be `phase === 'PLAYER_TURN'`, `handIndex` in bounds, and `energy >= effectiveCost`. Invalid actions throw or return unchanged state with error (no mutation).
@@ -139,25 +140,24 @@ In addition to `cards`, `sanctionCards`, `relics`, and baseline `trials`, `docs/
    - Clamp `drama` to `[0, 100]`.
    - If `preDrama < 100 && drama === 100`: emit `TOTAL_CIRCUS_TRIGGERED`; if `rel_17` (*Tape Recorder*), `evidenceStacks += 1`; if `rel_11` (*Energy Drink*) not used this turn, `energy += 1` and mark `rel_11` used this turn.
 5. **Block & Self-Sweat:**
-   - `blockGain = (effects.block ?? 0) + (effects.blockPerSanction ?? 0) * sanctionsCount + (card.archetype === 'STONEWALL' && hasRelic('rel_02') ? 2 : 0)`.
-   - Add `blockGain` to `block`.
+   - `blockGain = (effects.block ?? 0) + (effects.blockPerSanction ?? 0) * sanctionsCount + dramaBlockGain`.
+   - Add `blockGain` to `block`; apply `multiplyBlock` if present.
    - If `effects.sweat > 0`: add directly to `sweat` (self-inflicted Sweat bypasses Block). If `effects.sweat < 0`: heal `sweat = Math.max(0, sweat + effects.sweat)`.
 6. **Contempt & Sanctions:**
    - `contemptDelta = effects.contempt ?? 0`.
-   - If `contemptDelta > 0` and `hasRelic('rel_15')` (*Bailiff's Donut*): `contemptDelta = Math.max(0, contemptDelta - 3)`.
    - `contempt = Math.max(0, contempt + contemptDelta)`.
    - If `contempt >= 50` and `hasRelic('rel_03')` (*Squeaky Gavel*) not triggered this trial: `energy += 1`, mark `rel_03` triggered this trial.
    - If `contempt >= 100`:
      - `sanctionsCount += 1`, `contempt = 0` (clean reset, no overflow).
      - Mint new `snc_01` (*Contempt Fine*) `CardInstance` and push to `discardPile`; emit `SANCTION_ISSUED`.
-     - If `hasRelic('rel_09')` (*Shredded Receipt*): gain `+6` Jury (amplified by `TOTAL_CIRCUS` if `drama === 100`).
-     - If `hasRelic('rel_19')` (*Judge's Cold Coffee*) not triggered this trial: heal `4` Sweat and mark `rel_19` triggered this trial.
+     - If `hasRelic('rel_09')` (*Shredded Receipt*): gain `+4` Jury (amplified by `TOTAL_CIRCUS` if `drama === 100`).
+     - If `hasRelic('rel_19')` (*Judge's Cold Coffee*): gain `+1` Evidence and heal `2` Sweat.
    - If `effects.refundEnergyIfSanctioned` and `sanctionsCount > 0`: `energy += effects.refundEnergyIfSanctioned`.
 7. **Evidence & `GOTCHA!` Resolution:**
    - `gotchaTriggered = Boolean(card.isGotchaPayoff && preEvidence > 0)`.
    - If `gotchaTriggered`:
      - `consumedEvidence = preEvidence`; `evidenceStacks -= consumedEvidence` (removes all pre-existing stacks; preserves any Evidence added by `rel_17` on the same card).
-     - `gotchaBonusJury = consumedEvidence * 3 + (hasRelic('rel_04') ? 4 : 0)`.
+     - `gotchaBonusJury = consumedEvidence * 2 + (hasRelic('rel_04') ? 4 : 0)`.
      - If `effects.refundEnergyOnGotcha`: `energy += effects.refundEnergyOnGotcha`.
      - Emit `GOTCHA_TRIGGERED`.
    - Apply `effects.evidence`:
@@ -184,6 +184,7 @@ In addition to `cards`, `sanctionCards`, `relics`, and baseline `trials`, `docs/
      - `+ (gotchaTriggered ? gotchaBonusJury : 0)`
      - `+ showmanTierBonus`
      - `+ (drama === 100 && effects.bonusAtTotalCircus ? effects.bonusAtTotalCircus : 0)`
+     - `+ (card.type === 'DEFENSE' && hadBlockBeforePlay && hasRelic('rel_02') ? 2 : 0)` (*Cheap Polyester Suit*)
      - `+ (card.archetype === 'CHAOS_GREMLIN' && hasRelic('rel_18') ? 3 : 0)`
    - If `rawJury > 0` and `drama === 100`: `finalJury = Math.floor(rawJury * 1.5)`, else `rawJury`.
    - `juryScore += finalJury`.
@@ -223,12 +224,12 @@ In addition to `cards`, `sanctionCards`, `relics`, and baseline `trials`, `docs/
    - Else if `sweat >= maxSweat` → `phase = 'DEFEAT'`, emit `TRIAL_LOST`, stop.
 7. **Start Next Player Turn:**
    - `turn += 1`, `triggeredRelicsThisTurn = []`.
-   - `block = hasRelic('rel_16') ? Math.min(block, 2) : 0` (*Folded Note*).
+   - `block = Math.max(hasRelic('rel_16') ? Math.min(6, Math.floor(block * 0.5)) : 0, cardRetained)` (*Folded Note* / `retainBlockCap` / `retainAllBlock`).
    - `energy = maxEnergy`.
    - If `drama === 100 && hasRelic('rel_11')`: `energy += 1`, mark `rel_11` used this turn.
    - Draw `4` cards; emit `TURN_STARTED`.
 
-## 5. PlatformService Contract
+## 6. PlatformService Contract
 ```ts
 export interface PlatformService {
   saveRun(serializedState: string): Promise<void>;
@@ -239,11 +240,11 @@ export interface PlatformService {
 }
 ```
 
-## 6. Testing & Guardrail Strategy (Vitest)
+## 7. Testing & Guardrail Strategy (Vitest)
 1. **Architecture Guardrail Test:** Fails if any file in `src/engine/` imports `react`, `capacitor`, `window`, `document`, `Math.random`, or `Date.now`.
 2. **Schema Validation Test:** Fails if `docs/ROSTER_DATA.json` fails strict validation or card/relic counts drift.
 3. **Determinism & Replay Test:** Identical seed + identical action sequence produces byte-identical `CombatState` and `CombatEvent[]`.
 4. **State Invariants (checked after every action):**
    - `0 <= drama <= 100`, `0 <= contempt < 100`, `0 <= witnessCredibility <= maxWitnessCredibility`, `energy >= 0`, `sweat >= 0`, `block >= 0`.
    - Strict card conservation: `drawPile.length + hand.length + discardPile.length + exhaustPile.length === initialDeckSize + sanctionsCount`.
-5. **Full Roster Coverage:** Dedicated deterministic tests covering all 36 cards, `snc_01`, all 20 relics, Witness Crack, `TOTAL_CIRCUS`, `GOTCHA!` combos (including `inv_09`), Sanctions, and simultaneous win/loss tie-breaking.
+5. **Full Roster Coverage:** Dedicated deterministic tests covering all 48 cards, `snc_01`, all 20 relics, Witness Crack, `TOTAL_CIRCUS`, `GOTCHA!` combos (including `inv_09`), Sanctions, and simultaneous win/loss tie-breaking.

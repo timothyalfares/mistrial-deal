@@ -34,6 +34,8 @@ export interface CombatState {
   sweat: number;
   maxSweat: number;
   block: number;
+  retainBlockCapThisTurn?: number;
+  retainAllBlockThisTurn?: boolean;
   drama: number;
   contempt: number;
   sanctionsCount: number;
@@ -494,6 +496,8 @@ export function createCombatState(
     sweat: initialSweat,
     maxSweat,
     block,
+    retainBlockCapThisTurn: 0,
+    retainAllBlockThisTurn: false,
     drama,
     contempt: startingContempt,
     sanctionsCount: 0,

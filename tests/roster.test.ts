@@ -90,7 +90,9 @@ describe('Full relic coverage (all 20 relics)', () => {
       roster,
     );
     expect(withBlockRes.state.block).toBe(3 + baseBlock);
-    expect(withBlockRes.state.juryScore).toBe(baseJury + 2);
+    expect(withBlockRes.state.juryScore).toBe(
+      baseJury + (sto01?.effects.juryIfHasBlock ?? 0) + 2,
+    );
   });
 
   it('rel_03 Squeaky Gavel: +1 Energy first time Contempt hits 50+ per trial', () => {

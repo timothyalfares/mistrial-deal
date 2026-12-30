@@ -59,8 +59,36 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const willTriggerSanction = nextContempt >= 100;
   const projectedSanctions = state.sanctionsCount + (willTriggerSanction ? 1 : 0);
 
+  const preWitnessDramaDelta = (fx.drama ?? 0) + getRelicDramaBonus(state, card);
+  const dramaBeforeWitness = Math.max(0, Math.min(100, state.drama + preWitnessDramaDelta));
+
+  const hadBlockBeforePlay = state.block > 0;
+  const baseBlock = fx.block ?? 0;
+  const dramaBlockGain =
+    fx.blockFromDramaRatio !== undefined
+      ? Math.floor(dramaBeforeWitness * fx.blockFromDramaRatio)
+      : 0;
+  const rawBlockGain =
+    baseBlock +
+    (fx.blockPerSanction ?? 0) * state.sanctionsCount +
+    dramaBlockGain +
+    getRelicBlockBonus(state, card);
+  let projectedBlock = state.block + rawBlockGain;
+  if (fx.multiplyBlock !== undefined && fx.multiplyBlock > 1) {
+    projectedBlock = Math.floor(projectedBlock * fx.multiplyBlock);
+  }
+  const finalBlock = projectedBlock - state.block;
+
+  const blockRatioWitness =
+    fx.witnessFromBlockRatio !== undefined
+      ? -Math.floor(projectedBlock * fx.witnessFromBlockRatio)
+      : 0;
+  const hasBlockWitnessBonus = hadBlockBeforePlay ? (fx.witnessIfHasBlock ?? 0) : 0;
   let witnessDelta =
-    (fx.witness ?? 0) + (fx.witnessPerSanction ?? 0) * projectedSanctions;
+    (fx.witness ?? 0) +
+    (fx.witnessPerSanction ?? 0) * projectedSanctions +
+    blockRatioWitness +
+    hasBlockWitnessBonus;
   witnessDelta += getRelicWitnessBonusDamage(state, witnessDelta);
   if (witnessDelta < 0 && hasWitnessTrait(state, 'trait_coached') && state.witnessHitsThisTurn === 0) {
     witnessDelta = Math.min(0, witnessDelta + 2);
@@ -72,25 +100,11 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const willCrackWitness =
     witnessDelta !== 0 && nextWitness === 0 && !state.witnessBroken;
 
-  const preWitnessDramaDelta = (fx.drama ?? 0) + getRelicDramaBonus(state, card);
-  const dramaBeforeWitness = Math.max(0, Math.min(100, state.drama + preWitnessDramaDelta));
   const dramaDelta =
     preWitnessDramaDelta +
     (witnessDelta < 0 && hasWitnessTrait(state, 'trait_over_actor') ? 5 : 0);
   const nextDrama = Math.max(0, Math.min(100, state.drama + dramaDelta));
   const willTriggerTotalCircus = state.drama < 100 && nextDrama === 100;
-
-  const baseBlock = fx.block ?? 0;
-  const dramaBlockGain =
-    fx.blockFromDramaRatio !== undefined
-      ? Math.floor(dramaBeforeWitness * fx.blockFromDramaRatio)
-      : 0;
-  const finalBlock =
-    baseBlock +
-    (fx.blockPerSanction ?? 0) * state.sanctionsCount +
-    dramaBlockGain +
-    getRelicBlockBonus(state, card);
-  const projectedBlock = state.block + finalBlock;
 
   const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   const willTriggerGotcha = isGotchaPayoff && state.evidenceStacks > 0;
@@ -126,6 +140,12 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     fx.juryFromBlockRatio !== undefined
       ? Math.floor(projectedBlock * fx.juryFromBlockRatio)
       : 0;
+  const hasBlockJuryBonus = hadBlockBeforePlay ? (fx.juryIfHasBlock ?? 0) : 0;
+  const blockThresholdJuryBonus =
+    fx.juryIfBlockAtLeast !== undefined &&
+    projectedBlock >= (fx.blockThreshold ?? 0)
+      ? fx.juryIfBlockAtLeast
+      : 0;
   const dramaRatioJury =
     fx.juryFromDramaRatio !== undefined
       ? Math.floor(Math.max(state.drama, nextDrama) * fx.juryFromDramaRatio)
@@ -150,6 +170,8 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     baseJury +
     (fx.juryPerSanction ?? 0) * projectedSanctions +
     blockRatioJury +
+    hasBlockJuryBonus +
+    blockThresholdJuryBonus +
     dramaRatioJury +
     gotchaBonusJury +
     showmanTierBonus +

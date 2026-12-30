@@ -78,7 +78,7 @@ describe('Batch 2A — Jury Profiles', () => {
     });
     const armed = {
       ...init.state,
-      witnessCredibility: 3, // sto_04 deals -3 witness -> exact CRACK
+      witnessCredibility: 5, // sto_04 deals -5 witness -> exact CRACK
       judgeRuleId: null,
       hand: [{ instanceId: 'st1', cardId: 'sto_04' }],
     };

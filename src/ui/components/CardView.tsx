@@ -4,6 +4,7 @@ import type { CardPreview } from '../../engine/preview';
 import { getCardArtSrc } from '../cardArt';
 import {
   formatCardEffectItems,
+  formatCardUpgradeEffects,
   getCardArchetypeClass,
   getCardArchetypeLabel,
 } from '../formatCard';
@@ -22,6 +23,8 @@ interface CardViewProps {
   unaffordable?: boolean;
   selected?: boolean;
   preview?: CardPreview;
+  upgradeFrom?: AnyCardDefinition;
+  alreadyUpgraded?: boolean;
   hotkey?: string;
   playIndex?: number;
   onPlayIndex?: (index: number) => void;
@@ -44,7 +47,7 @@ function getShortRoleLabel(card: AnyCardDefinition, isGotchaPayoff: boolean): st
 }
 
 function renderEffectText(text: string) {
-  const match = /^([+\-−]\d+(?:[×x]|\/[A-Za-z]+)?|Cool \d+|Draw \d+|GOTCHA:|Hold:|Next:|CIRCUS:|Sanctioned:)\s*(.*)$/.exec(
+  const match = /^([+\-−]\d+(?:\.\d+)?(?:[×x]|\/[A-Za-z]+)?|Cool \d+|Draw \d+|Double|Keep ≤\d+|Keep all|GOTCHA:|Wall:|Blk \d+\+:|Hold:|Next:|CIRCUS:|Sanctioned:)\s*(.*)$/.exec(
     text,
   );
   if (!match) return <span>{text}</span>;
@@ -69,6 +72,8 @@ export const CardView = memo(function CardView({
   unaffordable = false,
   selected = false,
   preview,
+  upgradeFrom,
+  alreadyUpgraded = false,
   hotkey,
   playIndex,
   onPlayIndex,
@@ -78,7 +83,7 @@ export const CardView = memo(function CardView({
   const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   const isUpgraded = card.name.endsWith('+');
   const rarity = 'rarity' in card ? card.rarity : undefined;
-  const costReduced = effectiveCost < card.cost;
+  const costReduced = upgradeFrom ? effectiveCost < upgradeFrom.cost : effectiveCost < card.cost;
   const isInteractive = Boolean(onClick || (onPlayIndex !== undefined && playIndex !== undefined));
   const isDimmed = mobileFan ? unaffordable && !focused : isInteractive && !playable;
 
@@ -124,16 +129,19 @@ export const CardView = memo(function CardView({
         ? 'Payoff'
         : card.type;
 
-  const effectItems = formatCardEffectItems(card).filter((item) => {
-    if (hasBoostedJury && item.metric === 'jury') return false;
-    if (hasBoostedBlock && item.metric === 'block') return false;
-    if (hasAdjustedContempt && item.metric === 'contempt') return false;
-    if (hasAdjustedWitness && item.metric === 'witness') return false;
-    if (hasAdjustedDrama && item.metric === 'drama') return false;
-    if (hasAdjustedEvidence && item.metric === 'evidence') return false;
-    if ((mobileClean || (mobileFan && !focused)) && item.metric === 'gotcha') return false;
-    return true;
-  });
+  const upgradeItems = upgradeFrom ? formatCardUpgradeEffects(upgradeFrom, card) : null;
+  const effectItems = upgradeItems
+    ? upgradeItems
+    : formatCardEffectItems(card).filter((item) => {
+        if (hasBoostedJury && item.metric === 'jury') return false;
+        if (hasBoostedBlock && item.metric === 'block') return false;
+        if (hasAdjustedContempt && item.metric === 'contempt') return false;
+        if (hasAdjustedWitness && item.metric === 'witness') return false;
+        if (hasAdjustedDrama && item.metric === 'drama') return false;
+        if (hasAdjustedEvidence && item.metric === 'evidence') return false;
+        if ((mobileClean || (mobileFan && !focused)) && item.metric === 'gotcha') return false;
+        return true;
+      });
 
   const costClasses = [
     'md-card__cost',
@@ -306,18 +314,46 @@ export const CardView = memo(function CardView({
             </div>
           )}
 
-          {effectItems.map((item) => (
-            <div key={item.text} className={`md-fx md-fx--${item.tone}`}>
-              <span className="md-fx__dot" />
-              {renderEffectText(item.text)}
-            </div>
-          ))}
+          {upgradeItems
+            ? upgradeItems.map((item) => (
+                <div
+                  key={item.text}
+                  className={`md-fx md-fx--${item.tone} ${
+                    item.isChanged || item.isNew ? 'md-fx--upgraded' : ''
+                  }`}
+                >
+                  <span className="md-fx__dot" />
+                  {item.isChanged && item.beforeVal && item.afterVal ? (
+                    <span>
+                      {item.prefix ?? ''}
+                      <span className="md-fx__before tnum">{item.beforeVal}</span>
+                      <span className="md-fx__arrow">→</span>
+                      <strong className="md-fx__after tnum">{item.afterVal}</strong>
+                      {item.suffix ? item.suffix.startsWith(' ') ? item.suffix : ` ${item.suffix}` : ''}
+                    </span>
+                  ) : item.isNew ? (
+                    <span className="md-fx__boost-row">
+                      <strong className="md-fx__after">{item.text}</strong>
+                      <span className="md-fx__new">NEW</span>
+                    </span>
+                  ) : (
+                    renderEffectText(item.text)
+                  )}
+                </div>
+              ))
+            : effectItems.map((item) => (
+                <div key={item.text} className={`md-fx md-fx--${item.tone}`}>
+                  <span className="md-fx__dot" />
+                  {renderEffectText(item.text)}
+                </div>
+              ))}
         </div>
       </div>
 
       <div className="md-card__footer">
         <span className="md-card__arch">{archLabel}</span>
         <div className="md-card__footer-right">
+          {alreadyUpgraded && <span className="md-card__max-pill">MAX +</span>}
           {hotkey && !mobileClean && !mobileFan && (
             <span className="md-card__hotkey">{hotkey}</span>
           )}

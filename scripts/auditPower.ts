@@ -69,6 +69,16 @@ function scoreCard(card: CardDefinition): CardAuditResult {
   if (fx.blockPerSanction) add('B/S(2)', fx.blockPerSanction * 2 * 1.3);
   if (fx.refundEnergyIfSanctioned) add('rE(S)', fx.refundEnergyIfSanctioned * 4.5);
   if (fx.juryFromBlockRatio) add('J/B(10)', Math.floor(10 * fx.juryFromBlockRatio) * 1.0);
+  if (fx.witnessFromBlockRatio) add('W/B(10)', Math.floor(10 * fx.witnessFromBlockRatio) * 0.7);
+  if (fx.multiplyBlock && fx.multiplyBlock > 1) {
+    add(`×${fx.multiplyBlock}B(10)`, (10 * (fx.multiplyBlock - 1)) * 1.3);
+  }
+  if (fx.cashOutBlock) add('COB', -2.5);
+  if (fx.retainAllBlock) add('RetAll', 5.0);
+  else if (fx.retainBlockCap) add(`Ret≤${fx.retainBlockCap}`, fx.retainBlockCap * 0.45);
+  if (fx.juryIfHasBlock) add('J|B', fx.juryIfHasBlock * 0.75);
+  if (fx.witnessIfHasBlock) add('W|B', Math.abs(fx.witnessIfHasBlock) * 0.75 * 0.7);
+  if (fx.juryIfBlockAtLeast) add(`J|B≥${fx.blockThreshold ?? 0}`, fx.juryIfBlockAtLeast * 0.7);
   if (fx.juryFromDramaRatio) add('J/D(75)', Math.floor(75 * fx.juryFromDramaRatio) * 1.0);
   if (fx.blockFromDramaRatio) add('B/D(75)', Math.floor(75 * fx.blockFromDramaRatio) * 1.3);
   if (fx.sweatCoolFromDramaRatio) add('Sw/D(75)', Math.floor(75 * fx.sweatCoolFromDramaRatio) * 1.5);

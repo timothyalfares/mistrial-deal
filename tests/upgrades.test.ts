@@ -27,10 +27,12 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     expect(objPlus.name).toBe('Objection!+');
     expect(objPlus.effects.block).toBe(7); // custom override: 5 -> 7
     expect(objPlus.effects.jury).toBe(3); // custom override: 2 -> 3
+    expect(objPlus.effects.juryIfHasBlock).toBe(4); // custom override: 3 -> 4
 
     const starePlus = upgradeCardDefinition(getCardById(roster, 'sto_09'));
     expect(starePlus.name).toBe('Stonewall Stare+');
-    expect(starePlus.effects.juryFromBlockRatio).toBe(0.6); // custom ratio override
+    expect(starePlus.effects.block).toBe(5);
+    expect(starePlus.effects.juryFromBlockRatio).toBe(1.3); // custom ratio override
 
     const digPlus = upgradeCardDefinition(getCardById(roster, 'inv_08'));
     expect(digPlus.name).toBe('Deposition Dig+');
