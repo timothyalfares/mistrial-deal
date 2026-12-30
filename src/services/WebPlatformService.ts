@@ -6,6 +6,8 @@ const MUTE_KEY = 'mistrial_deal_muted_v1';
 const GUIDE_KEY = 'mistrial_deal_guide_seen_v1';
 
 const MASTER_GAIN_LEVEL = 0.46;
+const BGM_GAIN_LEVEL = 0.22;
+const BGM_TRACK_PATH = 'audio/the-crooked-docket.m4a';
 const MAX_ACTIVE_VOICES = 32;
 const PENDING_SFX_MAX = 4;
 const PENDING_SFX_TTL_MS = 320;
@@ -33,12 +35,19 @@ const SAMPLE_NAMES = [
 
 type SampleName = (typeof SAMPLE_NAMES)[number];
 
-function resolveSfxUrl(name: SampleName): string {
-  const path = `sfx/${name}.m4a`;
+function resolveAssetPath(path: string): string {
   if (typeof document !== 'undefined' && document.baseURI) {
     return new URL(path, document.baseURI).href;
   }
   return `./${path}`;
+}
+
+function resolveSfxUrl(name: SampleName): string {
+  return resolveAssetPath(`sfx/${name}.m4a`);
+}
+
+function resolveBgmUrl(): string {
+  return resolveAssetPath(BGM_TRACK_PATH);
 }
 
 const SFX_COOLDOWN_MS: Partial<Record<string, number>> = {
@@ -169,6 +178,11 @@ export class WebPlatformService implements PlatformService {
   private resumeInFlight = false;
   private sampleBuffers = new Map<SampleName, AudioBuffer>();
   private samplesPreloaded = false;
+  private bgmEl: HTMLAudioElement | null = null;
+  private bgmGain: GainNode | null = null;
+  private bgmSource: MediaElementAudioSourceNode | null = null;
+  private bgmPauseTimer: number | null = null;
+  private bgmActivated = false;
 
   constructor() {
     try {
@@ -222,6 +236,7 @@ export class WebPlatformService implements PlatformService {
     if (ctxState === 'running') {
       if (fromUserGesture) this.iosHardwareUnlocked = true;
       this.flushPendingSfx();
+      if (this.bgmActivated && !this.muted) this.startBgm(g);
       return;
     }
     if (this.resumeInFlight && !fromUserGesture) return;
@@ -235,6 +250,7 @@ export class WebPlatformService implements PlatformService {
             if ((g.ctx.state as string) === 'running') {
               if (fromUserGesture) this.iosHardwareUnlocked = true;
               this.flushPendingSfx();
+              if (this.bgmActivated && !this.muted) this.startBgm(g);
             }
           })
           .catch(() => {
@@ -286,6 +302,8 @@ export class WebPlatformService implements PlatformService {
       if (state === 'suspended' || state === 'interrupted') {
         this.iosHardwareUnlocked = false;
         this.requestResume(g, false);
+      } else if (state === 'running' && this.bgmActivated) {
+        this.startBgm(g);
       }
     };
 
@@ -295,6 +313,7 @@ export class WebPlatformService implements PlatformService {
       if (document.hidden) {
         this.iosHardwareUnlocked = false;
         this.pendingSfx = [];
+        this.pauseBgm(true);
         if (g.ctx.state === 'running') {
           void g.ctx.suspend().catch(() => {});
         }
@@ -319,11 +338,20 @@ export class WebPlatformService implements PlatformService {
       if (this.muted) return;
       this.syncAudioSession();
       const existing = this.graph;
-      if (existing && (existing.ctx.state as string) === 'running' && this.iosHardwareUnlocked) {
+      if (
+        existing &&
+        (existing.ctx.state as string) === 'running' &&
+        this.iosHardwareUnlocked &&
+        this.bgmActivated &&
+        (!this.bgmEl || !this.bgmEl.paused)
+      ) {
         return;
       }
       // getGraph(true) creates the graph (if needed) and triggers a single resume + silent unlock kick.
-      this.getGraph(true);
+      const g = this.getGraph(true);
+      if (g) {
+        this.startBgm(g);
+      }
     };
     for (const ev of events) {
       window.addEventListener(ev, unlock, { capture: true, passive: true });
@@ -344,6 +372,7 @@ export class WebPlatformService implements PlatformService {
     if (next) {
       this.pendingSfx = [];
       this.iosHardwareUnlocked = false;
+      this.pauseBgm(false);
       if (this.graph) {
         const { ctx, master } = this.graph;
         master.gain.cancelScheduledValues(ctx.currentTime);
@@ -361,6 +390,7 @@ export class WebPlatformService implements PlatformService {
         this.voiceEndTimes = [];
         g.master.gain.cancelScheduledValues(g.ctx.currentTime);
         g.master.gain.setTargetAtTime(MASTER_GAIN_LEVEL, g.ctx.currentTime, 0.01);
+        this.startBgm(g);
       }
     }
     try {
@@ -488,6 +518,7 @@ export class WebPlatformService implements PlatformService {
             const s = ctx.state as string;
             if (s === 'running') {
               this.flushPendingSfx();
+              if (this.bgmActivated && !this.muted) this.startBgm(this.graph!);
             } else if (s === 'suspended' || s === 'interrupted') {
               this.iosHardwareUnlocked = false;
               if (!this.muted && typeof document !== 'undefined' && !document.hidden && s === 'interrupted') {
@@ -520,6 +551,106 @@ export class WebPlatformService implements PlatformService {
       this.iosHardwareUnlocked = true;
     }
     return this.graph;
+  }
+
+  private ensureBgm(g: AudioGraph): HTMLAudioElement | null {
+    if (this.bgmEl) return this.bgmEl;
+    if (typeof Audio !== 'function') return null;
+    try {
+      const el = new Audio(resolveBgmUrl());
+      el.loop = true;
+      el.preload = 'auto';
+
+      // Route through Web Audio GainNode so volume and fades work on iOS Safari / WKWebView,
+      // bypassing the SFX compressor and courtroom reverb bus so music stays warm and clean.
+      if (typeof g.ctx.createMediaElementSource === 'function' && !this.bgmSource) {
+        try {
+          const gain = g.ctx.createGain();
+          gain.gain.value = 0;
+          const source = g.ctx.createMediaElementSource(el);
+          source.connect(gain);
+          gain.connect(g.ctx.destination);
+          el.volume = 1;
+          this.bgmSource = source;
+          this.bgmGain = gain;
+        } catch {
+          el.volume = BGM_GAIN_LEVEL;
+        }
+      } else {
+        el.volume = BGM_GAIN_LEVEL;
+      }
+
+      this.bgmEl = el;
+      return el;
+    } catch {
+      return null;
+    }
+  }
+
+  private startBgm(g: AudioGraph): void {
+    if (this.muted || (typeof document !== 'undefined' && document.hidden)) return;
+    const el = this.ensureBgm(g);
+    if (!el) return;
+    if (this.bgmPauseTimer !== null) {
+      window.clearTimeout(this.bgmPauseTimer);
+      this.bgmPauseTimer = null;
+    }
+    this.bgmActivated = true;
+    if (this.bgmGain) {
+      const { ctx } = g;
+      this.bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.bgmGain.gain.setTargetAtTime(BGM_GAIN_LEVEL, ctx.currentTime, 0.35);
+    } else {
+      el.volume = BGM_GAIN_LEVEL;
+    }
+    if (el.paused) {
+      try {
+        const res = el.play();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {
+            // Autoplay blocked or interrupted — next user gesture retries.
+          });
+        }
+      } catch {
+        // ignore playback errors in constrained WebViews
+      }
+    }
+  }
+
+  private pauseBgm(immediate: boolean): void {
+    if (this.bgmPauseTimer !== null) {
+      window.clearTimeout(this.bgmPauseTimer);
+      this.bgmPauseTimer = null;
+    }
+    const el = this.bgmEl;
+    if (!el) return;
+    if (this.bgmGain && this.graph) {
+      const { ctx } = this.graph;
+      this.bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+      if (immediate) {
+        this.bgmGain.gain.setValueAtTime(0, ctx.currentTime);
+      } else {
+        this.bgmGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      }
+    }
+    if (immediate) {
+      try {
+        el.pause();
+      } catch {
+        // ignore
+      }
+    } else {
+      this.bgmPauseTimer = window.setTimeout(() => {
+        this.bgmPauseTimer = null;
+        if (this.muted || (typeof document !== 'undefined' && document.hidden)) {
+          try {
+            el.pause();
+          } catch {
+            // ignore
+          }
+        }
+      }, 55);
+    }
   }
 
   private reserveVoice(ctx: AudioContext, endTimeSec: number): boolean {

@@ -18,7 +18,11 @@ function makeFakeAudioParam(initial = 0) {
   };
 }
 
-function createFakeAudioEnv(options?: { failConvolver?: boolean; initialState?: string }) {
+function createFakeAudioEnv(options?: {
+  failConvolver?: boolean;
+  failMediaElementSource?: boolean;
+  initialState?: string;
+}) {
   const listeners = new Map<string, Array<{ fn: EventListener; opts?: AddEventListenerOptions }>>();
   const docListeners = new Map<string, EventListener[]>();
   const ctxStateListeners: EventListener[] = [];
@@ -96,6 +100,13 @@ function createFakeAudioEnv(options?: { failConvolver?: boolean; initialState?: 
       connect: vi.fn(),
       disconnect: vi.fn(),
     })),
+    createMediaElementSource: vi.fn(() => {
+      if (options?.failMediaElementSource) throw new Error('MediaElementSource unsupported');
+      return {
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      };
+    }),
     createOscillator: vi.fn(() => ({
       type: 'sine',
       frequency: makeFakeAudioParam(440),
@@ -153,13 +164,44 @@ function createFakeAudioEnv(options?: { failConvolver?: boolean; initialState?: 
     vibrate: vi.fn(),
   };
 
+  const audioInstances: Array<{
+    src: string;
+    loop: boolean;
+    preload: string;
+    volume: number;
+    paused: boolean;
+    play: ReturnType<typeof vi.fn>;
+    pause: ReturnType<typeof vi.fn>;
+  }> = [];
+  const FakeAudio = vi.fn((src = '') => {
+    const el = {
+      src,
+      loop: false,
+      preload: 'none',
+      volume: 1,
+      paused: true,
+      play: vi.fn(() => {
+        el.paused = false;
+        return Promise.resolve();
+      }),
+      pause: vi.fn(() => {
+        el.paused = true;
+      }),
+    };
+    audioInstances.push(el);
+    return el;
+  });
+
   vi.stubGlobal('window', fakeWindow);
   vi.stubGlobal('document', fakeDoc);
   vi.stubGlobal('navigator', fakeNavigator);
+  vi.stubGlobal('Audio', FakeAudio);
 
   return {
     fakeCtx,
+    fakeDoc,
     audioSession,
+    audioInstances,
     oscStarts,
     bufStarts,
     listeners,
@@ -175,6 +217,11 @@ function createFakeAudioEnv(options?: { failConvolver?: boolean; initialState?: 
     dispatchWindow: (type: string) => {
       for (const entry of listeners.get(type) ?? []) {
         entry.fn({ type } as Event);
+      }
+    },
+    dispatchDoc: (type: string) => {
+      for (const fn of docListeners.get(type) ?? []) {
+        fn({ type } as Event);
       }
     },
   };
@@ -316,5 +363,59 @@ describe('WebPlatformService iOS audio & SFX reliability', () => {
       expect(() => svc.playSfx(id)).not.toThrow();
     }
     expect(env.oscStarts.length + env.bufStarts.length).toBeGreaterThan(sfxIds.length);
+  });
+
+  it('starts looping background music on first gesture and routes it through a dedicated GainNode', () => {
+    const env = createFakeAudioEnv({ initialState: 'running' });
+    new WebPlatformService();
+
+    expect(env.audioInstances).toHaveLength(0);
+    env.dispatchWindow('pointerdown');
+
+    expect(env.audioInstances).toHaveLength(1);
+    const bgm = env.audioInstances[0]!;
+    expect(bgm.src).toContain('audio/the-crooked-docket.m4a');
+    expect(bgm.loop).toBe(true);
+    expect(bgm.play).toHaveBeenCalledTimes(1);
+    expect(bgm.paused).toBe(false);
+    expect(env.fakeCtx.createMediaElementSource).toHaveBeenCalledWith(bgm);
+  });
+
+  it('pauses background music when muted or hidden and resumes cleanly', async () => {
+    vi.useFakeTimers();
+    const env = createFakeAudioEnv({ initialState: 'running' });
+    const svc = new WebPlatformService();
+
+    env.dispatchWindow('touchstart');
+    const bgm = env.audioInstances[0]!;
+    expect(bgm.paused).toBe(false);
+
+    svc.setMuted(true);
+    vi.advanceTimersByTime(60);
+    expect(bgm.pause).toHaveBeenCalledTimes(1);
+    expect(bgm.paused).toBe(true);
+
+    svc.setMuted(false);
+    expect(bgm.paused).toBe(false);
+
+    env.fakeDoc.hidden = true;
+    env.dispatchDoc('visibilitychange');
+    expect(bgm.paused).toBe(true);
+
+    env.fakeDoc.hidden = false;
+    env.dispatchDoc('visibilitychange');
+    await env.finishResume();
+    expect(bgm.paused).toBe(false);
+  });
+
+  it('falls back to HTMLAudioElement.volume if createMediaElementSource throws', () => {
+    const env = createFakeAudioEnv({ initialState: 'running', failMediaElementSource: true });
+    new WebPlatformService();
+
+    env.dispatchWindow('click');
+    const bgm = env.audioInstances[0]!;
+    expect(bgm.paused).toBe(false);
+    expect(bgm.volume).toBeGreaterThan(0);
+    expect(bgm.volume).toBeLessThan(0.5);
   });
 });
