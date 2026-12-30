@@ -471,6 +471,7 @@ export function MobileCombatView({
                 sweat={state.sweat}
                 sweatSaved={Math.floor(state.sweat / 2)}
                 threshold={dealThreshold}
+                compact
                 onClick={() => {
                   onPlaySfx?.('modal_open');
                   setDetail('DEAL');

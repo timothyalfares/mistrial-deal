@@ -88,12 +88,14 @@ export function DealStamp({
   sweat,
   sweatSaved,
   threshold,
+  compact = false,
   onClick,
 }: {
   ready: boolean;
   sweat?: number;
   sweatSaved?: number;
   threshold: number;
+  compact?: boolean;
   onClick: () => void;
 }) {
   const safeThreshold = threshold > 0 ? threshold : 1;
@@ -107,6 +109,7 @@ export function DealStamp({
       type="button"
       className={[
         'hud-stamp-tab',
+        compact ? 'hud-stamp-tab--compact' : '',
         state === 'ready' ? 'hud-stamp-tab--ready' : '',
         state === 'need_energy' ? 'hud-stamp-tab--need-energy' : '',
       ]
@@ -130,15 +133,25 @@ export function DealStamp({
       )}
       <span className="hud-stamp-tab__text tnum">
         {state === 'ready' ? (
-          <>
-            <strong>Mistrial Deal</strong>
-            <span className="hud-stamp-tab__sub">−{saved} Sw · 2⚡</span>
-          </>
+          compact ? (
+            <strong>Deal −{saved}</strong>
+          ) : (
+            <>
+              <strong>Mistrial Deal</strong>
+              <span className="hud-stamp-tab__sub">−{saved} Sw · 2⚡</span>
+            </>
+          )
         ) : state === 'need_energy' ? (
-          <>
-            <strong>Deal</strong>
-            <span className="hud-stamp-tab__sub">Need 2⚡</span>
-          </>
+          compact ? (
+            <strong>Deal 2⚡</strong>
+          ) : (
+            <>
+              <strong>Deal</strong>
+              <span className="hud-stamp-tab__sub">Need 2⚡</span>
+            </>
+          )
+        ) : compact ? (
+          `Deal ${currentSweat}/${threshold}`
         ) : (
           `Deal · ${currentSweat}/${threshold} Sw`
         )}

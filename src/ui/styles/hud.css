@@ -2120,3 +2120,94 @@
     white-space: nowrap;
   }
 }
+
+/* ═══ 2-Row Mobile Bottom Console (Option A) ═══ */
+.m-combat .m-console-tray {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.m-combat .m-console-tray .hud-sweat-bar {
+  flex: 1 1 0;
+  min-width: 104px;
+  margin-bottom: 0;
+  padding: 4px 8px 5px;
+}
+
+.m-combat .m-console-tray .hud-token {
+  flex: none;
+  min-height: 30px;
+  padding: 3px 7px;
+  gap: 4px;
+  font-size: 0.68rem;
+}
+
+.m-combat .m-console-tray .hud-stamp-tab--compact {
+  flex: none;
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  transform: none;
+}
+
+.m-combat .m-console-energy {
+  margin: -6px 2px 0 0;
+}
+
+@media (max-height: 720px) {
+  .m-combat .m-console-energy {
+    margin: -4px 2px 0 0;
+  }
+}
+
+/* ═══ Mobile Landscape Polish: clear ribbon/pills, Sweat/Energy dot, ring label ═══ */
+.combat-stage--landscape {
+  grid-template-columns: 58px minmax(0, 1fr) 146px;
+}
+
+.combat-stage--landscape .arena-rail--right {
+  margin-top: 12px;
+}
+
+.combat-stage--landscape .hud-ring {
+  width: 50px;
+  height: 50px;
+}
+
+.combat-stage--landscape .hud-ring__label {
+  font-size: 0.36rem;
+  letter-spacing: 0.03em;
+}
+
+.combat-stage--landscape .d-console-left {
+  gap: 12px;
+  margin-top: 6px;
+  padding: 0 4px;
+}
+
+.combat-stage--landscape .d-console-left .hud-sweat-bar {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Put Block + Evidence side-by-side in landscape to open vertical breathing room */
+.combat-stage--landscape .d-console-tray {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 112px;
+  padding: 0 4px;
+}
+
+.combat-stage--landscape .d-console-tray .hud-stamp-tab {
+  grid-column: 1 / -1;
+}
+
+.combat-stage--landscape .d-console-tray .hud-token {
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: 0.66rem;
+}
