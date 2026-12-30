@@ -4,6 +4,7 @@ import type { CombatState } from '../../engine/state';
 import type { EnemyIntent, TrialDefinition } from '../../types/trials';
 import { DetailModal } from './DetailModal';
 import { JurorPerkBadge, JuryBox } from './JuryBox';
+import { MistrialDealSheet } from './hud/MistrialDealSheet';
 
 export type DesktopInspect =
   | { kind: 'CASE_STATE' }
@@ -317,48 +318,33 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   }
 
   if (inspect.kind === 'DEAL') {
-    const sweatSaved = Math.floor(state.sweat / 2);
     const hasCircusBench = state.judgeRuleId === 'CIRCUS_BENCH' && !state.witnessBroken;
+    const threshold = dealThreshold;
+    const ready =
+      state.phase === 'PLAYER_TURN' &&
+      !state.mistrialDealUsed &&
+      state.energy >= 2 &&
+      state.sweat >= threshold;
     return (
-      <DetailModal kicker="Emergency Exit · 2 Energy" title="Cut a Mistrial Deal?" onClose={onClose}>
-        <div className="detail-section">
-          <span className="detail-label">Immediate Trade-Off</span>
-          <span>
-            <strong>−{sweatSaved} Sweat</strong> ({state.sweat} → {state.sweat - sweatSaved})
-          </span>
-          <span>
-            <strong>Reset Drama &amp; Contempt</strong> ({state.drama} → 0, {state.contempt} → 0)
-          </span>
-          <span>
-            <strong>+{dealPenalty} Target Jury</strong> ({state.targetJuryScore} →{' '}
-            {state.targetJuryScore + dealPenalty})
-          </span>
-          <span>
-            <strong>+1 Sanction</strong> (adds a Contempt Fine to your deck)
-          </span>
-          {hasCircusBench && (
-            <span style={{ color: '#ff808b' }}>
-              <strong>Warning — {state.judgeName ?? 'Justice Chaos'}:</strong> +5 Sweat on Sanction
-              while Witness is not cracked!
-            </span>
-          )}
-        </div>
-        <div className="guide-actions">
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn--gold btn--sm"
-            onClick={() => {
-              onClose();
-              onConfirmDeal?.();
-            }}
-          >
-            Sign Deal · 2 Energy
-          </button>
-        </div>
-      </DetailModal>
+      <MistrialDealSheet
+        ready={ready}
+        used={state.mistrialDealUsed}
+        sweat={state.sweat}
+        maxSweat={state.maxSweat}
+        drama={state.drama}
+        contempt={state.contempt}
+        energy={state.energy}
+        targetJuryScore={state.targetJuryScore}
+        threshold={threshold}
+        penalty={dealPenalty}
+        judgeWarning={
+          hasCircusBench
+            ? `${state.judgeName ?? 'Justice Chaos'}: +5 Sweat on Sanction while Witness is not cracked!`
+            : null
+        }
+        onConfirm={() => onConfirmDeal?.()}
+        onClose={onClose}
+      />
     );
   }
 

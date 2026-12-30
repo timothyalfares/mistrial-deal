@@ -7,6 +7,7 @@ import './ui/styles/tokens.css';
 import './ui/styles/primitives.css';
 import './ui/styles/cards.css';
 import './ui/styles/screens.css';
+import './ui/styles/hud.css';
 import './ui/styles/animations.css';
 
 // Resolve courtroom backdrop against document.baseURI so CSS backgrounds work on itch.io subpaths.

@@ -47,6 +47,19 @@
   --accent-chaos: #9f55ed;
   --accent-chaos-dim: rgba(159, 85, 237, 0.18);
 
+  /* HUD (scene-integrated ribbon, rings, console) */
+  --hud-ink: rgba(14, 11, 9, 0.72);
+  --hud-ink-strong: rgba(10, 8, 6, 0.88);
+  --hud-hairline-gold: rgba(232, 170, 36, 0.45);
+  --hud-hairline-gold-strong: rgba(232, 170, 36, 0.8);
+  --hud-brass: #c9962b;
+  --hud-brass-light: #f2cf7a;
+  --hud-brass-dark: #7a5614;
+  --hud-ring-size: 52px;
+  --hud-ring-size-sm: 44px;
+  --hud-ring-stroke: 5;
+  --hud-tap: 44px;
+
   /* Typography */
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
