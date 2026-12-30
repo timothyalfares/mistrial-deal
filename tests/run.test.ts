@@ -247,7 +247,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(enteredBoss.state.activeCombat?.bossTwistId).toBe(b1?.bossTwistId);
   });
 
-  it('carries over 40% Sweat (60% cool-off) after trial wins and offers Take a Recess to clear it', () => {
+  it('carries over 43% Sweat (57% cool-off) after trial wins and offers Take a Recess to clear it', () => {
     const init = createRunState(roster, { seed: 555, archetype: 'INVESTIGATOR' });
     expect(init.state.sweat).toBe(0);
 
@@ -278,7 +278,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     );
     expect(cleanLocker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(false);
 
-    // Win Trial 1 while sitting at 24 Sweat -> cools 60% to 9 Sweat
+    // Win Trial 1 while sitting at 24 Sweat -> cools 57% to 10 Sweat (43% carry-over)
     const entered = dispatchRun(baseState, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
     const nearWin = {
       ...entered.state,
@@ -296,10 +296,10 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       roster,
     );
     expect(won.state.phase).toBe('DRAFT');
-    expect(won.state.sweat).toBe(9);
+    expect(won.state.sweat).toBe(10);
     assertRunInvariants(won.state);
 
-    // Skip draft, visit Evidence Locker -> Take a Recess clears all 9 Sweat
+    // Skip draft, visit Evidence Locker -> Take a Recess clears all 10 Sweat
     const backToMap = dispatchRun(won.state, { type: 'SKIP_DRAFT' }, roster);
     const locker = dispatchRun(backToMap.state, { type: 'SELECT_NODE', nodeId: stopId }, roster);
     expect(locker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(true);
@@ -315,7 +315,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     // Entering next trial without resting carries the Sweat straight into combat
     const skippedRest = dispatchRun(locker.state, { type: 'SKIP_EVENT' }, roster);
     const trial2 = dispatchRun(skippedRest.state, { type: 'SELECT_NODE', nodeId: nextAfterStop }, roster);
-    expect(trial2.state.activeCombat?.sweat).toBe(9);
+    expect(trial2.state.activeCombat?.sweat).toBe(10);
   });
 
   it('structures draft offers with same-archetype core, power pick, and cross-archetype wildcard', () => {

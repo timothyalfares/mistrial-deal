@@ -1687,7 +1687,7 @@ function dispatchRunInner(
             ? [...state.completedNodeIds, nodeId]
             : state.completedNodeIds;
 
-        const carryRatio = state.difficulty === 'SUPREME' ? 0.55 : 0.4;
+        const carryRatio = state.difficulty === 'SUPREME' ? 0.55 : 0.43;
         const carriedSweat = Math.floor(nextCombat.sweat * carryRatio);
 
         if (isFinalBoss) {

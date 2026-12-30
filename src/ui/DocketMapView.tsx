@@ -420,7 +420,7 @@ export function DocketMapView({
                   ? 'docket-stat-pill--warn'
                   : ''
               }`}
-              title={`${runState.difficulty === 'SUPREME' ? '45%' : '60%'} of your Sweat cools off after each trial. Take a Recess to clear the rest.`}
+              title={`${runState.difficulty === 'SUPREME' ? '45%' : '57%'} of your Sweat cools off after each trial. Take a Recess to clear the rest.`}
             >
               <FlameIcon size={12} />
               <span>
