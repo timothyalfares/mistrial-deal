@@ -44,7 +44,7 @@ function getShortRoleLabel(card: AnyCardDefinition, isGotchaPayoff: boolean): st
 }
 
 function renderEffectText(text: string) {
-  const match = /^([+\-−]\d+(?:[×x]|\/[A-Za-z]+)?|Cool \d+|Draw \d+|GOTCHA:|Unplayed:)\s*(.*)$/.exec(
+  const match = /^([+\-−]\d+(?:[×x]|\/[A-Za-z]+)?|Cool \d+|Draw \d+|GOTCHA:|Hold:|Next:|CIRCUS:|Sanctioned:)\s*(.*)$/.exec(
     text,
   );
   if (!match) return <span>{text}</span>;
@@ -257,7 +257,7 @@ export const CardView = memo(function CardView({
                   <strong className="md-fx__num">
                     {preview.witnessDelta > 0 ? `+${preview.witnessDelta}` : preview.witnessDelta}
                   </strong>{' '}
-                  Witness Nerve
+                  Nerve
                 </span>
                 {baseWitness !== 0 && (
                   <span className="md-fx__delta tnum">

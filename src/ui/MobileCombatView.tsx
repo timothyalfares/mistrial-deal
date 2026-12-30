@@ -418,19 +418,32 @@ export function MobileCombatView({
 
       {/* ═══ ZONE 2: Atmospheric Courtroom Stage + Drop Halo ═══ */}
       <main className="m-stage" onClick={dismissFocus}>
-        {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
-          <button
-            type="button"
-            className={`m-stage-pill ${judgeActive ? 'm-stage-pill--active' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setDetail('STAND');
-            }}
-          >
-            <strong>{state.judgeName ?? trial.judgeName}:</strong>{' '}
-            <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
-          </button>
-        )}
+        <div className="m-stage-chips">
+          {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
+            <button
+              type="button"
+              className={`m-stage-pill m-court-chip ${judgeActive ? 'm-stage-pill--active' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail('STAND');
+              }}
+            >
+              <strong>{(state.judgeName ?? trial.judgeName ?? '').replace(/^Judge\s+/i, '')}</strong>
+            </button>
+          )}
+          {state.juryProfileName && state.juryProfileSummary && (
+            <button
+              type="button"
+              className="m-stage-pill m-court-chip m-court-chip--jury"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail('JURY');
+              }}
+            >
+              <strong>{state.juryProfileName}</strong>
+            </button>
+          )}
+        </div>
 
         <button
           type="button"
@@ -484,7 +497,7 @@ export function MobileCombatView({
           </div>
 
           <div className="m-callout">
-            <div className="m-quote">{witnessQuote}</div>
+            {state.turn === 1 && <div className="m-quote">{witnessQuote}</div>}
             <div
               key={`mi_${juice.enemyAttackSeq}`}
               className={[
@@ -521,7 +534,7 @@ export function MobileCombatView({
                   )}
                   {intentPreview.contemptDelta > 0 && (
                     <span className="intent-chip intent-chip--contempt tnum">
-                      +{intentPreview.contemptDelta} Contempt
+                      +{intentPreview.contemptDelta} Ctmp
                     </span>
                   )}
                 </div>
@@ -617,7 +630,7 @@ export function MobileCombatView({
                   }
                 }}
               >
-                {dealReady ? 'Cut Deal · 2 Energy' : `Deal @ ${dealThreshold}`}
+                {dealReady ? 'Deal · 2⚡' : `Deal @ ${dealThreshold}`}
               </button>
             )}
           </div>

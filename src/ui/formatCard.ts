@@ -57,19 +57,19 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.juryFromBlockRatio !== undefined && fx.juryFromBlockRatio > 0) {
     items.push({
-      text: fx.juryFromBlockRatio === 0.5 ? '+½ Block as Jury' : `+${fx.juryFromBlockRatio}× Block as Jury`,
+      text: fx.juryFromBlockRatio === 0.5 ? '+½ Blk → Jury' : `+${fx.juryFromBlockRatio}× Blk → Jury`,
       tone: 'jury',
     });
   }
   if (fx.bonusAtTotalCircus !== undefined && fx.bonusAtTotalCircus > 0) {
     items.push({
-      text: `+${fx.bonusAtTotalCircus} Jury at CIRCUS`,
+      text: `CIRCUS: +${fx.bonusAtTotalCircus} Jury`,
       tone: 'drama',
     });
   }
   if (fx.refundEnergyAtTotalCircus !== undefined && fx.refundEnergyAtTotalCircus > 0) {
     items.push({
-      text: `+${fx.refundEnergyAtTotalCircus} Energy at CIRCUS`,
+      text: `CIRCUS: +${fx.refundEnergyAtTotalCircus} Energy`,
       tone: 'drama',
     });
   }
@@ -119,7 +119,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.witness !== undefined && fx.witness !== 0) {
     items.push({
-      text: `${fx.witness} Witness Nerve`,
+      text: `${fx.witness} Nerve`,
       tone: 'witness',
       metric: 'witness',
     });
@@ -164,13 +164,13 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.nextTurnEnergyPenalty !== undefined && fx.nextTurnEnergyPenalty > 0) {
     items.push({
-      text: `Next Turn: −${fx.nextTurnEnergyPenalty} Energy`,
+      text: `Next: −${fx.nextTurnEnergyPenalty} Energy`,
       tone: 'danger',
     });
   }
   if (isGotchaPayoff) {
     items.push({
-      text: 'GOTCHA: Spend all Ev.',
+      text: 'GOTCHA: All Ev.',
       tone: 'evidence',
       metric: 'gotcha',
     });
@@ -189,13 +189,13 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.refundEnergyIfSanctioned !== undefined && fx.refundEnergyIfSanctioned > 0) {
     items.push({
-      text: `+${fx.refundEnergyIfSanctioned} Energy if Sanctioned`,
+      text: `Sanctioned: +${fx.refundEnergyIfSanctioned} Energy`,
       tone: 'contempt',
     });
   }
   if (fx.unplayedEndOfTurnSweat !== undefined && fx.unplayedEndOfTurnSweat > 0) {
     items.push({
-      text: `Unplayed: +${fx.unplayedEndOfTurnSweat} Sweat`,
+      text: `Hold: +${fx.unplayedEndOfTurnSweat} Sweat`,
       tone: 'danger',
     });
   }

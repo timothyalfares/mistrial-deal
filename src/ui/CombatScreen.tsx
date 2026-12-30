@@ -504,10 +504,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           <FloatingPopups popups={juice.popups} slot="jury" />
           <div className="hud-meter-head">
             <span className="hud-meter-label">
-              <ScaleIcon size={13} /> Jury<span className="hud-jury-suffix"> Persuasion</span>
+              <ScaleIcon size={13} /> Jury
             </span>
             <span className="hud-meter-val tnum">
-              {state.juryScore} / {state.targetJuryScore}
+              {state.juryScore}/{state.targetJuryScore}
             </span>
           </div>
 
@@ -602,26 +602,23 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </div>
         </button>
 
-        {/* Center: Compact Trial Status Pill + Ticker */}
+        {/* Center: Minimal Turn + Trial Status Pill (ticker moved to popups/stamps) */}
         <div className="hud-center">
-          <div className="hud-trial-bar">
-            <span className="hud-trial-brand">{caseTitle}</span>
-            <span className="hud-trial-sep" aria-hidden="true" />
-            <span className="hud-trial-meta tnum">
-              Turn {state.turn}
-              {state.turn === CLOSING_ARGUMENTS_START_TURN - 1 && (
-                <span className="hud-closing-pill hud-closing-pill--warn">Closing next</span>
-              )}
-              {state.turn >= CLOSING_ARGUMENTS_START_TURN && (
-                <span className="hud-closing-pill">
-                  Closing +{getClosingArgumentsSweatBonus(state.turn)} Sw
-                </span>
-              )}
-              {externalCombat ? ` · ${externalCombat.runLabel}` : ''}
-            </span>
-          </div>
-          <div className="hud-ticker" aria-live="polite">
-            {latestBanner}
+          <div className="hud-trial-bar" title={caseTitle}>
+            <span className="hud-turn-badge tnum">T{state.turn}</span>
+            {externalCombat && (
+              <span className="hud-trial-meta tnum">
+                {externalCombat.runLabel.replace(/^[A-Z ]+·\s*/, '')}
+              </span>
+            )}
+            {state.turn === CLOSING_ARGUMENTS_START_TURN - 1 && (
+              <span className="hud-closing-pill hud-closing-pill--warn">Closing next</span>
+            )}
+            {state.turn >= CLOSING_ARGUMENTS_START_TURN && (
+              <span className="hud-closing-pill">
+                +{getClosingArgumentsSweatBonus(state.turn)} Sw/T
+              </span>
+            )}
           </div>
         </div>
 
@@ -718,7 +715,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             {externalCombat?.onOpenGuide && (
               <button
                 type="button"
-                className="btn btn--sm"
+                className="btn btn--sm hud-circle-btn"
                 onClick={externalCombat.onOpenGuide}
                 aria-label="Quick guide"
                 title="Quick guide"
@@ -729,12 +726,12 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             {externalCombat?.onToggleMute && (
               <button
                 type="button"
-                className="btn btn--sm"
+                className="btn btn--sm hud-circle-btn"
                 onClick={externalCombat.onToggleMute}
+                aria-label={externalCombat.muted ? 'Unmute audio' : 'Mute audio'}
                 title="Toggle audio (M)"
               >
                 {externalCombat.muted ? <VolumeOffIcon size={14} /> : <VolumeIcon size={14} />}
-                <span>{externalCombat.muted ? 'Muted' : 'Audio'}</span>
               </button>
             )}
             {externalCombat ? (
@@ -761,10 +758,12 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               ) : (
                 <button
                   type="button"
-                  className="btn btn--sm"
+                  className="btn btn--sm hud-circle-btn hud-circle-btn--danger"
                   onClick={() => setConfirmAbandon(true)}
+                  aria-label="Abandon run"
+                  title="Abandon run"
                 >
-                  Abandon
+                  <span className="hud-util-glyph" aria-hidden="true">✕</span>
                 </button>
               )
             ) : (
@@ -785,6 +784,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         {/* Left Relic Rail */}
         {state.relicIds.length > 0 && (
           <aside className="arena-rail arena-rail--left" aria-label="Active stash">
+            <span className="rail-kicker">Stash</span>
             {state.relicIds.map((id) => {
               const relic = relicById.get(id);
               const isFlaring = juice.activeRelicIds.includes(id);
@@ -796,7 +796,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   onClick={() => setInspect({ kind: 'RELIC', relicId: id })}
                 >
                   <span className="relic-pill__dot" aria-hidden="true" />
-                  <span>{relic?.name ?? id}</span>
+                  <span className="relic-pill__label">{relic?.name ?? id}</span>
                   {relic?.effect && <div className="relic-pill__tip">{relic.effect}</div>}
                 </button>
               );
@@ -853,7 +853,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           </button>
 
           <div className="witness-dialogue">
-            <div className="witness-caption">{witnessQuote}</div>
+            {state.turn === 1 && <div className="witness-caption">{witnessQuote}</div>}
 
             {nextIntent && (
               <div
@@ -867,73 +867,90 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   .filter(Boolean)
                   .join(' ')}
               >
-                <div className="intent-card__kicker">
-                  <span>{prosecutorName}</span>
-                  <span>Next Move</span>
+                <div className="intent-card__hero">
+                  {intentPreview && intentHasSweat ? (
+                    <>
+                      <span className="intent-hero-num tnum">
+                        {intentPreview.blocked > 0
+                          ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
+                          : `${intentPreview.effectiveSweat}`}
+                      </span>
+                      <span
+                        className={`intent-badge tnum ${
+                          intentPreview.unblocked > 0 ? 'intent-badge--hit' : 'intent-badge--safe'
+                        }`}
+                      >
+                        {intentPreview.unblocked > 0 ? `Take ${intentPreview.unblocked}` : 'Blocked'}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="intent-badge intent-badge--safe">No Sweat</span>
+                  )}
                 </div>
-                <div className="intent-card__move">{nextIntent.name}</div>
-                {intentPreview && (intentHasSweat || intentHasPressure) && (
-                  <div className="intent-card__impact">
-                    <div className="intent-chips">
-                      {intentHasSweat && (
-                        <span className="intent-sub-sweat tnum">
-                          +{intentPreview.effectiveSweat} Sweat
-                        </span>
-                      )}
-                      {intentPreview.dramaDelta > 0 && (
-                        <span className="intent-chip intent-chip--drama tnum">
-                          +{intentPreview.dramaDelta} Drama
-                        </span>
-                      )}
-                      {intentPreview.contemptDelta > 0 && (
-                        <span className="intent-chip intent-chip--contempt tnum">
-                          +{intentPreview.contemptDelta} Contempt
-                        </span>
-                      )}
-                    </div>
-                    {intentHasSweat &&
-                      (intentPreview.unblocked > 0 ? (
-                        <span className="intent-badge intent-badge--hit tnum">
-                          {intentPreview.blocked > 0
-                            ? `${intentPreview.effectiveSweat}→${intentPreview.unblocked}`
-                            : `Take ${intentPreview.unblocked}`}
-                        </span>
-                      ) : (
-                        <span className="intent-badge intent-badge--safe">Blocked</span>
-                      ))}
+                {intentPreview && (intentHasPressure || (intentHasSweat && intentPreview.blocked > 0)) && (
+                  <div className="intent-chips">
+                    {intentPreview.dramaDelta > 0 && (
+                      <span className="intent-chip intent-chip--drama tnum">
+                        +{intentPreview.dramaDelta} Drama
+                      </span>
+                    )}
+                    {intentPreview.contemptDelta > 0 && (
+                      <span className="intent-chip intent-chip--contempt tnum">
+                        +{intentPreview.contemptDelta} Ctmp
+                      </span>
+                    )}
+                    {intentPreview.blocked > 0 && (
+                      <span className="intent-chip intent-chip--blk tnum">
+                        Blk {intentPreview.blocked}
+                      </span>
+                    )}
                   </div>
                 )}
+                <div className="intent-card__move">{nextIntent.name}</div>
               </div>
             )}
           </div>
         </section>
 
-        {/* Right Presiding Judge Rule & Jury Profile */}
+        {/* Right Presiding Judge Rule & Jury Profile (compact chips w/ hover tooltips) */}
         {((state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary)) ||
         (state.juryProfileName && state.juryProfileSummary) ? (
           <aside className="arena-rail arena-rail--right" aria-label="Presiding judge rule and jury profile">
+            <span className="rail-kicker">Court</span>
             {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (
               <button
                 type="button"
-                className={`judge-card judge-card--btn ${
-                  state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0 ? 'judge-card--active' : ''
+                className={`court-chip ${
+                  state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0 ? 'court-chip--active' : ''
                 }`}
                 onClick={() => setInspect({ kind: 'JUDGE' })}
-                title="Click to inspect judge rule"
               >
-                <span className="judge-card__name">{state.judgeName ?? trial.judgeName}</span>
-                <span className="judge-card__rule">{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+                <span className="court-chip__icon" aria-hidden="true">
+                  <GavelIcon size={12} />
+                </span>
+                <span className="court-chip__name">
+                  {(state.judgeName ?? trial.judgeName ?? '').replace(/^Judge\s+/i, '')}
+                </span>
+                <div className="court-chip__tip">
+                  <strong>{state.judgeName ?? trial.judgeName}</strong>
+                  <span>{state.judgeRuleSummary ?? trial.judgeRuleSummary}</span>
+                </div>
               </button>
             )}
             {state.juryProfileName && state.juryProfileSummary && (
               <button
                 type="button"
-                className="judge-card judge-card--btn judge-card--jury"
+                className="court-chip court-chip--jury"
                 onClick={() => setInspect({ kind: 'JURY' })}
-                title="Click to inspect jury panel & juror seat bonuses"
               >
-                <span className="judge-card__name">Jury: {state.juryProfileName}</span>
-                <span className="judge-card__rule">{state.juryProfileSummary}</span>
+                <span className="court-chip__icon" aria-hidden="true">
+                  <ScaleIcon size={12} />
+                </span>
+                <span className="court-chip__name">{state.juryProfileName}</span>
+                <div className="court-chip__tip">
+                  <strong>Jury · {state.juryProfileName}</strong>
+                  <span>{state.juryProfileSummary}</span>
+                </div>
               </button>
             )}
           </aside>
@@ -991,7 +1008,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           aria-label="Card hand"
         >
           {state.hand.length === 0 ? (
-            <div className="hand-empty">Hand empty — press Space or click End Turn.</div>
+            <div className="hand-empty">Empty · End Turn →</div>
           ) : (
             handCards.map((entry) => (
               <div key={entry.instanceId} className="combat-hand-slot" style={entry.fanStyle}>
@@ -1022,13 +1039,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             >
               {dealReady ? (
                 <>
-                  <span>Cut a Deal · 2 Energy</span>
+                  <span>Deal · 2 Energy</span>
                   <span className="deal-btn__sub tnum">
                     −{Math.floor(state.sweat / 2)} Sw · +{dealPenalty} Jury · +1S
                   </span>
                 </>
               ) : (
-                `Deal @ ${dealThreshold} Sweat`
+                `Deal @ ${dealThreshold}`
               )}
             </button>
           )}
@@ -1062,10 +1079,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <span className="end-turn-btn__stack">
                 <span>End Turn</span>
                 {isLethalTurn ? (
-                  <small className="end-turn-btn__warn">Lethal incoming!</small>
+                  <small className="end-turn-btn__warn">Lethal!</small>
                 ) : (
                   fineStingTotal > 0 && (
-                    <small className="end-turn-btn__warn">−{fineStingTotal} Fine sting</small>
+                    <small className="end-turn-btn__warn">−{fineStingTotal} Sting</small>
                   )
                 )}
               </span>
