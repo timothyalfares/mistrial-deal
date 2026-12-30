@@ -79,6 +79,10 @@ function sanitizeCombatState(
 
   return {
     ...(raw as unknown as CombatState),
+    secondWitnessTraitId:
+      typeof raw['secondWitnessTraitId'] === 'string'
+        ? (raw['secondWitnessTraitId'] as CombatState['secondWitnessTraitId'])
+        : null,
     nextTurnEnergyPenalty: isFiniteNonNeg(raw['nextTurnEnergyPenalty'])
       ? Math.floor(raw['nextTurnEnergyPenalty'] as number)
       : 0,
@@ -176,6 +180,11 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
   }
 
   const difficulty: RunDifficulty = raw['difficulty'] === 'SUPREME' ? 'SUPREME' : 'STANDARD';
+  const rawHeat = raw['caseHeat'];
+  const caseHeat =
+    typeof rawHeat === 'number' && Number.isFinite(rawHeat)
+      ? Math.max(-2, Math.min(3, Math.round(rawHeat)))
+      : 0;
   const upgradedDeckIndices = Array.isArray(raw['upgradedDeckIndices'])
     ? raw['upgradedDeckIndices'].filter(
         (idx): idx is number =>
@@ -186,6 +195,7 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
   return {
     ...(raw as unknown as RunState),
     difficulty,
+    caseHeat,
     upgradedDeckIndices,
     activeCombat,
     eventTitle: typeof raw['eventTitle'] === 'string' ? raw['eventTitle'] : null,

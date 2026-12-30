@@ -165,7 +165,6 @@ export const CardView = memo(function CardView({
           />
           <div className="md-card__art-vignette" aria-hidden="true" />
 
-          <span className="md-card__art-role">{roleLabel}</span>
           {rarity && rarity !== 'COMMON' && (
             <span className={`md-card__rarity md-card__rarity--${rarity.toLowerCase()}`}>
               {rarity}

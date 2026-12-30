@@ -64,7 +64,7 @@ const SLIDES: GuideSlide[] = [
     icon: <FlameIcon size={20} />,
     body: (
       <>
-        Stack <strong>Evidence</strong> for <strong>GOTCHA!</strong> (+3 Jury/stack), or dance in
+        Stack <strong>Evidence</strong> for <strong>GOTCHA!</strong> (+2 Jury/stack), or dance in
         and out of <strong>Drama 100</strong>.
       </>
     ),
@@ -105,6 +105,13 @@ const SLIDES: GuideSlide[] = [
           <span>
             <strong>Exhaust</strong> removes a card for the trial. <strong>Next Turn −1 Energy</strong>{' '}
             borrows Energy for a clutch turn.
+          </span>
+        </div>
+        <div className="guide-callout">
+          <ScaleIcon size={14} />
+          <span>
+            <strong>Closing Arguments (Turn 8+):</strong> +25% Jury, enemy Sweat ramps{' '}
+            <strong>+3/turn</strong> (+3, +6, +9…).
           </span>
         </div>
         <div className="guide-callout">

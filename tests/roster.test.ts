@@ -75,13 +75,14 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_02 Cheap Polyester Suit: +2 Jury on Defense card while holding Block', () => {
     const sto01 = roster.cards.find((c) => c.id === 'sto_01');
     const baseBlock = sto01?.effects.block ?? 0;
+    const baseJury = sto01?.effects.jury ?? 0;
     const noBlockRes = dispatch(
       makeState(['sto_01'], { relicIds: ['rel_02'], block: 0 }),
       { type: 'PLAY_CARD', handIndex: 0 },
       roster,
     );
     expect(noBlockRes.state.block).toBe(baseBlock);
-    expect(noBlockRes.state.juryScore).toBe(0);
+    expect(noBlockRes.state.juryScore).toBe(baseJury);
 
     const withBlockRes = dispatch(
       makeState(['sto_01'], { relicIds: ['rel_02'], block: 3 }),
@@ -89,7 +90,7 @@ describe('Full relic coverage (all 20 relics)', () => {
       roster,
     );
     expect(withBlockRes.state.block).toBe(3 + baseBlock);
-    expect(withBlockRes.state.juryScore).toBe(2);
+    expect(withBlockRes.state.juryScore).toBe(baseJury + 2);
   });
 
   it('rel_03 Squeaky Gavel: +1 Energy first time Contempt hits 50+ per trial', () => {
@@ -102,8 +103,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 18 + (1*3) + 4 = 25
-    expect(res.state.juryScore).toBe(25);
+    // base 11 + (1*2) + 4 = 17
+    expect(res.state.juryScore).toBe(17);
   });
 
   it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {
@@ -187,7 +188,7 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_14 Red Marker: +2 extra Witness damage', () => {
     const start = makeState(['inv_05'], { relicIds: ['rel_14'], witnessCredibility: 20 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.witnessCredibility).toBe(13); // 20 - (5 + 2)
+    expect(res.state.witnessCredibility).toBe(11); // 20 - (7 + 2)
   });
 
   it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +8 Jury", () => {

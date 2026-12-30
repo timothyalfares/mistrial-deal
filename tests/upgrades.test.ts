@@ -17,7 +17,7 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     const exhibitPlus = upgradeCardDefinition(getCardById(roster, 'inv_01'));
     expect(exhibitPlus.name).toBe('Exhibit A+');
     expect(exhibitPlus.effects.evidence).toBe(3); // custom override: 2 -> 3 Evidence
-    expect(exhibitPlus.effects.jury).toBe(3);
+    expect(exhibitPlus.effects.jury).toBe(7); // custom override: 6 -> 7 Jury
 
     const subpoenaPlus = upgradeCardDefinition(getCardById(roster, 'inv_09'));
     expect(subpoenaPlus.name).toBe('Subpoena Surprise+');
@@ -25,11 +25,12 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const objPlus = upgradeCardDefinition(getCardById(roster, 'sto_01'));
     expect(objPlus.name).toBe('Objection!+');
-    expect(objPlus.effects.block).toBe(10); // fallback: 7 -> 10
+    expect(objPlus.effects.block).toBe(7); // custom override: 5 -> 7
+    expect(objPlus.effects.jury).toBe(3); // custom override: 2 -> 3
 
     const starePlus = upgradeCardDefinition(getCardById(roster, 'sto_09'));
     expect(starePlus.name).toBe('Stonewall Stare+');
-    expect(starePlus.effects.juryFromBlockRatio).toBe(0.85); // custom ratio override
+    expect(starePlus.effects.juryFromBlockRatio).toBe(0.6); // custom ratio override
 
     const digPlus = upgradeCardDefinition(getCardById(roster, 'inv_08'));
     expect(digPlus.name).toBe('Deposition Dig+');
@@ -37,11 +38,13 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const leadPlus = upgradeCardDefinition(getCardById(roster, 'inv_05'));
     expect(leadPlus.name).toBe('Lead the Witness+');
-    expect(leadPlus.effects.witness).toBe(-8); // fallback: -5 -> -8
+    expect(leadPlus.effects.witness).toBe(-10); // custom override: -7 -> -10
+    expect(leadPlus.effects.jury).toBe(4);
 
     const paperPlus = upgradeCardDefinition(getCardById(roster, 'inv_02'));
     expect(paperPlus.name).toBe('Paper Trail+');
-    expect(paperPlus.effects.evidence).toBe(2); // fallback: 1 -> 2
+    expect(paperPlus.effects.evidence).toBe(2); // custom override: 1 -> 2
+    expect(paperPlus.effects.jury).toBe(4);
 
     const pausePlus = upgradeCardDefinition(getCardById(roster, 'sho_02'));
     expect(pausePlus.name).toBe('Dramatic Pause+');
@@ -49,9 +52,9 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const sanctionScalePlus = upgradeCardDefinition(getCardById(roster, 'cha_03'));
     expect(sanctionScalePlus.name).toBe('Weaponize Sanction+');
-    expect(sanctionScalePlus.effects.jury).toBe(4);
-    expect(sanctionScalePlus.effects.juryPerSanction).toBe(7); // custom override: 6 -> 7
-    expect(sanctionScalePlus.effects.witnessPerSanction).toBe(-8);
+    expect(sanctionScalePlus.effects.jury).toBe(3);
+    expect(sanctionScalePlus.effects.juryPerSanction).toBe(5); // custom override: 4 -> 5
+    expect(sanctionScalePlus.effects.witnessPerSanction).toBe(-5);
 
     // Sanction curses cannot be upgraded
     const fine = getCardById(roster, 'snc_01');
@@ -76,24 +79,27 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     const armed = { ...init.state, judgeRuleId: null };
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.juryScore).toBe(3);
+    expect(res.state.juryScore).toBe(7);
     expect(res.state.evidenceStacks).toBe(3);
-    expect(preview.finalJury).toBe(3);
+    expect(preview.finalJury).toBe(7);
     expect(preview.evidenceDelta).toBe(3);
   });
 
   it('supports Notarizing at stops, preserves indices across purge, and carries upgrades into combat', () => {
     const init = createRunState(roster, { seed: 77, archetype: 'INVESTIGATOR' });
+    const leg1Entry = init.state.mapNodes.find((n) => n.id === 'node_m1')!.nextIds[0]!;
     const afterM1 = {
       ...init.state,
       mapNodes: init.state.mapNodes.map((n) =>
-        n.id === 'node_e2' ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' } : n,
+        n.id === leg1Entry
+          ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' }
+          : n,
       ),
       currentNodeId: 'node_m1',
       completedNodeIds: ['node_m1'],
     };
 
-    const enteredStop = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: 'node_e2' }, roster);
+    const enteredStop = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: leg1Entry }, roster);
     expect(enteredStop.state.eventOptions.some((o) => o.id === 'notarize_card')).toBe(true);
 
     const upgMode = dispatchRun(
@@ -108,8 +114,17 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     expect(upgraded.state.upgradedDeckIndices).toEqual([2]);
     assertRunInvariants(upgraded.state);
 
-    // Entering Trial 2 marks index 2 as upgraded in activeCombat
-    const trial2 = dispatchRun(upgraded.state, { type: 'SELECT_NODE', nodeId: 'node_m2' }, roster);
+    // Entering Felony Spine (node_f1) marks index 2 as upgraded in activeCombat
+    const spineReady = { ...upgraded.state, currentNodeId: leg1Entry };
+    const nextId = upgraded.state.mapNodes.find((n) => n.id === leg1Entry)!.nextIds[0]!;
+    const forcedTrialMap = spineReady.mapNodes.map((n) =>
+      n.id === nextId ? { ...n, kind: 'TRIAL' as const, trialId: 'trial_01' } : n,
+    );
+    const trial2 = dispatchRun(
+      { ...spineReady, mapNodes: forcedTrialMap },
+      { type: 'SELECT_NODE', nodeId: nextId },
+      roster,
+    );
     const allInstances = [
       ...trial2.state.activeCombat!.drawPile,
       ...trial2.state.activeCombat!.hand,

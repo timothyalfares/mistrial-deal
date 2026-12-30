@@ -1,5 +1,6 @@
-import { memo, useEffect, useState } from 'react';
+import { memo } from 'react';
 import type { AnyCardDefinition } from '../../engine/dataLoader';
+import { getClosingArgumentsSweatBonus } from '../../engine/state';
 import type { ImpactKind } from '../useCombatJuice';
 import { CardView } from './CardView';
 
@@ -11,60 +12,50 @@ export interface PlayedCardGhost {
 
 interface CombatFxLayerProps {
   impactSeq: number;
-  impactKind: ImpactKind;
-  turnBanner: { seq: number; turn: number } | null;
+  activeImpactKind: ImpactKind;
+  activeTurnBanner: { seq: number; turn: number } | null;
   suppressTurn1Banner: boolean;
-  playedGhost: PlayedCardGhost | null;
+  activePlayedGhost: PlayedCardGhost | null;
 }
 
 /**
- * Isolated transient FX overlay so 360ms/860ms cleanup timers never re-render
- * the combat HUD or card hand.
+ * Isolated transient FX overlay consuming auto-expiring cues from CombatScreen
+ * so switching portrait ↔ landscape never replays stale animations.
  */
 export const CombatFxLayer = memo(function CombatFxLayer({
   impactSeq,
-  impactKind,
-  turnBanner,
+  activeImpactKind,
+  activeTurnBanner,
   suppressTurn1Banner,
-  playedGhost,
+  activePlayedGhost,
 }: CombatFxLayerProps) {
-  const [visibleBanner, setVisibleBanner] = useState<{ seq: number; turn: number } | null>(null);
-  const [visibleGhost, setVisibleGhost] = useState<PlayedCardGhost | null>(null);
-
-  useEffect(() => {
-    if (!turnBanner) return;
-    if (turnBanner.turn === 1 && suppressTurn1Banner) return;
-    setVisibleBanner(turnBanner);
-    const timer = window.setTimeout(() => setVisibleBanner(null), 860);
-    return () => window.clearTimeout(timer);
-  }, [turnBanner, suppressTurn1Banner]);
-
-  useEffect(() => {
-    if (!playedGhost) return;
-    setVisibleGhost(playedGhost);
-    const timer = window.setTimeout(() => setVisibleGhost(null), 360);
-    return () => window.clearTimeout(timer);
-  }, [playedGhost]);
+  const showBanner =
+    activeTurnBanner !== null && !(activeTurnBanner.turn === 1 && suppressTurn1Banner);
 
   return (
     <>
-      {impactSeq > 0 && impactKind && impactKind !== 'hit' && (
+      {activeImpactKind && activeImpactKind !== 'hit' && (
         <div
           key={`flash_${impactSeq}`}
-          className={`impact-flash impact-flash--${impactKind}`}
+          className={`impact-flash impact-flash--${activeImpactKind}`}
           aria-hidden="true"
         />
       )}
 
-      {visibleGhost && (
-        <div key={`ghost_${visibleGhost.seq}`} className="played-card-ghost" aria-hidden="true">
-          <CardView card={visibleGhost.card} effectiveCost={visibleGhost.cost} playable />
+      {activePlayedGhost && (
+        <div key={`ghost_${activePlayedGhost.seq}`} className="played-card-ghost" aria-hidden="true">
+          <CardView card={activePlayedGhost.card} effectiveCost={activePlayedGhost.cost} playable />
         </div>
       )}
 
-      {visibleBanner && (
-        <div key={`tb_${visibleBanner.seq}`} className="turn-banner" aria-hidden="true">
-          Turn {visibleBanner.turn}
+      {showBanner && (
+        <div key={`tb_${activeTurnBanner.seq}`} className="turn-banner" aria-hidden="true">
+          <span>Turn {activeTurnBanner.turn}</span>
+          {getClosingArgumentsSweatBonus(activeTurnBanner.turn) > 0 && (
+            <span className="turn-banner__sub tnum">
+              Closing Arguments · +{getClosingArgumentsSweatBonus(activeTurnBanner.turn)} Sweat
+            </span>
+          )}
         </div>
       )}
     </>

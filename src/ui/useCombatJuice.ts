@@ -14,17 +14,34 @@ export interface EnemyHitCallout {
   tone: 'sweat' | 'mixed' | 'blocked';
 }
 
+export interface MeterBumpState {
+  jury: boolean;
+  sweat: boolean;
+  drama: boolean;
+  contempt: boolean;
+  block: boolean;
+  evidence: boolean;
+  energy: boolean;
+}
+
 export interface CombatJuiceState {
   popups: FloatingPopup[];
   impactSeq: number;
   impactKind: ImpactKind;
+  activeImpactKind: ImpactKind;
   witnessSeq: number;
   witnessKind: WitnessAnimKind;
+  activeWitnessKind: WitnessAnimKind;
   enemyAttackSeq: number;
+  activeIntentLunge: boolean;
   enemyHitCallout: EnemyHitCallout | null;
+  activeEnemyHitCallout: EnemyHitCallout | null;
   turnBanner: { seq: number; turn: number } | null;
+  activeTurnBanner: { seq: number; turn: number } | null;
   triggeredRelicIds: string[];
+  activeRelicIds: string[];
   relicPulseSeq: number;
+  activeMeterBump: MeterBumpState;
   meterPulse: {
     jury: number;
     sweat: number;
@@ -46,23 +63,42 @@ const INITIAL_PULSE = {
   energy: 0,
 };
 
+const INITIAL_BUMP: MeterBumpState = {
+  jury: false,
+  sweat: false,
+  drama: false,
+  contempt: false,
+  block: false,
+  evidence: false,
+  energy: false,
+};
+
 const INITIAL_JUICE: CombatJuiceState = {
   popups: [],
   impactSeq: 0,
   impactKind: null,
+  activeImpactKind: null,
   witnessSeq: 0,
   witnessKind: null,
+  activeWitnessKind: null,
   enemyAttackSeq: 0,
+  activeIntentLunge: false,
   enemyHitCallout: null,
+  activeEnemyHitCallout: null,
   turnBanner: null,
+  activeTurnBanner: null,
   triggeredRelicIds: [],
+  activeRelicIds: [],
   relicPulseSeq: 0,
+  activeMeterBump: INITIAL_BUMP,
   meterPulse: INITIAL_PULSE,
 };
 
 /**
  * Pure UI-only animation driver. Observes resolved engine state + CombatEvents
  * and produces short-lived transient visual cues without touching game logic.
+ * Transient `active*` fields auto-expire inside this hook (which stays mounted
+ * above the portrait/landscape branch) so rotating never replays stale cues.
  */
 export function useCombatJuice(
   state: CombatState,
@@ -74,7 +110,30 @@ export function useCombatJuice(
     actionSeq,
     state,
   });
+  const timersRef = useRef<Record<string, number>>({});
   const [juice, setJuice] = useState<CombatJuiceState>(INITIAL_JUICE);
+
+  const clearAllTimers = () => {
+    for (const key of Object.keys(timersRef.current)) {
+      window.clearTimeout(timersRef.current[key]);
+      delete timersRef.current[key];
+    }
+  };
+
+  const scheduleClear = (key: string, ms: number, clearFn: (cur: CombatJuiceState) => CombatJuiceState) => {
+    const existing = timersRef.current[key];
+    if (existing !== undefined) {
+      window.clearTimeout(existing);
+    }
+    timersRef.current[key] = window.setTimeout(() => {
+      delete timersRef.current[key];
+      setJuice(clearFn);
+    }, ms);
+  };
+
+  useEffect(() => {
+    return () => clearAllTimers();
+  }, []);
 
   useEffect(() => {
     const prev = prevRef.current;
@@ -82,6 +141,7 @@ export function useCombatJuice(
     // Reset cleanly when starting a brand-new trial/run
     if (prev.trialId !== state.trialId || actionSeq === 0) {
       prevRef.current = { trialId: state.trialId, actionSeq, state };
+      clearAllTimers();
       setJuice(INITIAL_JUICE);
       return;
     }
@@ -191,14 +251,23 @@ export function useCombatJuice(
     else if (dPoise < 0 || hasGotcha) witnessKind = 'flinch';
     else if (enemyAction && dSweat > 0) witnessKind = 'smug';
 
-    setJuice((cur) => ({
-      popups,
-      impactSeq: impactKind ? cur.impactSeq + 1 : cur.impactSeq,
-      impactKind: impactKind ?? cur.impactKind,
-      witnessSeq: witnessKind ? cur.witnessSeq + 1 : cur.witnessSeq,
-      witnessKind: witnessKind ?? cur.witnessKind,
-      enemyAttackSeq: enemyAction ? cur.enemyAttackSeq + 1 : cur.enemyAttackSeq,
-      enemyHitCallout: hasHitCallout
+    const nextBump: MeterBumpState = {
+      jury: dJury !== 0,
+      sweat: dSweat !== 0,
+      drama: dDrama !== 0,
+      contempt: dContempt !== 0,
+      block: dBlock !== 0,
+      evidence: dEv !== 0,
+      energy: dEnergy !== 0,
+    };
+    const anyBump = Object.values(nextBump).some(Boolean);
+
+    setJuice((cur) => {
+      const nextTurnBanner =
+        turnStarted && turnStarted.type === 'TURN_STARTED'
+          ? { seq: (cur.turnBanner?.seq ?? 0) + 1, turn: turnStarted.turn }
+          : cur.turnBanner;
+      const nextHitCallout = hasHitCallout
         ? {
             seq: (cur.enemyHitCallout?.seq ?? 0) + 1,
             sweatTaken: enemySweatTaken,
@@ -210,23 +279,77 @@ export function useCombatJuice(
                 : 'Contempt Fine',
             tone: hitTone,
           }
-        : cur.enemyHitCallout,
-      turnBanner:
-        turnStarted && turnStarted.type === 'TURN_STARTED'
-          ? { seq: (cur.turnBanner?.seq ?? 0) + 1, turn: turnStarted.turn }
-          : cur.turnBanner,
-      triggeredRelicIds,
-      relicPulseSeq: triggeredRelicIds.length > 0 ? cur.relicPulseSeq + 1 : cur.relicPulseSeq,
-      meterPulse: {
-        jury: dJury !== 0 ? cur.meterPulse.jury + 1 : cur.meterPulse.jury,
-        sweat: dSweat !== 0 ? cur.meterPulse.sweat + 1 : cur.meterPulse.sweat,
-        drama: dDrama !== 0 ? cur.meterPulse.drama + 1 : cur.meterPulse.drama,
-        contempt: dContempt !== 0 ? cur.meterPulse.contempt + 1 : cur.meterPulse.contempt,
-        block: dBlock !== 0 ? cur.meterPulse.block + 1 : cur.meterPulse.block,
-        evidence: dEv !== 0 ? cur.meterPulse.evidence + 1 : cur.meterPulse.evidence,
-        energy: dEnergy !== 0 ? cur.meterPulse.energy + 1 : cur.meterPulse.energy,
-      },
-    }));
+        : cur.enemyHitCallout;
+
+      return {
+        popups,
+        impactSeq: impactKind ? cur.impactSeq + 1 : cur.impactSeq,
+        impactKind: impactKind ?? cur.impactKind,
+        activeImpactKind: impactKind ?? cur.activeImpactKind,
+        witnessSeq: witnessKind ? cur.witnessSeq + 1 : cur.witnessSeq,
+        witnessKind: witnessKind ?? cur.witnessKind,
+        activeWitnessKind: witnessKind ?? cur.activeWitnessKind,
+        enemyAttackSeq: enemyAction ? cur.enemyAttackSeq + 1 : cur.enemyAttackSeq,
+        activeIntentLunge: enemyAction ? true : cur.activeIntentLunge,
+        enemyHitCallout: nextHitCallout,
+        activeEnemyHitCallout: hasHitCallout ? nextHitCallout : cur.activeEnemyHitCallout,
+        turnBanner: nextTurnBanner,
+        activeTurnBanner:
+          turnStarted && turnStarted.type === 'TURN_STARTED' ? nextTurnBanner : cur.activeTurnBanner,
+        triggeredRelicIds,
+        activeRelicIds: triggeredRelicIds.length > 0 ? triggeredRelicIds : cur.activeRelicIds,
+        relicPulseSeq: triggeredRelicIds.length > 0 ? cur.relicPulseSeq + 1 : cur.relicPulseSeq,
+        activeMeterBump: anyBump ? nextBump : cur.activeMeterBump,
+        meterPulse: {
+          jury: dJury !== 0 ? cur.meterPulse.jury + 1 : cur.meterPulse.jury,
+          sweat: dSweat !== 0 ? cur.meterPulse.sweat + 1 : cur.meterPulse.sweat,
+          drama: dDrama !== 0 ? cur.meterPulse.drama + 1 : cur.meterPulse.drama,
+          contempt: dContempt !== 0 ? cur.meterPulse.contempt + 1 : cur.meterPulse.contempt,
+          block: dBlock !== 0 ? cur.meterPulse.block + 1 : cur.meterPulse.block,
+          evidence: dEv !== 0 ? cur.meterPulse.evidence + 1 : cur.meterPulse.evidence,
+          energy: dEnergy !== 0 ? cur.meterPulse.energy + 1 : cur.meterPulse.energy,
+        },
+      };
+    });
+
+    if (popups.length > 0) {
+      scheduleClear('popups', 1020, (cur) => (cur.popups.length > 0 ? { ...cur, popups: [] } : cur));
+    }
+    if (impactKind) {
+      scheduleClear('impact', 360, (cur) =>
+        cur.activeImpactKind !== null ? { ...cur, activeImpactKind: null } : cur,
+      );
+    }
+    if (witnessKind) {
+      scheduleClear('witness', 540, (cur) =>
+        cur.activeWitnessKind !== null ? { ...cur, activeWitnessKind: null } : cur,
+      );
+    }
+    if (enemyAction) {
+      scheduleClear('lunge', 400, (cur) =>
+        cur.activeIntentLunge ? { ...cur, activeIntentLunge: false } : cur,
+      );
+    }
+    if (hasHitCallout) {
+      scheduleClear('hit', 1150, (cur) =>
+        cur.activeEnemyHitCallout !== null ? { ...cur, activeEnemyHitCallout: null } : cur,
+      );
+    }
+    if (turnStarted) {
+      scheduleClear('banner', 860, (cur) =>
+        cur.activeTurnBanner !== null ? { ...cur, activeTurnBanner: null } : cur,
+      );
+    }
+    if (triggeredRelicIds.length > 0) {
+      scheduleClear('relic', 540, (cur) =>
+        cur.activeRelicIds.length > 0 ? { ...cur, activeRelicIds: [] } : cur,
+      );
+    }
+    if (anyBump) {
+      scheduleClear('bump', 300, (cur) =>
+        cur.activeMeterBump !== INITIAL_BUMP ? { ...cur, activeMeterBump: INITIAL_BUMP } : cur,
+      );
+    }
   }, [state, events, actionSeq]);
 
   return juice;

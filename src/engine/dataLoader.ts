@@ -807,9 +807,22 @@ function validateEventOutcome(value: unknown, label: string): CourthouseEventOut
       }
       return id;
     });
+    let randomNeutralCommons: number | undefined;
+    if (deckRaw['randomNeutralCommons'] !== undefined) {
+      randomNeutralCommons = assertNumber(
+        deckRaw['randomNeutralCommons'],
+        `starterDecks.${arch}.randomNeutralCommons`,
+      );
+      if (!Number.isInteger(randomNeutralCommons) || randomNeutralCommons < 0) {
+        throw new Error(
+          `Invalid roster data: randomNeutralCommons must be a non-negative integer in starterDecks.${arch}`,
+        );
+      }
+    }
     starterDecks[arch] = {
       startingRelicId,
       cardIds: deckCardIds,
+      ...(randomNeutralCommons !== undefined ? { randomNeutralCommons } : {}),
     };
   }
 
@@ -956,6 +969,19 @@ export function getInstanceCardDef(
     cache.set(instance.cardId, upgraded);
   }
   return upgraded;
+}
+
+export function getStarterDeckNeutralPool(
+  roster: RosterData,
+  archetype: Archetype,
+): CardDefinition[] {
+  return roster.cards.filter(
+    (card) =>
+      card.archetype === 'NEUTRAL' &&
+      card.cost === 1 &&
+      card.rarity === 'COMMON' &&
+      !(archetype === 'CHAOS_GREMLIN' && (card.effects.contempt ?? 0) < 0),
+  );
 }
 
 export function getTrialById(roster: RosterData, trialId: string): TrialDefinition {

@@ -37,7 +37,7 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
 
 5. **`GOTCHA!` Combos:**
    - Sequencing **Evidence / Setup** cards into `isGotchaPayoff` cards triggers a **`GOTCHA!`** burst whenever you have `evidenceStacks > 0` *before* playing the payoff card.
-   - Triggering `GOTCHA!` consumes **all** current Evidence stacks, grants **+3 bonus Jury per Evidence consumed**, and fires the card's bonus refund/draw effects. Playing a payoff card with `0` Evidence still resolves its base effects without triggering `GOTCHA!`.
+   - Triggering `GOTCHA!` consumes **all** current Evidence stacks, grants **+2 bonus Jury per Evidence consumed**, and fires the card's bonus refund/draw effects. Playing a payoff card with `0` Evidence still resolves its base effects without triggering `GOTCHA!`.
    - Payoff cards that also generate Evidence (like *Subpoena Surprise*) apply their own Evidence *after* the `GOTCHA!` check so they act as combo extenders rather than self-triggering from zero.
 
 ## 3. Public Defender Archetypes

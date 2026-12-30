@@ -258,21 +258,21 @@ function pickSmartCardIndex(state: CombatState): number {
 
     // Evidence & GOTCHA! sequencing
     if ((fx.evidence ?? 0) > 0 && !('isGotchaPayoff' in card && card.isGotchaPayoff)) {
-      const evValue = hasAffordableGotcha ? 11 : 7.5;
+      const evValue = hasAffordableGotcha ? 7.5 : 5.0;
       score += (fx.evidence ?? 0) * evValue;
-      if (hasAffordableGotcha && state.evidenceStacks < 4) {
-        score += 18; // sequence Evidence setup BEFORE GOTCHA!
+      if (hasAffordableGotcha && state.evidenceStacks < 3) {
+        score += 14; // sequence Evidence setup BEFORE GOTCHA!
       }
     }
     if ('isGotchaPayoff' in card && card.isGotchaPayoff) {
       if (!preview.willTriggerGotcha) {
         // Don't waste a 2E GOTCHA without Evidence unless near lethal/win
-        score -= 22;
-      } else if (hasAffordableEvidenceSetup && state.energy >= cost + 1 && state.evidenceStacks < 4) {
+        score -= 18;
+      } else if (hasAffordableEvidenceSetup && state.energy >= cost + 1 && state.evidenceStacks < 3) {
         // Wait until Evidence setup is played first!
-        score -= 26;
+        score -= 22;
       } else {
-        score += 16 + state.evidenceStacks * 3;
+        score += 12 + state.evidenceStacks * 2;
       }
     }
 
@@ -586,28 +586,55 @@ function runFullDraftedRun(
 
     if (state.phase === 'MAP') {
       const choices = getSelectableNodeIds(state);
-      const preferred =
-        bot === 'SMART' && state.sweat >= Math.ceil(state.maxSweat * 0.45)
-          ? (choices.find((id) => {
-              const n = state.mapNodes.find((m) => m.id === id);
-              return n?.kind === 'RECESS';
-            }) ?? choices[0])
-          : choices.includes('node_e2')
-            ? 'node_e2'
-            : choices.includes('node_e3')
-              ? 'node_e3'
-              : choices[0];
+      const choiceNodes = choices
+        .map((id) => state.mapNodes.find((n) => n.id === id))
+        .filter((n): n is NonNullable<typeof n> => Boolean(n));
+      let preferred = choices[0];
+      if (bot === 'SMART' && choiceNodes.length > 1) {
+        const sweatRatio = state.sweat / state.maxSweat;
+        const scoreNode = (n: (typeof choiceNodes)[number]): number => {
+          if (sweatRatio >= 0.45) {
+            if (n.kind === 'RECESS') return 100;
+            if (n.kind === 'PURGE' || n.kind === 'PLEA_BARGAIN') return 70;
+            if (n.kind === 'NOTARIZE' || n.kind === 'RELIC_CACHE' || n.kind === 'COURTHOUSE_EVENT') return 55;
+            return n.isElite ? 0 : 20;
+          }
+          if (sweatRatio <= 0.25) {
+            if (n.isElite) return 95;
+            if (n.kind === 'TRIAL') return 80;
+            if (n.kind === 'RELIC_CACHE' || n.kind === 'NOTARIZE') return 65;
+            return 35;
+          }
+          if (n.kind === 'RELIC_CACHE' || n.kind === 'NOTARIZE') return 80;
+          if (n.kind === 'TRIAL' && !n.isElite) return 70;
+          if (n.kind === 'RECESS' || n.kind === 'PURGE') return 55;
+          return 40;
+        };
+        preferred = choiceNodes.reduce((best, cur) =>
+          scoreNode(cur) > scoreNode(best) ? cur : best,
+        ).id;
+      }
       if (!preferred) break;
       state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: preferred }, roster).state;
     } else if (state.phase === 'COMBAT' && state.activeCombat) {
       const c = state.activeCombat;
       const risk = getIncomingSweatNow(c);
-      const dealThreshold = bot === 'SMART' ? 0.58 : 0.72;
+      const hasPlayableDefense = c.hand.some((inst) => {
+        const card = getInstanceCardDef(roster, inst);
+        const cost = getEffectiveCardCost(c, card);
+        if (cost > c.energy) return false;
+        const fx = card.effects;
+        return (fx.block ?? 0) > 0 || (fx.blockFromDramaRatio ?? 0) > 0 || (fx.sweat ?? 0) < 0 || (fx.sweatCoolFromDramaRatio ?? 0) > 0;
+      });
+      const dealThreshold = bot === 'SMART' ? 0.72 : 0.72;
       const shouldDeal =
         !c.mistrialDealUsed &&
         c.energy >= 2 &&
         (bot === 'SMART'
-          ? risk.isLethal || (c.sweat >= Math.ceil(c.maxSweat * dealThreshold) && c.juryScore < c.targetJuryScore * 0.8)
+          ? (risk.isLethal && !hasPlayableDefense) ||
+            (c.sweat >= Math.ceil(c.maxSweat * dealThreshold) &&
+              c.juryScore < c.targetJuryScore * 0.8 &&
+              !hasPlayableDefense)
           : c.sweat >= Math.ceil(c.maxSweat * dealThreshold) && c.juryScore < c.targetJuryScore * 0.85);
       if (shouldDeal) {
         mistrialDeals += 1;

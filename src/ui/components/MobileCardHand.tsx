@@ -34,6 +34,7 @@ interface MobileCardHandProps {
   onFocusChange: (index: number | null) => void;
   onPlayCard: (handIndex: number) => void;
   onDragCueChange: (cue: MobileDragCue | null) => void;
+  suppressInitialDeal?: boolean;
   onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
   onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
 }
@@ -45,6 +46,8 @@ interface GestureTracker {
   startY: number;
   baseX: number;
   baseY: number;
+  restTransform: string;
+  restZIndex: string;
   mode: 'PENDING' | 'DRAGGING' | 'SCRUBBING';
   playable: boolean;
   card: AnyCardDefinition;
@@ -60,6 +63,10 @@ interface GestureTracker {
 
 const ARM_THRESHOLD_Y = -92;
 
+function formatSlotTransform(tx: number, ty: number, rot: number, scale: number): string {
+  return `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale})`;
+}
+
 export function MobileCardHand({
   state,
   roster,
@@ -68,6 +75,7 @@ export function MobileCardHand({
   onFocusChange,
   onPlayCard,
   onDragCueChange,
+  suppressInitialDeal = false,
   onPlaySfx,
   onHaptic,
 }: MobileCardHandProps) {
@@ -156,7 +164,7 @@ export function MobileCardHand({
       const next = pendingDragRef.current;
       pendingDragRef.current = null;
       if (!next) return;
-      next.el.style.transform = `translate3d(${next.tx.toFixed(1)}px, ${next.ty.toFixed(1)}px, 0) rotate(${next.rot.toFixed(2)}deg) scale(${next.scale})`;
+      next.el.style.transform = formatSlotTransform(next.tx, next.ty, next.rot, next.scale);
       next.el.style.zIndex = '50';
     });
   }
@@ -178,6 +186,7 @@ export function MobileCardHand({
   // Animate newly drawn cards (mid-turn draws immediately; new-turn deals after brief hit beat)
   useLayoutEffect(() => {
     const prev = seenHandRef.current;
+    const isInitialMount = prev.trialId === '';
     const isNewTrial = prev.trialId !== state.trialId;
     const isNewTurn = !isNewTrial && prev.turn !== state.turn;
     const currentIds = state.hand.map((c) => c.instanceId);
@@ -189,7 +198,7 @@ export function MobileCardHand({
       ids: new Set(currentIds),
     };
 
-    if (newlyDrawn.length === 0) return;
+    if (newlyDrawn.length === 0 || (isInitialMount && suppressInitialDeal)) return;
 
     const leadInMs = isNewTurn ? 190 : 0;
     const nextDelays: Record<string, number> = {};
@@ -212,10 +221,15 @@ export function MobileCardHand({
 
   useEffect(() => {
     cancelPendingDragRaf();
+    const activeGesture = gestureRef.current;
+    if (activeGesture) {
+      activeGesture.slotEl.style.transform = activeGesture.restTransform;
+      activeGesture.slotEl.style.zIndex = activeGesture.restZIndex;
+      gestureRef.current = null;
+    }
     onFocusChange(null);
     setDraggingIndex(null);
     onDragCueChange(null);
-    gestureRef.current = null;
   }, [handKey, state.turn, state.phase, onFocusChange, onDragCueChange]);
 
   useEffect(() => {
@@ -245,7 +259,7 @@ export function MobileCardHand({
   const count = state.hand.length;
   const baseCardWidth = isCompactSE ? 114 : isLargeMobile ? 136 : count <= 3 ? 118 : 126;
   const cardWidth = baseCardWidth;
-  const cardHeight = isCompactSE ? 170 : isLargeMobile ? 204 : 194;
+  const cardHeight = isCompactSE ? 176 : isLargeMobile ? 212 : 198;
   const focusScale = isCompactSE ? 1.24 : 1.3;
   const focusLift = isCompactSE ? -46 : -60;
 
@@ -288,6 +302,8 @@ export function MobileCardHand({
     handIndex: number,
     baseX: number,
     baseY: number,
+    restTransform: string,
+    restZIndex: string,
     card: AnyCardDefinition,
     preview: CardPreview,
     playable: boolean,
@@ -313,6 +329,8 @@ export function MobileCardHand({
       startY: e.clientY,
       baseX,
       baseY,
+      restTransform,
+      restZIndex,
       mode: 'PENDING',
       playable,
       card,
@@ -393,8 +411,11 @@ export function MobileCardHand({
 
   function clearDragVisual(g: GestureTracker) {
     cancelPendingDragRaf();
-    g.slotEl.style.transform = '';
-    g.slotEl.style.zIndex = '';
+    // Restore the exact React-owned inline transform & z-index; clearing to ''
+    // lets React skip re-applying them when props didn't change, dropping the
+    // card at left: 50% (center overlap).
+    g.slotEl.style.transform = g.restTransform;
+    g.slotEl.style.zIndex = g.restZIndex;
     setDraggingIndex(null);
     if (g.cueSent) {
       onDragCueChange(null);
@@ -508,11 +529,14 @@ export function MobileCardHand({
               ty += 8;
             }
 
+            const restTransform = formatSlotTransform(tx, ty, rot, scale);
+            const restZIndex = String(zIndex);
+
             const slotStyle: CSSProperties = {
               width: `${cardWidth}px`,
               height: `${cardHeight}px`,
               zIndex,
-              transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale})`,
+              transform: restTransform,
             };
 
             const slotClasses = [
@@ -540,6 +564,8 @@ export function MobileCardHand({
                     handIndex,
                     baseX,
                     restY,
+                    restTransform,
+                    restZIndex,
                     card,
                     preview,
                     playable,
@@ -550,6 +576,7 @@ export function MobileCardHand({
                 onPointerMove={handleCardPointerMove}
                 onPointerUp={handleCardPointerUp}
                 onPointerCancel={handleCardPointerCancel}
+                onLostPointerCapture={handleCardPointerCancel}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

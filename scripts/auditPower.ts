@@ -1,0 +1,125 @@
+import { loadRosterData } from '../src/engine/dataLoader';
+import type { CardDefinition } from '../src/types/cards';
+import { GOTCHA_JURY_PER_EVIDENCE } from '../src/engine/combatMath';
+
+const roster = loadRosterData();
+
+const RARITY_BUDGET: Record<'COMMON' | 'UNCOMMON' | 'RARE', number> = {
+  COMMON: 10,
+  UNCOMMON: 14,
+  RARE: 18,
+};
+
+const NEUTRAL_PENALTY = 2; // Neutral baseline: 8 / 12 / 16 at 1E
+
+const TOLERANCE = 3.5;
+
+const EXEMPT_CARDS: Record<string, string> = {
+  neu_08: 'tempo',
+  neu_12: 'tempo',
+};
+
+interface CardAuditResult {
+  card: CardDefinition;
+  score: number;
+  target: number;
+  delta: number;
+  flag: 'OK' | 'OVER' | 'UNDER' | 'EXEMPT';
+  breakdown: string;
+}
+
+function scoreCard(card: CardDefinition): CardAuditResult {
+  const fx = card.effects;
+  let score = 0;
+  const parts: string[] = [];
+
+  const add = (label: string, val: number) => {
+    if (val === 0) return;
+    score += val;
+    parts.push(`${label}:${val > 0 ? '+' : ''}${Number(val.toFixed(1))}`);
+  };
+
+  if (fx.jury) add('J', fx.jury * 1.0);
+  if (fx.evidence) add('Ev', fx.evidence * 2.0);
+  if (fx.block) add('B', fx.block * 1.3);
+  if (fx.draw) add('D', fx.draw * 4.0);
+  if (fx.witness) add('W', Math.abs(fx.witness) * 0.7);
+  if (fx.sweat) add('Sw', fx.sweat < 0 ? Math.abs(fx.sweat) * 1.5 : -fx.sweat * 1.5);
+  if (fx.drama) {
+    const rate = fx.drama > 0 ? (card.archetype === 'SHOWMAN' ? 0.15 : 0.1) : 0.1;
+    add('Dr', Math.abs(fx.drama) * rate);
+  }
+  if (fx.contempt) {
+    if (fx.contempt > 0) {
+      const rate = card.archetype === 'CHAOS_GREMLIN' ? 0.1 : -0.1;
+      add('C', fx.contempt * rate);
+    } else {
+      add('C', Math.abs(fx.contempt) * 0.15);
+    }
+  }
+  if (fx.energy) add('E', fx.energy * 6.5);
+  if (fx.nextTurnEnergyPenalty) add('nE', -fx.nextTurnEnergyPenalty * 5.5);
+  if (fx.exhaust) add('Exh', -1.0);
+
+  // Canonical mid-trial benchmark values for conditional/scaling effects
+  if (card.isGotchaPayoff) add('G(3Ev)', 3 * GOTCHA_JURY_PER_EVIDENCE);
+  if (fx.drawOnGotcha) add('DrG', fx.drawOnGotcha * 3.0);
+  if (fx.juryPerSanction) add('J/S(2)', fx.juryPerSanction * 2 * 1.0);
+  if (fx.witnessPerSanction) add('W/S(2)', Math.abs(fx.witnessPerSanction) * 2 * 0.7);
+  if (fx.blockPerSanction) add('B/S(2)', fx.blockPerSanction * 2 * 1.3);
+  if (fx.refundEnergyIfSanctioned) add('rE(S)', fx.refundEnergyIfSanctioned * 4.5);
+  if (fx.juryFromBlockRatio) add('J/B(10)', Math.floor(10 * fx.juryFromBlockRatio) * 1.0);
+  if (fx.juryFromDramaRatio) add('J/D(75)', Math.floor(75 * fx.juryFromDramaRatio) * 1.0);
+  if (fx.blockFromDramaRatio) add('B/D(75)', Math.floor(75 * fx.blockFromDramaRatio) * 1.3);
+  if (fx.sweatCoolFromDramaRatio) add('Sw/D(75)', Math.floor(75 * fx.sweatCoolFromDramaRatio) * 1.5);
+  if (fx.cashOutDrama) add('CO', -1.0);
+  if (fx.bonusAtTotalCircus) add('CJ', fx.bonusAtTotalCircus * 0.5);
+  if (fx.refundEnergyAtTotalCircus) add('CE', fx.refundEnergyAtTotalCircus * 3.25);
+
+  const rarity = card.rarity ?? 'COMMON';
+  const costAdj = card.cost === 0 ? -5 : card.cost === 2 ? 8 : 0;
+  const archAdj = card.archetype === 'NEUTRAL' ? -NEUTRAL_PENALTY : 0;
+  const target = RARITY_BUDGET[rarity] + costAdj + archAdj;
+  const roundedScore = Number(score.toFixed(1));
+  const delta = Number((roundedScore - target).toFixed(1));
+
+  let flag: CardAuditResult['flag'] = 'OK';
+  if (EXEMPT_CARDS[card.id]) flag = 'EXEMPT';
+  else if (delta > TOLERANCE) flag = 'OVER';
+  else if (delta < -TOLERANCE) flag = 'UNDER';
+
+  return { card, score: roundedScore, target, delta, flag, breakdown: parts.join(' ') };
+}
+
+const results = roster.cards.map(scoreCard);
+console.log('Mistrial Deal — Card Power Budget Audit (Model A: Archetype 10/14/18, Neutral 8/12/16; 0E:-5, 2E:+8)');
+console.log('-----------------------------------------------------------------------------------------------');
+for (const r of results) {
+  const c = r.card;
+  const rarity = (c.rarity ?? 'COMMON').slice(0, 3);
+  const sign = r.delta >= 0 ? '+' : '';
+  const tag = r.flag === 'EXEMPT' ? `EX:${EXEMPT_CARDS[c.id]}` : r.flag;
+  console.log(
+    `${c.id} | ${c.archetype.slice(0, 3)} | ${c.cost}E | ${rarity} | ${String(r.score).padStart(4)}/${String(r.target).padStart(2)} (${`${sign}${r.delta.toFixed(1)}`.padStart(5)}) [${tag.padEnd(9)}] | ${c.name.padEnd(23)} | ${r.breakdown}`,
+  );
+}
+
+console.log('\nStarter Deck Template Check (8 COM / 1 UNC / 1 RAR, 9 fixed + 1 random Neutral Common):');
+for (const arch of roster.archetypes) {
+  const s = roster.starterDecks[arch];
+  const pool = roster.cards.filter((c) => c.archetype === arch);
+  const poolCounts = { COMMON: 0, UNCOMMON: 0, RARE: 0 };
+  for (const c of pool) poolCounts[c.rarity ?? 'COMMON'] += 1;
+  const fixedCounts = { COMMON: 0, UNCOMMON: 0, RARE: 0 };
+  for (const id of s.cardIds) {
+    const c = roster.cards.find((card) => card.id === id);
+    if (c) fixedCounts[c.rarity ?? 'COMMON'] += 1;
+  }
+  console.log(
+    `  ${arch.padEnd(14)} | Fixed(${s.cardIds.length}): ${fixedCounts.COMMON}C/${fixedCounts.UNCOMMON}U/${fixedCounts.RARE}R + ${s.randomNeutralCommons ?? 0} rand Neu COM | Pool(${pool.length}): ${poolCounts.COMMON}C/${poolCounts.UNCOMMON}U/${poolCounts.RARE}R`,
+  );
+}
+
+const overs = results.filter((r) => r.flag === 'OVER');
+const unders = results.filter((r) => r.flag === 'UNDER');
+console.log(`\nSummary: ${overs.length} OVER, ${unders.length} UNDER, ${results.filter((r) => r.flag === 'OK').length} OK, ${results.filter((r) => r.flag === 'EXEMPT').length} EXEMPT`);

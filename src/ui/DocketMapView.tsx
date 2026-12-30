@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getRelicById, type RosterData } from '../engine/dataLoader';
-import type { DocketNode, RunState } from '../engine/run';
-import { getSelectableNodeIds, getTotalTrialCount } from '../engine/run';
+import type { DocketNode, RunState, TrackMutatorId } from '../engine/run';
+import { getSelectableNodeIds } from '../engine/run';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import {
@@ -13,6 +13,7 @@ import {
   VolumeIcon,
   VolumeOffIcon,
 } from './components/Icons';
+import { getWitnessArt } from './components/WitnessPortrait';
 
 interface DocketMapViewProps {
   runState: RunState;
@@ -28,61 +29,84 @@ interface DocketMapViewProps {
 const NODE_KIND_LABEL: Record<DocketNode['kind'], string> = {
   TRIAL: 'Trial',
   PLEA_BARGAIN: 'Plea Deal',
-  RELIC_CACHE: 'Item',
+  RELIC_CACHE: 'Item Vault',
   PURGE: 'Purge',
   NOTARIZE: 'Upgrade',
   RECESS: 'Recess',
-  COURTHOUSE_EVENT: 'Event',
+  COURTHOUSE_EVENT: 'Incident',
+};
+
+const NODE_SHORT_LABEL: Record<DocketNode['kind'], string> = {
+  TRIAL: 'Trial',
+  PLEA_BARGAIN: 'Plea',
+  RELIC_CACHE: 'Vault',
+  PURGE: 'Purge',
+  NOTARIZE: 'Upgrade',
+  RECESS: 'Recess',
+  COURTHOUSE_EVENT: 'Incident',
 };
 
 const STOP_SIMPLE_SUBTITLE: Partial<Record<DocketNode['kind'], string>> = {
-  PLEA_BARGAIN: 'Item deal, upgrade, or heal',
-  RELIC_CACHE: 'Pick a bonus item',
-  PURGE: 'Remove a card',
-  NOTARIZE: 'Upgrade a card',
-  RECESS: 'Heal Sweat or +10 Max',
-  COURTHOUSE_EVENT: 'Mystery event',
+  PLEA_BARGAIN: 'Backroom item deal (-5 Max Sweat), upgrade, or heal.',
+  RELIC_CACHE: 'Choose 1 of 2 confiscated stash items (or heal/upgrade).',
+  PURGE: 'Permanently shred 1 card from your deck.',
+  NOTARIZE: 'Permanently upgrade (+) 1 card in your deck.',
+  RECESS: 'Clear all Sweat, gain +10 Max Sweat, or upgrade a card.',
+  COURTHOUSE_EVENT: 'Unexpected hallway encounter with risk/reward choices.',
 };
 
-const ROW_RAIL_LABEL = ['01', '02', '03', '04', '05', '06', 'BOSS'] as const;
+const MUTATOR_LABEL: Record<TrackMutatorId, string> = {
+  PRESS_CIRCUS: '+20 Drama',
+  HIGH_BOUNTY: '+Bonus Item',
+  DOUBLE_QUIRK: '2 Quirks',
+  RECOVERY: '-6 Sweat',
+};
 
-function NodeKindIcon({ kind, isBoss }: { kind: DocketNode['kind']; isBoss: boolean }) {
-  if (isBoss) return <GavelIcon size={13} />;
+// Evidence board geometry (fits cleanly inside iPhone 14 Pro height; single-axis ↔ swipe)
+const COL_STEP = 140;
+const LANE_STEP = 104;
+const PAD_X = 72;
+const PAD_Y = 66;
+
+function getPinDimensions(node: DocketNode): { w: number; h: number; anchorY: number } {
+  const isBoss = node.nextIds.length === 0;
+  if (isBoss) return { w: 112, h: 94, anchorY: -42 };
+  if (node.kind === 'TRIAL') return { w: 108, h: 86, anchorY: -38 };
+  return { w: 104, h: 68, anchorY: -29 };
+}
+
+function hashNode(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+function shortSurname(fullName: string | undefined): string {
+  if (!fullName) return '';
+  const parts = fullName.trim().split(/\s+/);
+  return parts[parts.length - 1] ?? fullName;
+}
+
+function NodeKindIcon({ kind }: { kind: DocketNode['kind'] }) {
   switch (kind) {
     case 'TRIAL':
-      return <GavelIcon size={13} />;
+      return <GavelIcon size={12} />;
     case 'PLEA_BARGAIN':
-      return <ScaleIcon size={13} />;
+      return <ScaleIcon size={12} />;
     case 'RELIC_CACHE':
-      return <SparkIcon size={13} />;
+      return <SparkIcon size={12} />;
     case 'PURGE':
-      return <FlameIcon size={13} />;
+      return <FlameIcon size={12} />;
     case 'NOTARIZE':
-      return <SparkIcon size={13} />;
+      return <SparkIcon size={12} />;
     case 'RECESS':
-      return <ScaleIcon size={13} />;
+      return <ScaleIcon size={12} />;
     case 'COURTHOUSE_EVENT':
       return <span style={{ fontWeight: 800, fontSize: '0.78rem', lineHeight: 1 }}>?</span>;
   }
-}
-
-function LockGlyph() {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
 }
 
 function getTargetJury(
@@ -95,30 +119,6 @@ function getTargetJury(
   if (!trial) return null;
   const supremeMult = difficulty === 'SUPREME' ? 1.1 : 1;
   return Math.round(trial.targetJuryScore * (node.juryTargetMultiplier ?? 1) * supremeMult);
-}
-
-function getNodeSubtitle(
-  node: DocketNode,
-  roster: RosterData,
-  difficulty: RunState['difficulty'],
-): string {
-  const stopLine = STOP_SIMPLE_SUBTITLE[node.kind];
-  if (stopLine) return stopLine;
-  const target = getTargetJury(node, roster, difficulty);
-  const cleanSub = node.subtitle.replace(/\s*·\s*Courtroom [AB]$/i, '');
-  if (target !== null) return `${cleanSub} · ${target} Jury`;
-  return cleanSub;
-}
-
-function getSealedPreview(node: DocketNode, isBoss: boolean): string {
-  if (isBoss) return 'Boss · Twist at 50% Jury';
-  if (node.kind === 'TRIAL') {
-    if (node.id === 'node_m2') return 'Trial · Tougher witness';
-    if (node.id === 'node_f1' || node.id === 'node_f2') return 'Pick 1 of 2 paths';
-    if (node.id === 'node_f3') return 'Trial · Harder witness';
-    return 'Upcoming trial';
-  }
-  return 'Item, upgrade, purge, or heal';
 }
 
 function getJudgeInfo(
@@ -134,18 +134,27 @@ function getJudgeInfo(
   return { name: trial.judgeName, summary: trial.judgeRuleSummary };
 }
 
-function getJuryInfo(node: DocketNode): { name: string; summary: string } | null {
-  if (node.juryProfileName && node.juryProfileSummary) {
-    return { name: node.juryProfileName, summary: node.juryProfileSummary };
-  }
-  return null;
+function getHeatDelta(node: DocketNode): number {
+  return node.heatDelta ?? node.trackHeatDelta ?? 0;
 }
 
-function getWitnessTraitInfo(node: DocketNode): { name: string; summary: string } | null {
-  if (node.witnessTraitName && node.witnessTraitSummary) {
-    return { name: node.witnessTraitName, summary: node.witnessTraitSummary };
+function computeReachableSet(
+  startIds: string[],
+  nodeById: Map<string, DocketNode>,
+): Set<string> {
+  const seen = new Set<string>();
+  const queue = [...startIds];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node = nodeById.get(id);
+    if (!node) continue;
+    for (const nxt of node.nextIds) {
+      if (!seen.has(nxt)) queue.push(nxt);
+    }
   }
-  return null;
+  return seen;
 }
 
 export function DocketMapView({
@@ -161,58 +170,209 @@ export function DocketMapView({
   const [deckOpen, setDeckOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
-  const [rulesNodeId, setRulesNodeId] = useState<string | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const selectableIds = new Set(getSelectableNodeIds(runState));
+  const [inspectNodeId, setInspectNodeId] = useState<string | null>(null);
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-scroll the next available docket node (e.g. final Boss row) into view on mobile/desktop.
+  const selectableIds = useMemo(() => new Set(getSelectableNodeIds(runState)), [runState]);
+  const completedSet = useMemo(() => new Set(runState.completedNodeIds), [runState.completedNodeIds]);
+  const nodeById = useMemo(
+    () => new Map(runState.mapNodes.map((n) => [n.id, n])),
+    [runState.mapNodes],
+  );
+  const witnessById = useMemo(
+    () => new Map(roster.witnesses.map((w) => [w.id, w])),
+    [roster.witnesses],
+  );
+
+  // Compute hand-pinned board coordinates (supports new `col` DAG maps and legacy saves)
+  const { posById, maxRow, boardW, boardH } = useMemo(() => {
+    const maxR = Math.max(0, ...runState.mapNodes.map((n) => n.row));
+    const grouped = new Map<number, DocketNode[]>();
+    for (const n of runState.mapNodes) {
+      const list = grouped.get(n.row) ?? [];
+      list.push(n);
+      grouped.set(n.row, list);
+    }
+
+    const pos = new Map<string, { x: number; y: number }>();
+    for (const [r, list] of grouped.entries()) {
+      const fallbackCount = list.length;
+      list.forEach((n, idx) => {
+        const col =
+          n.col !== undefined
+            ? n.col
+            : fallbackCount === 1
+              ? 1.5
+              : (idx / Math.max(1, fallbackCount - 1)) * 3;
+        const jitterY = r > 0 && r < maxR ? (hashNode(`${n.id}:jy`) - 0.5) * 8 : 0;
+        pos.set(n.id, {
+          x: PAD_X + r * COL_STEP,
+          y: PAD_Y + col * LANE_STEP + jitterY,
+        });
+      });
+    }
+
+    return {
+      posById: pos,
+      maxRow: maxR,
+      boardW: PAD_X * 2 + maxR * COL_STEP,
+      boardH: PAD_Y * 2 + 3 * LANE_STEP,
+    };
+  }, [runState.mapNodes]);
+
+  const reachableIds = useMemo(
+    () => computeReachableSet(Array.from(selectableIds), nodeById),
+    [selectableIds, nodeById],
+  );
+
+  // Smoothly auto-scroll horizontally to bring the next selectable column into view
   useEffect(() => {
-    if (runState.completedNodeIds.length === 0) return;
+    const container = scrollRef.current;
+    if (!container) return;
+    const firstAvail = runState.mapNodes.find((n) => selectableIds.has(n.id));
+    if (!firstAvail) return;
+    const pt = posById.get(firstAvail.id);
+    if (!pt) return;
+    const targetLeft = Math.max(0, pt.x - container.clientWidth * 0.42);
     const raf = window.requestAnimationFrame(() => {
-      const target = trackRef.current?.querySelector<HTMLElement>('.docket-node--available');
-      if (target && typeof target.scrollIntoView === 'function') {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      container.scrollTo({
+        left: targetLeft,
+        behavior: runState.completedNodeIds.length > 0 ? 'smooth' : 'auto',
+      });
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [runState.completedNodeIds.length]);
-
-  const maxRow = Math.max(...runState.mapNodes.map((n) => n.row));
-  const rows: DocketNode[][] = [];
-  for (let r = 0; r <= maxRow; r++) {
-    rows.push(runState.mapNodes.filter((n) => n.row === r));
-  }
+  }, [runState.completedNodeIds.length, runState.currentNodeId, selectableIds, posById, runState.mapNodes]);
 
   const activeRelic = activeRelicId ? (getRelicById(roster, activeRelicId) ?? null) : null;
-  const rulesNode = rulesNodeId
-    ? (runState.mapNodes.find((n) => n.id === rulesNodeId) ?? null)
-    : null;
-  const rulesJudge = rulesNode ? getJudgeInfo(rulesNode, roster) : null;
-  const rulesJury = rulesNode ? getJuryInfo(rulesNode) : null;
-  const rulesTrait = rulesNode ? getWitnessTraitInfo(rulesNode) : null;
-  const rulesTarget = rulesNode ? getTargetJury(rulesNode, roster, runState.difficulty) : null;
-  const rulesIsBoss = rulesNode ? rulesNode.nextIds.length === 0 : false;
+  const inspectNode = inspectNodeId ? (nodeById.get(inspectNodeId) ?? null) : null;
+  const inspectIsDone = inspectNode ? completedSet.has(inspectNode.id) : false;
+  const inspectIsAvail = inspectNode ? selectableIds.has(inspectNode.id) : false;
+  const inspectIsBoss = inspectNode ? inspectNode.nextIds.length === 0 : false;
+  const inspectMasked = Boolean(inspectNode && inspectNode.isSealedStop && !inspectIsAvail && !inspectIsDone);
+  const inspectJudge = inspectNode && !inspectMasked ? getJudgeInfo(inspectNode, roster) : null;
+  const inspectTarget =
+    inspectNode && !inspectMasked ? getTargetJury(inspectNode, roster, runState.difficulty) : null;
+  const inspectHeat = inspectNode ? getHeatDelta(inspectNode) : 0;
+  const inspectWitnessDef =
+    inspectNode?.witnessId ? witnessById.get(inspectNode.witnessId) : undefined;
+  const inspectPortrait =
+    inspectNode && inspectNode.kind === 'TRIAL'
+      ? getWitnessArt(inspectNode.trialId ?? 'trial_01', inspectWitnessDef?.portraitPath)
+      : null;
+
+  const currentRow = useMemo(() => {
+    if (runState.currentNodeId === null) return 0;
+    const cur = nodeById.get(runState.currentNodeId);
+    return cur ? Math.min(maxRow + 1, cur.row + 1) : 1;
+  }, [runState.currentNodeId, nodeById, maxRow]);
 
   const turnLabel =
     runState.totalTurns === 0
       ? '0 Turns'
       : `${runState.totalTurns} ${runState.totalTurns === 1 ? 'Turn' : 'Turns'}`;
 
+  const totalStops = maxRow + 1;
+
+  // Build sagging catenary SVG yarn edges anchored to each node's pushpin/tape head
+  const edges = useMemo(() => {
+    const list: Array<{
+      key: string;
+      d: string;
+      state: 'taken' | 'available' | 'future' | 'skipped';
+    }> = [];
+    for (const a of runState.mapNodes) {
+      const p1 = posById.get(a.id);
+      if (!p1) continue;
+      const d1 = getPinDimensions(a);
+      for (const bid of a.nextIds) {
+        const b = nodeById.get(bid);
+        const p2 = posById.get(bid);
+        if (!b || !p2) continue;
+        const d2 = getPinDimensions(b);
+
+        const x1 = p1.x;
+        const y1 = p1.y + d1.anchorY;
+        const x2 = p2.x;
+        const y2 = p2.y + d2.anchorY;
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const edgeKey = `${a.id}->${b.id}`;
+        const sag = 10 + Math.min(22, dist * 0.085) + (hashNode(edgeKey) - 0.3) * 8;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2 + sag;
+        const d = `M ${x1} ${y1} Q ${mx} ${my}, ${x2} ${y2}`;
+
+        let state: 'taken' | 'available' | 'future' | 'skipped' = 'skipped';
+        if (completedSet.has(a.id) && completedSet.has(b.id)) {
+          state = 'taken';
+        } else if (a.id === runState.currentNodeId && selectableIds.has(b.id)) {
+          state = 'available';
+        } else if (reachableIds.has(a.id) && reachableIds.has(b.id)) {
+          state = 'future';
+        }
+        list.push({ key: edgeKey, d, state });
+      }
+    }
+    const order = { skipped: 0, future: 1, taken: 2, available: 3 };
+    return list.sort((x, y) => order[x.state] - order[y.state]);
+  }, [runState.mapNodes, runState.currentNodeId, posById, nodeById, completedSet, selectableIds, reachableIds]);
+
+  const handlePinClick = (node: DocketNode) => {
+    onPlaySfx?.('modal_open');
+    setInspectNodeId(node.id);
+  };
+
+  const renderHeatChip = (heat: number) => {
+    if (heat > 0) return <span className="wall-heat-chip wall-heat-chip--hot">+{heat}</span>;
+    if (heat < 0) return <span className="wall-heat-chip wall-heat-chip--cold">{heat}</span>;
+    return <span className="wall-heat-chip">0</span>;
+  };
+
+  // Boss zone divider position
+  const bossStartX = PAD_X + (maxRow - 0.5) * COL_STEP;
+
   return (
     <div className="run-screen run-screen--docket">
       <div className="run-container run-container--docket">
         <header className="run-header docket-header">
-          <div className="brand-lockup">
-            <div className="brand-seal">
-              <GavelIcon size={20} />
+          <div className="docket-hdr-top">
+            <div className="brand-lockup">
+              <div className="brand-seal">
+                <GavelIcon size={18} />
+              </div>
+              <div>
+                <h1 className="brand-title">Court Docket</h1>
+                <p className="brand-sub">{runState.archetype.replace('_', ' ')}</p>
+              </div>
             </div>
-            <div>
-              <h1 className="brand-title">Court Docket</h1>
-              <p className="brand-sub">{runState.archetype.replace('_', ' ')}</p>
+
+            <div className="docket-hdr-icons">
+              {onOpenGuide && (
+                <button
+                  type="button"
+                  className="btn btn--sm docket-icon-btn"
+                  onClick={onOpenGuide}
+                  aria-label="Quick guide"
+                  title="Quick guide"
+                >
+                  <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
+                </button>
+              )}
+              {onToggleMute && (
+                <button
+                  type="button"
+                  className="btn btn--sm docket-icon-btn"
+                  onClick={onToggleMute}
+                  aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+                  aria-pressed={muted}
+                >
+                  {muted ? <VolumeOffIcon size={14} /> : <VolumeIcon size={14} />}
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="docket-header-actions">
+          <div className="docket-hdr-status">
             <span
               className={`docket-stat-pill docket-stat-pill--sweat tnum ${
                 runState.sweat >= Math.ceil(runState.maxSweat * 0.35)
@@ -221,9 +381,9 @@ export function DocketMapView({
               }`}
               title={`${runState.difficulty === 'SUPREME' ? '45%' : '60%'} of your Sweat cools off after each trial. Take a Recess to clear the rest.`}
             >
-              <FlameIcon size={13} />
+              <FlameIcon size={12} />
               <span>
-                Sweat {runState.sweat} / {runState.maxSweat}
+                Sweat {runState.sweat}/{runState.maxSweat}
               </span>
             </span>
 
@@ -235,225 +395,273 @@ export function DocketMapView({
                 setDeckOpen(true);
               }}
             >
-              <FolderIcon size={14} />
+              <FolderIcon size={13} />
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
 
-            {onOpenGuide && (
-              <button
-                type="button"
-                className="btn btn--sm docket-hdr-btn"
-                onClick={onOpenGuide}
-                aria-label="Quick guide"
-                title="Quick guide"
-              >
-                <span aria-hidden="true" style={{ fontWeight: 800 }}>?</span>
-              </button>
-            )}
-
-            {onToggleMute && (
-              <button
-                type="button"
-                className="btn btn--sm docket-hdr-btn"
-                onClick={onToggleMute}
-                aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                aria-pressed={muted}
-              >
-                {muted ? <VolumeOffIcon size={14} /> : <VolumeIcon size={14} />}
-              </button>
-            )}
-
-            {confirmAbandon ? (
-              <div className="docket-abandon-confirm">
-                <button type="button" className="btn btn--sm btn--crimson" onClick={onAbandonRun}>
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm btn--ghost"
-                  onClick={() => setConfirmAbandon(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn--sm docket-hdr-btn docket-hdr-btn--quiet"
-                onClick={() => setConfirmAbandon(true)}
-              >
-                Abandon
-              </button>
-            )}
+            <span
+              className={[
+                'docket-heat-pill',
+                runState.caseHeat > 0 ? 'docket-heat-pill--hot' : '',
+                runState.caseHeat < 0 ? 'docket-heat-pill--cold' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              title="Trial stops add +1 Heat (+2 Hostile Witness). Recess, Purge & Plea cut -1 Heat. Boss gains +15 Drama per +Heat, or +8% Jury per -Heat."
+            >
+              Heat {runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}
+            </span>
           </div>
         </header>
 
         <main className="run-main run-main--docket">
           <div className="docket-intro">
             <p className="docket-prompt">
-              Win {getTotalTrialCount(runState)} trials to clear the case · Pick your next stop.
+              Stop {Math.min(currentRow + 1, totalStops)}/{totalStops} ·{' '}
+              {runState.currentNodeId === null
+                ? 'Tap your opening case file to begin.'
+                : 'Tap a pinned stop to inspect & enter.'}
             </p>
           </div>
 
-          <div ref={trackRef} className="docket-track">
-            {rows.map((nodes, rowIdx) => {
-              const prevRow = rowIdx > 0 ? (rows[rowIdx - 1] ?? []) : [];
-              const prevCount = prevRow.length || 1;
-              const prevCleared =
-                rowIdx > 0 && prevRow.some((n) => runState.completedNodeIds.includes(n.id));
-              const connectorClass = [
-                'docket-connector',
-                prevCount === 1 && nodes.length > 1
-                  ? 'docket-connector--fork'
-                  : prevCount > 1 && nodes.length === 1
-                    ? 'docket-connector--merge'
-                    : '',
-                prevCleared ? 'docket-connector--cleared' : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
+          <section
+            className="evidence-board-shell"
+            data-archetype={runState.archetype}
+            aria-label="Evidence board docket graph"
+          >
+            <span className="brass-corner brass-corner--tl" aria-hidden="true" />
+            <span className="brass-corner brass-corner--tr" aria-hidden="true" />
+            <span className="brass-corner brass-corner--bl" aria-hidden="true" />
+            <span className="brass-corner brass-corner--br" aria-hidden="true" />
 
-              const railLabel = ROW_RAIL_LABEL[rowIdx] ?? String(rowIdx + 1).padStart(2, '0');
+            <div
+              ref={scrollRef}
+              className="evidence-board-scroll"
+              onScroll={() => {
+                if (!hasScrolled) setHasScrolled(true);
+              }}
+            >
+              <div
+                className="evidence-board-canvas"
+                style={{ width: `${boardW}px`, height: `${boardH}px` }}
+              >
+                {/* Zone dividers & taped header labels (minimal: Start & Boss only) */}
+                <span
+                  className="wall-zone-divider wall-zone-divider--boss"
+                  style={{ left: `${bossStartX}px` }}
+                  aria-hidden="true"
+                />
 
-              return (
-                <Fragment key={`row-${rowIdx}`}>
-                  {rowIdx > 0 && <div className={connectorClass} aria-hidden="true" />}
-                  <div className="docket-row-wrap">
-                    <span className="docket-rail" aria-hidden="true">
-                      {railLabel}
-                    </span>
-                    <div className="docket-row">
-                      {nodes.map((node) => {
-                        const isDone = runState.completedNodeIds.includes(node.id);
-                        const isAvailable = selectableIds.has(node.id);
-                        const isBoss = node.nextIds.length === 0;
-                        const isSealed = !isDone && !isAvailable;
+                <span className="wall-zone-tab" style={{ left: `${PAD_X - 24}px`, transform: 'rotate(-2deg)' }}>
+                  Start
+                </span>
+                <span
+                  className="wall-zone-tab wall-zone-tab--boss"
+                  style={{ left: `${PAD_X + maxRow * COL_STEP - 22}px`, transform: 'rotate(2deg)' }}
+                >
+                  Boss
+                </span>
 
-                        let displayTitle = node.label;
-                        let displaySubtitle: string | null = getNodeSubtitle(
-                          node,
-                          roster,
-                          runState.difficulty,
-                        );
-                        let kindLabel = isBoss ? 'Final Boss' : NODE_KIND_LABEL[node.kind];
+                {/* Sagging catenary SVG yarn lines + shadow layer */}
+                <svg
+                  width={boardW}
+                  height={boardH}
+                  className="board-edges-svg"
+                  aria-hidden="true"
+                >
+                  {edges
+                    .filter((e) => e.state === 'taken' || e.state === 'available')
+                    .map((edge) => (
+                      <path
+                        key={`sh_${edge.key}`}
+                        d={edge.d}
+                        transform="translate(0,3)"
+                        className="board-edge board-edge--shadow"
+                      />
+                    ))}
+                  {edges.map((edge) => (
+                    <path
+                      key={edge.key}
+                      d={edge.d}
+                      className={`board-edge board-edge--${edge.state}`}
+                    />
+                  ))}
+                </svg>
 
-                        if (isSealed) {
-                          displaySubtitle = getSealedPreview(node, isBoss);
-                          if (isBoss) {
-                            displayTitle = node.witnessName || 'The Supreme Showdown';
-                          } else if (node.kind === 'TRIAL') {
-                            kindLabel = 'Trial';
-                            if (node.id === 'node_m2') displayTitle = 'Misdemeanor II';
-                            else if (node.id === 'node_f1') displayTitle = 'Felony · Courtroom A';
-                            else if (node.id === 'node_f2') displayTitle = 'Felony · Courtroom B';
-                            else if (node.id === 'node_f3') displayTitle = 'Felony II';
-                            else displayTitle = 'Upcoming Trial';
-                          } else {
-                            kindLabel = 'Stop';
-                            displayTitle = 'Docket Stop';
-                          }
-                        }
+                {/* Hand-pinned artifacts */}
+                {runState.mapNodes.map((node) => {
+                  const pt = posById.get(node.id);
+                  if (!pt) return null;
+                  const dims = getPinDimensions(node);
+                  const isDone = completedSet.has(node.id);
+                  const isCurrent = node.id === runState.currentNodeId;
+                  const isAvail = selectableIds.has(node.id);
+                  const isBoss = node.nextIds.length === 0;
+                  const isOpener = node.row === 0;
+                  const isStar = Boolean(node.isElite);
+                  const isMasked = Boolean(node.isSealedStop && !isAvail && !isDone);
+                  const isReachable = isDone || isAvail || reachableIds.has(node.id);
+                  const heat = getHeatDelta(node);
+                  const tilt = ((hashNode(node.id) - 0.5) * 6.0).toFixed(2);
+                  const witnessDef = node.witnessId ? witnessById.get(node.witnessId) : undefined;
+                  const portraitUrl =
+                    node.kind === 'TRIAL'
+                      ? getWitnessArt(node.trialId ?? 'trial_01', witnessDef?.portraitPath)
+                      : '';
+                  const surname = shortSurname(node.witnessName);
 
-                        const isFelonySealed =
-                          isSealed &&
-                          (node.id === 'node_f1' || node.id === 'node_f2' || node.id === 'node_f3');
+                  const stateClasses = [
+                    isAvail ? 'wall-pin--available' : '',
+                    isCurrent ? 'wall-pin--current' : '',
+                    isDone && !isCurrent ? 'wall-pin--done' : '',
+                    !isReachable ? 'wall-pin--skipped' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
 
-                        const judgeInfo = isAvailable ? getJudgeInfo(node, roster) : null;
-                        const juryInfo = isAvailable ? getJuryInfo(node) : null;
-                        const witnessTrait = isAvailable ? getWitnessTraitInfo(node) : null;
-                        const hasTwist = Boolean(isAvailable && isBoss && node.bossTwistId);
-                        const hasModifiers = Boolean(
-                          judgeInfo || juryInfo || witnessTrait || hasTwist,
-                        );
+                  const pushpinColor = isCurrent
+                    ? 'var(--accent-gold)'
+                    : isAvail
+                      ? 'var(--accent-crimson)'
+                      : isStar
+                        ? 'var(--accent-drama)'
+                        : isBoss
+                          ? '#8e1420'
+                          : '#c99632';
 
-                        const classes = [
-                          'docket-node',
-                          isSealed && node.kind !== 'TRIAL'
-                            ? 'docket-node--sealed'
-                            : `docket-node--kind-${node.kind}`,
-                          isAvailable ? 'docket-node--available' : '',
-                          isBoss ? 'docket-node--boss' : '',
-                          isFelonySealed ? 'docket-node--tier-felony' : '',
-                          isDone ? 'docket-node--done' : '',
-                          isSealed ? 'docket-node--locked docket-node--sealed' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ');
+                  const pinStyle = {
+                    left: `${pt.x - dims.w / 2}px`,
+                    top: `${pt.y - dims.h / 2}px`,
+                    width: `${dims.w}px`,
+                    height: `${dims.h}px`,
+                    transform: `rotate(${tilt}deg)`,
+                    zIndex: isCurrent || isAvail ? 5 : isBoss ? 4 : 3,
+                  };
 
-                        return (
-                          <div key={node.id} className={classes}>
-                            <button
-                              type="button"
-                              className="docket-node__main"
-                              disabled={!isAvailable}
-                              onClick={() => onSelectNode(node.id)}
-                            >
-                              <div className="docket-node__top">
-                                <span className="docket-node__kind">
-                                  <NodeKindIcon kind={node.kind} isBoss={isBoss} />
-                                  <span>{kindLabel}</span>
-                                </span>
-                                <span className="docket-node__status">
-                                  {isDone ? (
-                                    <span className="docket-stamp">Cleared</span>
-                                  ) : isAvailable ? (
-                                    <span className="docket-enter-pill">Enter →</span>
-                                  ) : (
-                                    <span className="docket-lock-icon" aria-label="Locked">
-                                      <LockGlyph />
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-                              <div className="docket-node__title">{displayTitle}</div>
-                              {displaySubtitle && (
-                                <div className="docket-node__sub">{displaySubtitle}</div>
-                              )}
-                            </button>
+                  if (isMasked) {
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        className={`wall-pin wall-pin--sealed ${stateClasses}`}
+                        style={pinStyle}
+                        aria-label={`Sealed folder, Heat ${heat > 0 ? `+${heat}` : heat}`}
+                        onClick={() => handlePinClick(node)}
+                      >
+                        <span
+                          className="wall-pushpin"
+                          style={{ background: 'radial-gradient(circle at 35% 35%, #b8a38f, #5c4b3c)' }}
+                          aria-hidden="true"
+                        />
+                        <div className="wall-sealed__top">
+                          <span className="wall-stamp-q">?</span>
+                          {renderHeatChip(heat)}
+                        </div>
+                        <div className="wall-sealed__bars" aria-hidden="true">
+                          <span />
+                          <span className="short" />
+                        </div>
+                        <span className="wall-sealed__stamp">Sealed</span>
+                      </button>
+                    );
+                  }
 
-                            {hasModifiers && (
-                              <div className="docket-node__meta">
-                                <div className="docket-chip-row">
-                                  {judgeInfo && (
-                                    <span className="docket-mod-chip">{judgeInfo.name}</span>
-                                  )}
-                                  {juryInfo && (
-                                    <span className="docket-mod-chip docket-mod-chip--jury">
-                                      {juryInfo.name}
-                                    </span>
-                                  )}
-                                  {witnessTrait && (
-                                    <span className="docket-mod-chip docket-mod-chip--witness">
-                                      {witnessTrait.name}
-                                    </span>
-                                  )}
-                                  {hasTwist && (
-                                    <span className="docket-mod-chip docket-mod-chip--twist">
-                                      {node.bossTwist2Id ? 'Double Twist' : 'Boss Twist'}
-                                    </span>
-                                  )}
-                                </div>
-                                <button
-                                  type="button"
-                                  className="docket-rules-btn"
-                                  onClick={() => {
-                                    onPlaySfx?.('modal_open');
-                                    setRulesNodeId(node.id);
-                                  }}
-                                >
-                                  Rules
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </Fragment>
-              );
-            })}
-          </div>
+                  if (node.kind === 'TRIAL') {
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        className={`wall-pin wall-pin--polaroid ${isBoss ? 'wall-pin--boss' : ''} ${isStar ? 'wall-pin--star' : ''} ${stateClasses}`}
+                        style={pinStyle}
+                        aria-label={`${isBoss ? 'Final Boss' : isStar ? 'Hostile Witness' : isOpener ? 'Opening Trial' : 'Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
+                        onClick={() => handlePinClick(node)}
+                      >
+                        {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
+                        {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
+                        <span
+                          className="wall-pushpin"
+                          style={{
+                            background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.72), ${pushpinColor} 58%, #1a0b0c)`,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <div className={`wall-polaroid__frame ${isBoss ? 'wall-polaroid__frame--boss' : ''}`}>
+                          <img
+                            src={portraitUrl}
+                            alt={node.witnessName ?? 'Witness'}
+                            className="wall-polaroid__img"
+                            decoding="async"
+                          />
+                          <div className="wall-polaroid__heat">{renderHeatChip(heat)}</div>
+                          {isStar && <span className="wall-ribbon wall-ribbon--star">Hostile</span>}
+                          {isBoss && <span className="wall-ribbon wall-ribbon--boss">Supreme</span>}
+                        </div>
+                        <div className="wall-polaroid__chin">
+                          <span className="wall-polaroid__title">
+                            {isOpener ? 'Opening' : isBoss ? 'Boss' : isStar ? 'Hostile' : 'Trial'}
+                          </span>
+                          <span className="wall-polaroid__name">{surname}</span>
+                        </div>
+                        {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                      </button>
+                    );
+                  }
+
+                  // Manila Utility Evidence Tag
+                  return (
+                    <button
+                      key={node.id}
+                      type="button"
+                      className={`wall-pin wall-pin--tag wall-pin--kind-${node.kind} ${stateClasses}`}
+                      style={pinStyle}
+                      aria-label={`${NODE_KIND_LABEL[node.kind]}${isAvail ? ', selectable' : ''}`}
+                      onClick={() => handlePinClick(node)}
+                    >
+                      {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
+                      {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
+                      <span className="wall-tape" aria-hidden="true" />
+                      <div className="wall-tag__banner" aria-hidden="true" />
+                      <div className="wall-tag__body">
+                        <div className="wall-tag__top">
+                          <span className="wall-tag__title">{NODE_SHORT_LABEL[node.kind]}</span>
+                          {renderHeatChip(heat)}
+                        </div>
+                        <div className="wall-tag__foot">
+                          <span className="wall-tag__icon">
+                            <NodeKindIcon kind={node.kind} />
+                          </span>
+                          <span>{isAvail ? 'Enter →' : isDone ? 'Done' : 'Stop'}</span>
+                        </div>
+                      </div>
+                      {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="evidence-board-legend">
+              <span className="board-legend-item">
+                <i className="board-legend-swatch board-legend-swatch--taken" />
+                Taken
+              </span>
+              <span className="board-legend-item">
+                <i className="board-legend-swatch board-legend-swatch--avail" />
+                Next
+              </span>
+              <span className="board-legend-item">
+                <i className="board-legend-swatch board-legend-swatch--future" />
+                Route
+              </span>
+              <span className="board-legend-item">
+                <i className="board-legend-swatch board-legend-swatch--sealed" />
+                Sealed
+              </span>
+              <span className={`board-swipe-cue${hasScrolled ? ' board-swipe-cue--faded' : ''}`}>
+                Swipe ↔
+              </span>
+            </div>
+          </section>
         </main>
 
         <footer className="run-footer docket-footer">
@@ -475,10 +683,34 @@ export function DocketMapView({
               );
             })}
           </div>
-          <span className="brand-sub tnum">
-            Trials {runState.trialsWon}/{getTotalTrialCount(runState)} · {turnLabel} · #
-            {runState.seed}
-          </span>
+
+          <div className="docket-footer-meta">
+            <span className="brand-sub tnum">
+              Trials: {runState.trialsWon} · {turnLabel} · #{runState.seed}
+            </span>
+            {confirmAbandon ? (
+              <div className="docket-abandon-confirm">
+                <button type="button" className="btn btn--sm btn--crimson" onClick={onAbandonRun}>
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={() => setConfirmAbandon(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="docket-abandon-link"
+                onClick={() => setConfirmAbandon(true)}
+              >
+                Abandon
+              </button>
+            )}
+          </div>
         </footer>
       </div>
 
@@ -505,57 +737,152 @@ export function DocketMapView({
         </DetailModal>
       )}
 
-      {rulesNode && (
+      {inspectNode && (
         <DetailModal
-          kicker={rulesIsBoss ? 'Final Boss Rules' : 'Trial Rules'}
-          title={rulesNode.label}
-          onClose={() => setRulesNodeId(null)}
+          variant="dossier"
+          kicker={
+            inspectMasked
+              ? 'Sealed Folder'
+              : inspectIsBoss
+                ? 'Supreme Showdown'
+                : inspectNode.isElite
+                  ? 'Hostile Witness Hearing'
+                  : inspectNode.kind === 'TRIAL'
+                    ? `${inspectNode.trialId === 'trial_02' ? 'Felony' : 'Misdemeanor'} · Stop ${inspectNode.row + 1}/${totalStops}`
+                    : `Courtroom Stop · ${inspectNode.row + 1}/${totalStops}`
+          }
+          title={
+            inspectMasked
+              ? 'Classified File (?)'
+              : inspectNode.kind === 'TRIAL'
+                ? inspectNode.label
+                : inspectNode.label || NODE_KIND_LABEL[inspectNode.kind]
+          }
+          onClose={() => setInspectNodeId(null)}
         >
-          {rulesTarget !== null && (
-            <div className="detail-section">
-              <span className="detail-label">Goal</span>
-              <div>Reach {rulesTarget} Jury score.</div>
-            </div>
-          )}
-          {rulesJudge && (
-            <div className="detail-section">
-              <span className="detail-label">Judge · {rulesJudge.name}</span>
-              <div>{rulesJudge.summary}</div>
-            </div>
-          )}
-          {rulesJury && (
-            <div className="detail-section">
-              <span className="detail-label">Jury · {rulesJury.name}</span>
-              <div>{rulesJury.summary}</div>
-            </div>
-          )}
-          {rulesTrait && (
-            <div className="detail-section">
-              <span className="detail-label">Witness · {rulesTrait.name}</span>
-              <div>{rulesTrait.summary}</div>
-            </div>
-          )}
-          {rulesIsBoss && rulesNode.bossTwistId && (
-            <div className="detail-section">
-              <span className="detail-label">Twist</span>
-              <div>
-                {rulesNode.bossTwist2Id
-                  ? 'Two courtroom bombshells trigger at 50% and 75% Jury.'
-                  : 'A courtroom bombshell triggers at 50% Jury.'}
+          {inspectMasked ? (
+            <div className="dossier-classified">
+              <div className="dossier-classified__head">
+                <span className="dossier-classified__stamp">Classified</span>
+                {renderHeatChip(inspectHeat)}
               </div>
+              <div className="wall-sealed__bars" aria-hidden="true">
+                <span />
+                <span className="short" />
+                <span className="mid" />
+              </div>
+              <p className="dossier-classified__note">
+                Contents stay sealed until you clear a connected pin leading here. Only its Heat
+                impact is visible on the case wall.
+              </p>
+            </div>
+          ) : inspectNode.kind === 'TRIAL' ? (
+            <>
+              <div className="dossier-trial-hero">
+                {inspectPortrait && (
+                  <div className="dossier-polaroid">
+                    <img
+                      src={inspectPortrait}
+                      alt={inspectNode.witnessName ?? 'Witness'}
+                      className="dossier-polaroid__img"
+                    />
+                    <span className="dossier-polaroid__name">
+                      {shortSurname(inspectNode.witnessName)}
+                    </span>
+                  </div>
+                )}
+                <div className="dossier-trial-summary">
+                  <div className="docket-modal-badges">
+                    <span className="dossier-heat-tag">
+                      Heat {inspectHeat > 0 ? `+${inspectHeat}` : inspectHeat}
+                    </span>
+                    {inspectNode.isElite && (
+                      <span className="dossier-star-tag">Rare Draft + Item</span>
+                    )}
+                    {inspectNode.trackMutator && (
+                      <span className="dossier-star-tag">
+                        {MUTATOR_LABEL[inspectNode.trackMutator]}
+                      </span>
+                    )}
+                  </div>
+                  {inspectTarget !== null && (
+                    <div className="dossier-goal">
+                      Goal: Reach <strong>{inspectTarget}</strong> Jury
+                    </div>
+                  )}
+                  {inspectNode.witnessName && (
+                    <div className="dossier-subline">{inspectNode.witnessName}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <span className="detail-label">Witness Trait</span>
+                <div>
+                  {inspectNode.witnessTraitName
+                    ? `${inspectNode.witnessTraitName}: ${inspectNode.witnessTraitSummary ?? ''}`
+                    : 'Standard cross-examination.'}
+                </div>
+              </div>
+
+              {inspectJudge && (
+                <div className="detail-section">
+                  <span className="detail-label">Judge · {inspectJudge.name}</span>
+                  <div>{inspectJudge.summary}</div>
+                </div>
+              )}
+
+              {inspectNode.juryProfileName && inspectNode.juryProfileSummary && (
+                <div className="detail-section">
+                  <span className="detail-label">Jury · {inspectNode.juryProfileName}</span>
+                  <div>{inspectNode.juryProfileSummary}</div>
+                </div>
+              )}
+
+              {inspectIsBoss && inspectNode.bossTwistId && (
+                <div className="detail-section">
+                  <span className="detail-label">Courtroom Twist</span>
+                  <div>
+                    {inspectNode.bossTwist2Id
+                      ? 'Two bombshells trigger at 50% and 75% Jury.'
+                      : 'A bombshell triggers at 50% Jury.'}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="docket-modal-badges">
+                <span className="dossier-heat-tag">
+                  Heat {inspectHeat > 0 ? `+${inspectHeat}` : inspectHeat}
+                </span>
+              </div>
+              <div className="detail-section">
+                <span className="detail-label">Stop Effect</span>
+                <div>{STOP_SIMPLE_SUBTITLE[inspectNode.kind] ?? inspectNode.subtitle}</div>
+              </div>
+            </>
+          )}
+
+          {inspectIsAvail ? (
+            <button
+              type="button"
+              className="dossier-enter-btn"
+              onClick={() => {
+                const targetId = inspectNode.id;
+                setInspectNodeId(null);
+                onSelectNode(targetId);
+              }}
+            >
+              {inspectNode.kind === 'TRIAL' ? 'Enter Trial →' : 'Enter Stop →'}
+            </button>
+          ) : (
+            <div className="dossier-locked-hint">
+              {inspectIsDone
+                ? 'Already cleared on this run.'
+                : 'Clear a connected pin to unlock this stop.'}
             </div>
           )}
-          <button
-            type="button"
-            className="btn btn--gold btn--sm docket-modal-enter"
-            onClick={() => {
-              const targetId = rulesNode.id;
-              setRulesNodeId(null);
-              onSelectNode(targetId);
-            }}
-          >
-            Enter Trial →
-          </button>
         </DetailModal>
       )}
     </div>

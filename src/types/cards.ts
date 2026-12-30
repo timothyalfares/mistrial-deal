@@ -69,4 +69,5 @@ export interface CardInstance {
 export interface StarterDeckDefinition {
   startingRelicId: string;
   cardIds: string[];
+  randomNeutralCommons?: number;
 }

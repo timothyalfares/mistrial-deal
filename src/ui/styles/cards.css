@@ -154,12 +154,13 @@
   flex-shrink: 0;
 }
 
-/* Framed Halftone Art Window — Fixed height so hands align cleanly */
+/* Framed Halftone Art Window — Proportional sizing matching 4:3 (512×384) art */
 .md-card__art {
   position: relative;
   margin: 5px 5px 0;
-  flex: 0 0 84px;
-  height: 84px;
+  flex: 0 0 auto;
+  aspect-ratio: 3 / 2;
+  height: auto;
   border-radius: 5px;
   background: #231e19;
   border: 2px solid #161310;
@@ -252,7 +253,7 @@
 
 /* Warm Parchment Rules Box — Clean Color-Coded Rows */
 .md-card__body {
-  padding: 8px 7px 6px;
+  padding: 6px 7px 6px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -533,9 +534,14 @@
 }
 
 .md-card--mobile .md-card__art {
-  flex: 0 0 64px;
-  height: 64px;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  height: auto;
   margin: 4px 4px 0;
+}
+
+.md-card--mobile .md-card__footer {
+  display: none;
 }
 
 .md-card--mobile .md-card__body {
@@ -587,8 +593,9 @@
 }
 
 .md-card--mobile-fan .md-card__art {
-  flex: 0 0 66px;
-  height: 66px;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  height: auto;
   margin: 4px 4px 0;
   border-width: 1.5px;
   border-radius: 4px;
@@ -622,7 +629,7 @@
 }
 
 .md-card--mobile-fan .md-card__footer {
-  padding: 2px 5px;
+  display: none;
 }
 
 .md-card--mobile-fan .md-card__arch {
@@ -668,8 +675,9 @@
     padding: 3px 4px;
   }
   .md-card--mobile-fan .md-card__art {
-    flex: 0 0 48px;
-    height: 48px;
+    flex: 0 0 auto;
+    aspect-ratio: 3 / 2;
+    height: auto;
   }
   .md-card--mobile-fan .md-card__name {
     font-size: 0.62rem;
@@ -706,8 +714,9 @@
     display: none;
   }
   .combat-hand .md-card__art {
-    flex: 0 0 60px;
-    height: 60px;
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+    height: auto;
     margin: 3px 3px 0;
   }
   .combat-hand .md-card__alert {

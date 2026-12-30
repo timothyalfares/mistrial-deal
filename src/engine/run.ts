@@ -14,7 +14,7 @@ import type {
   WitnessTraitId,
 } from '../types/trials';
 import type { RosterData } from './dataLoader';
-import { getCardById, getCourthouseEventById } from './dataLoader';
+import { getCardById, getCourthouseEventById, getStarterDeckNeutralPool } from './dataLoader';
 import { FEATURES } from './features';
 import { dispatch } from './reducer';
 import { nextFloat, shuffle } from './rng';
@@ -40,12 +40,31 @@ export type DocketNodeKind =
   | 'RECESS'
   | 'COURTHOUSE_EVENT';
 
+export type CaseTrackId =
+  | 'PUBLIC'
+  | 'STANDARD'
+  | 'BACKROOM'
+  | 'GAUNTLET'
+  | 'PLEA_CHAIN'
+  | 'DISCOVERY';
+
+export type TrackMutatorId = 'PRESS_CIRCUS' | 'HIGH_BOUNTY' | 'DOUBLE_QUIRK' | 'RECOVERY';
+
 export interface DocketNode {
   id: string;
   row: number;
+  col?: number;
+  heatDelta?: number;
   label: string;
   subtitle: string;
   kind: DocketNodeKind;
+  trackId?: CaseTrackId;
+  legIndex?: number;
+  trackHeatDelta?: number;
+  trackMutator?: TrackMutatorId;
+  isSealedStop?: boolean;
+  isElite?: boolean;
+  guaranteedRareDraft?: boolean;
   trialId?: string;
   judgeId?: string;
   judgeName?: string;
@@ -57,6 +76,7 @@ export interface DocketNode {
   juryTargetMultiplier?: number;
   jurorSeatIds?: JurorTypeId[];
   witnessTraitId?: WitnessTraitId;
+  secondWitnessTraitId?: WitnessTraitId;
   witnessTraitName?: string;
   witnessTraitSummary?: string;
   witnessMaxMultiplier?: number;
@@ -70,8 +90,32 @@ export interface DocketNode {
   nextIds: string[];
 }
 
-export function getTotalTrialCount(state: Pick<RunState, 'mapNodes'>): number {
-  return new Set(state.mapNodes.filter((n) => n.kind === 'TRIAL').map((n) => n.row)).size;
+export function getTotalTrialCount(
+  state: Pick<RunState, 'mapNodes'> & Partial<Pick<RunState, 'completedNodeIds' | 'trialsWon'>>,
+): number {
+  const isContinuousDag = state.mapNodes.some((n) => n.col !== undefined);
+  if (isContinuousDag) {
+    const bossCleared =
+      state.completedNodeIds?.some(
+        (id) => state.mapNodes.find((n) => n.id === id)?.nextIds.length === 0,
+      ) ?? false;
+    if (bossCleared && state.trialsWon !== undefined) return Math.max(1, state.trialsWon);
+    // Estimate remaining trials as ~half of remaining interior rows + boss
+    const maxRow = Math.max(0, ...state.mapNodes.map((n) => n.row));
+    const completedRows = (state.completedNodeIds ?? [])
+      .map((id) => state.mapNodes.find((n) => n.id === id)?.row ?? -1)
+      .filter((r) => r >= 0);
+    const curRow = completedRows.length > 0 ? Math.max(...completedRows) : -1;
+    const remInterior = Math.max(0, maxRow - 1 - Math.max(0, curRow));
+    const remBoss = bossCleared ? 0 : 1;
+    const remOpener = curRow < 0 ? 1 : 0;
+    return Math.max(1, (state.trialsWon ?? 0) + remOpener + Math.ceil(remInterior * 0.5) + remBoss);
+  }
+  return new Set(
+    state.mapNodes
+      .filter((n) => n.kind === 'TRIAL')
+      .map((n) => (n.legIndex !== undefined ? `leg_${n.legIndex}` : `row_${n.row}`)),
+  ).size;
 }
 
 export interface RunEventResult {
@@ -108,6 +152,7 @@ export interface RunState {
   rngState: number;
   archetype: Archetype;
   difficulty: RunDifficulty;
+  caseHeat: number;
   phase: RunPhase;
   deckCardIds: string[];
   upgradedDeckIndices: number[];
@@ -214,16 +259,22 @@ function withWitness(
 function withWitnessTrait(
   node: DocketNode,
   trait: WitnessTraitDefinition | undefined,
+  secondTrait?: WitnessTraitDefinition | undefined,
 ): DocketNode {
   if (!trait) return node;
+  const distinctSecond =
+    secondTrait && secondTrait.id !== trait.id ? secondTrait : undefined;
+  const mult =
+    (trait.maxWitnessMultiplier ?? 1) * (distinctSecond?.maxWitnessMultiplier ?? 1);
   return {
     ...node,
     witnessTraitId: trait.id,
-    witnessTraitName: trait.name,
-    witnessTraitSummary: trait.summary,
-    ...(trait.maxWitnessMultiplier !== undefined
-      ? { witnessMaxMultiplier: trait.maxWitnessMultiplier }
-      : {}),
+    ...(distinctSecond ? { secondWitnessTraitId: distinctSecond.id } : {}),
+    witnessTraitName: distinctSecond ? `${trait.name} · ${distinctSecond.name}` : trait.name,
+    witnessTraitSummary: distinctSecond
+      ? `${trait.summary} ${distinctSecond.summary}`
+      : trait.summary,
+    ...(mult !== 1 ? { witnessMaxMultiplier: mult } : {}),
   };
 }
 
@@ -260,11 +311,7 @@ export function buildDocketMap(
   const juryRoll = shuffle(roster.juryProfiles, secondRoll.nextState);
   const juryRoll2 = shuffle(roster.juryProfiles, juryRoll.nextState);
   const seatsM1 = rollJurorSeats(roster, juryRoll2.nextState);
-  const seatsM2 = rollJurorSeats(roster, seatsM1.nextRngState);
-  const seatsF1 = rollJurorSeats(roster, seatsM2.nextRngState);
-  const seatsF2 = rollJurorSeats(roster, seatsF1.nextRngState);
-  const seatsF3 = rollJurorSeats(roster, seatsF2.nextRngState);
-  const seatsB1 = rollJurorSeats(roster, seatsF3.nextRngState);
+  const seatsB1 = rollJurorSeats(roster, seatsM1.nextRngState);
   const traitRoll = shuffle(roster.witnessTraits, seatsB1.nextRngState);
   const traitRoll2 = shuffle(roster.witnessTraits, traitRoll.nextState);
   const misdWitnessRoll = shuffle(
@@ -312,28 +359,15 @@ export function buildDocketMap(
       subtitle: 'Unexpected hallway encounter',
     },
   ];
-  const stopRoll = shuffle(stopPool, bossTwistRoll.nextState);
-  const pickedStops = stopRoll.value.slice(0, 4);
-  const hasRelicStop = pickedStops.some(
-    (s) => s.kind === 'RELIC_CACHE' || s.kind === 'PLEA_BARGAIN',
-  );
-  if (!hasRelicStop) {
-    const relicStop = stopRoll.value.find(
-      (s) => s.kind === 'RELIC_CACHE' || s.kind === 'PLEA_BARGAIN',
-    );
-    if (relicStop) pickedStops[0] = relicStop;
-  }
-  const stopE1 = pickedStops[0] ?? stopPool[0]!;
-  const stopE2 = pickedStops[1] ?? stopPool[1]!;
-  const stopE3 = pickedStops[2] ?? stopPool[2]!;
-  const stopE4 = pickedStops[3] ?? stopPool[3]!;
+  const stopByKind = (kind: Exclude<DocketNodeKind, 'TRIAL'>) =>
+    stopPool.find((s) => s.kind === kind) ?? stopPool[0]!;
 
   // Roll unique courthouse incidents for any COURTHOUSE_EVENT stops (hidden until tapped)
-  const incidentRoll = shuffle(roster.courthouseEvents, stopRoll.nextState);
+  const incidentRoll = shuffle(roster.courthouseEvents, bossTwistRoll.nextState);
   let incidentCursor = 0;
   const attachIncident = (node: DocketNode): DocketNode => {
     if (node.kind !== 'COURTHOUSE_EVENT') return node;
-    const evt = incidentRoll.value[incidentCursor++];
+    const evt = incidentRoll.value[incidentCursor++ % incidentRoll.value.length];
     return evt ? { ...node, courthouseEventId: evt.id } : node;
   };
 
@@ -358,207 +392,444 @@ export function buildDocketMap(
   };
 
   const judgeM1 = firstRoll.value[0];
-  const judgeM2 = firstRoll.value[1] ?? judgeM1;
-  const judgeF1 = firstRoll.value[2] ?? judgeM1;
-  const judgeF2 = firstRoll.value[3] ?? judgeM2;
-  const judgeF3 = firstRoll.value[4] ?? secondRoll.value[0] ?? judgeM1;
   const judgeB1 = secondRoll.value[0] ?? judgeM1;
 
   const juryM1 = juryRoll.value[0];
-  const juryM2 = juryRoll.value[1] ?? juryM1;
-  const juryF1 = juryRoll.value[2] ?? juryM1;
-  const juryF2 = juryRoll.value[3] ?? juryF1;
-  const juryF3 = juryRoll.value[4] ?? juryRoll2.value[0] ?? juryM1;
   const juryB1 = juryRoll2.value[0] ?? juryM1;
 
   const traitM1 = traitRoll.value[0];
-  const traitM2 = traitRoll.value[1] ?? traitM1;
-  const traitF1 = traitRoll.value[2] ?? traitM1;
-  const traitF2 = traitRoll.value[3] ?? traitF1;
-  const traitF3 = traitRoll.value[4] ?? traitRoll2.value[0] ?? traitM1;
   const traitB1 = traitRoll2.value[0] ?? traitM1;
 
   const witnessM1 = misdWitnessRoll.value[0];
-  const witnessM2 = misdWitnessRoll.value[1] ?? witnessM1;
-  const witnessF1 = felonyWitnessRoll.value[0];
-  const witnessF2 = felonyWitnessRoll.value[1] ?? witnessF1;
-  // node_f3 always dynamically faces the Felony witness NOT fought on row 3 (synced on SELECT_NODE)
-  const witnessF3 = witnessF2;
   const witnessB1 = bossWitnessRoll.value[0];
 
-  const nodes: DocketNode[] = [
-    withWitnessTrait(
-      withJuryProfile(
-        withJudge(
-          withWitness(
-            {
-              id: 'node_m1',
-              row: 0,
-              label: 'The Parking Ticket Felony',
-              subtitle: 'Misdemeanor · ADA Chad Vance',
-              kind: 'TRIAL',
-              trialId: 'trial_01',
-              nextIds: ['node_e1', 'node_e2'],
-            },
-            witnessM1,
-          ),
-          judgeM1,
-        ),
-        juryM1,
-        seatsM1.seatIds,
-      ),
-      traitM1,
-    ),
-    attachIncident({
-      id: 'node_e1',
-      row: 1,
-      label: stopE1.label,
-      subtitle: stopE1.subtitle,
-      kind: stopE1.kind,
-      nextIds: ['node_m2'],
-    }),
-    attachIncident({
-      id: 'node_e2',
-      row: 1,
-      label: stopE2.label,
-      subtitle: stopE2.subtitle,
-      kind: stopE2.kind,
-      nextIds: ['node_m2'],
-    }),
-    maybeAttachHeadline(
-      withWitnessTrait(
-        withJuryProfile(
-          withJudge(
-            withWitness(
-              {
-                id: 'node_m2',
-                row: 2,
-                label: 'The Illegal Lawn Flamingo',
-                subtitle: 'Misdemeanor · ADA Chad Vance',
-                kind: 'TRIAL',
-                trialId: 'trial_01',
-                nextIds: ['node_f1', 'node_f2'],
-              },
-              witnessM2,
-            ),
-            judgeM2,
-          ),
-          juryM2,
-          seatsM2.seatIds,
-        ),
-        traitM2,
-      ),
-      0.35,
-    ),
-    maybeAttachHeadline(
-      withTierScale(
-        withWitnessTrait(
+  const ALL_MUTATORS: TrackMutatorId[] = [
+    'PRESS_CIRCUS',
+    'HIGH_BOUNTY',
+    'DOUBLE_QUIRK',
+    'RECOVERY',
+  ];
+  const NON_TRIAL_KINDS: Array<Exclude<DocketNodeKind, 'TRIAL'>> = [
+    'RECESS',
+    'PURGE',
+    'NOTARIZE',
+    'PLEA_BARGAIN',
+    'RELIC_CACHE',
+    'COURTHOUSE_EVENT',
+  ];
+  const HEAT_BY_KIND: Record<DocketNodeKind, number> = {
+    TRIAL: 1,
+    PLEA_BARGAIN: -1,
+    RELIC_CACHE: 0,
+    PURGE: -1,
+    NOTARIZE: 0,
+    RECESS: -1,
+    COURTHOUSE_EVENT: 0,
+  };
+
+  let dagRng = headlineRng;
+  const rand = (): number => {
+    const f = nextFloat(dagRng);
+    dagRng = f.nextState;
+    return f.value;
+  };
+  const pickOne = <T,>(arr: readonly T[]): T =>
+    arr[Math.floor(rand() * arr.length) % arr.length]!;
+
+  // ── Continuous 8-Row Non-Crossing 4-Lane Evidence Board DAG ──────────
+  // Row 0: M1 Opener (Misdemeanor)
+  // Rows 1–2: Early Web (Misdemeanor, 2–4 nodes/row, col 0..3)
+  // Rows 3–6: Deep Web (Felony + Elites, 2–4 nodes/row, col 0..3)
+  // Row 7: Final Boss
+  const LAST_ROW = 7;
+
+  interface DraftNode {
+    id: string;
+    row: number;
+    col: number;
+    prevIds: string[];
+    nextIds: string[];
+    isTrial: boolean;
+    isElite: boolean;
+    kind: DocketNodeKind;
+    streakType: 'T' | 'N';
+    streakLen: number;
+  }
+
+  const rows: DraftNode[][] = [];
+  const byId = new Map<string, DraftNode>();
+
+  const openerDraft: DraftNode = {
+    id: 'node_m1',
+    row: 0,
+    col: 1.5,
+    prevIds: [],
+    nextIds: [],
+    isTrial: true,
+    isElite: false,
+    kind: 'TRIAL',
+    streakType: 'T',
+    streakLen: 1,
+  };
+  rows.push([openerDraft]);
+  byId.set(openerDraft.id, openerDraft);
+
+  let prevRowCount = 1;
+  for (let r = 1; r <= LAST_ROW - 1; r++) {
+    const roll = rand();
+    // Truly random 1–4 nodes per vertical step (avoid two 1-node choke points back-to-back)
+    let count: number;
+    if (r === 1 || prevRowCount === 1) {
+      count = roll < 0.36 ? 4 : roll < 0.72 ? 3 : 2;
+    } else {
+      count = roll < 0.30 ? 4 : roll < 0.62 ? 3 : roll < 0.85 ? 2 : 1;
+    }
+    prevRowCount = count;
+    let cols: number[];
+    if (count === 4) {
+      cols = [0, 1, 2, 3];
+    } else if (count === 1) {
+      cols = [rand() < 0.5 ? 1 : 2];
+    } else {
+      const sh = shuffle([0, 1, 2, 3], dagRng);
+      dagRng = sh.nextState;
+      cols = sh.value.slice(0, count).sort((a, b) => a - b);
+    }
+    const rowNodes: DraftNode[] = cols.map((col) => {
+      const d: DraftNode = {
+        id: `n_${r}_${col}`,
+        row: r,
+        col,
+        prevIds: [],
+        nextIds: [],
+        isTrial: false,
+        isElite: false,
+        kind: 'COURTHOUSE_EVENT',
+        streakType: 'N',
+        streakLen: 1,
+      };
+      byId.set(d.id, d);
+      return d;
+    });
+    rows.push(rowNodes);
+  }
+
+  const bossDraft: DraftNode = {
+    id: 'node_b1',
+    row: LAST_ROW,
+    col: 1.5,
+    prevIds: [],
+    nextIds: [],
+    isTrial: true,
+    isElite: false,
+    kind: 'TRIAL',
+    streakType: 'T',
+    streakLen: 1,
+  };
+  rows.push([bossDraft]);
+  byId.set(bossDraft.id, bossDraft);
+
+  // Wire non-crossing monotonic edges between consecutive rows
+  for (let r = 0; r < LAST_ROW; r++) {
+    const cur = rows[r]!;
+    const nxt = rows[r + 1]!;
+    if (cur.length === 1) {
+      for (const b of nxt) {
+        cur[0]!.nextIds.push(b.id);
+        b.prevIds.push(cur[0]!.id);
+      }
+      continue;
+    }
+    if (nxt.length === 1) {
+      for (const a of cur) {
+        a.nextIds.push(nxt[0]!.id);
+        nxt[0]!.prevIds.push(a.id);
+      }
+      continue;
+    }
+    const pairs: Array<[number, number]> = [];
+    const addEdge = (ai: number, bi: number) => {
+      const a = cur[ai]!;
+      const b = nxt[bi]!;
+      if (!a.nextIds.includes(b.id)) {
+        a.nextIds.push(b.id);
+        b.prevIds.push(a.id);
+        pairs.push([ai, bi]);
+      }
+    };
+    const isCrossing = (ai: number, bi: number): boolean =>
+      pairs.some(([pi, pj]) => (pi < ai && pj > bi) || (pi > ai && pj < bi));
+
+    // Monotonic spine covering every node in cur
+    for (let ai = 0; ai < cur.length; ai++) {
+      const target = Math.min(
+        nxt.length - 1,
+        Math.round((ai / Math.max(1, cur.length - 1)) * (nxt.length - 1)),
+      );
+      addEdge(ai, target);
+    }
+    // Guarantee no orphan in nxt (find closest non-crossing parent)
+    for (let bi = 0; bi < nxt.length; bi++) {
+      if (nxt[bi]!.prevIds.length > 0) continue;
+      const candidates = cur
+        .map((a, ai) => ({ ai, dist: Math.abs(a.col - nxt[bi]!.col) }))
+        .filter(({ ai }) => !isCrossing(ai, bi))
+        .sort((x, y) => x.dist - y.dist);
+      if (candidates[0]) addEdge(candidates[0].ai, bi);
+    }
+    // Add chaotic cross-edges where non-crossing & nearby
+    for (let ai = 0; ai < cur.length; ai++) {
+      if (cur[ai]!.nextIds.length >= 2) continue;
+      const candidates = nxt
+        .map((b, bi) => ({ bi, dist: Math.abs(cur[ai]!.col - b.col) }))
+        .filter(
+          ({ bi, dist }) =>
+            dist <= 1.5 && !cur[ai]!.nextIds.includes(nxt[bi]!.id) && !isCrossing(ai, bi),
+        )
+        .sort((x, y) => x.dist - y.dist);
+      if (candidates[0] && rand() < 0.6) {
+        addEdge(ai, candidates[0].bi);
+      }
+    }
+  }
+
+  // Assign kinds using parent-aware Markov weighting (25% same / 75% alternating)
+  // Plus hard streak cap so 3+ identical types never force a monotone lane.
+  let elitePlaced = false;
+  let webTrialCount = 0;
+  let hasBreather = false;
+  let hasStashStop = false;
+
+  for (let r = 1; r <= LAST_ROW - 1; r++) {
+    const isFelonyRow = r >= 3;
+    const maxTrialsInRow = isFelonyRow ? felonyWitnessRoll.value.length : misdWitnessRoll.value.length;
+    let trialsPlacedInRow = 0;
+
+    for (const d of rows[r]!) {
+      const parents = d.prevIds.map((id) => byId.get(id)!);
+      const parentTrials = parents.filter((p) => p.isTrial).length;
+      const allTrials = parentTrials === parents.length;
+      const allNonTrials = parentTrials === 0;
+
+      let trialProb = allTrials ? 0.25 : allNonTrials ? 0.75 : 0.5;
+      const forceNonTrial = parents.every((p) => p.streakType === 'T' && p.streakLen >= 2);
+      const forceTrial = parents.every((p) => p.streakType === 'N' && p.streakLen >= 2);
+      if (forceNonTrial || trialsPlacedInRow >= maxTrialsInRow) trialProb = 0;
+      else if (forceTrial) trialProb = 1;
+
+      const makeTrial = rand() < trialProb;
+      if (makeTrial) {
+        const allowElite = r >= 3 || (difficulty === 'SUPREME' && r === 2);
+        const isElite = allowElite && !elitePlaced && (r === 5 || rand() < 0.35);
+        if (isElite) elitePlaced = true;
+        d.isTrial = true;
+        d.isElite = isElite;
+        d.kind = 'TRIAL';
+        webTrialCount++;
+        trialsPlacedInRow++;
+      } else {
+        const parentKinds = new Set(parents.map((p) => p.kind));
+        const filtered = NON_TRIAL_KINDS.filter((k) => !parentKinds.has(k));
+        const pool = filtered.length > 0 ? filtered : NON_TRIAL_KINDS;
+        const picked = pickOne(pool);
+        d.isTrial = false;
+        d.isElite = false;
+        d.kind = picked;
+        if (picked === 'RECESS' || picked === 'PURGE') hasBreather = true;
+        if (picked === 'RELIC_CACHE' || picked === 'PLEA_BARGAIN') hasStashStop = true;
+      }
+
+      d.streakType = d.isTrial ? 'T' : 'N';
+      const matchingParents = parents.filter((p) => p.streakType === d.streakType);
+      d.streakLen =
+        matchingParents.length > 0
+          ? Math.max(...matchingParents.map((p) => p.streakLen)) + 1
+          : 1;
+    }
+  }
+
+  // Structural content guardrails across the whole web
+  if (webTrialCount === 0) {
+    const pick = rows[3]![0]!;
+    pick.isTrial = true;
+    pick.isElite = true;
+    pick.kind = 'TRIAL';
+    elitePlaced = true;
+  }
+  if (!elitePlaced) {
+    const deepTrial = rows
+      .slice(3, LAST_ROW)
+      .flat()
+      .find((d) => d.isTrial);
+    if (deepTrial) {
+      deepTrial.isElite = true;
+    } else {
+      const target = rows[4]![0]!;
+      target.isTrial = true;
+      target.isElite = true;
+      target.kind = 'TRIAL';
+    }
+  }
+  if (!hasBreather) {
+    const candidate = rows
+      .slice(1, LAST_ROW)
+      .flat()
+      .find((d) => !d.isTrial && d.kind !== 'RELIC_CACHE' && d.kind !== 'PLEA_BARGAIN');
+    if (candidate) candidate.kind = 'RECESS';
+  }
+  if (!hasStashStop) {
+    const candidate = rows
+      .slice(1, LAST_ROW)
+      .flat()
+      .find((d) => !d.isTrial && d.kind !== 'RECESS' && d.kind !== 'PURGE');
+    if (candidate) {
+      candidate.kind = rand() < 0.5 ? 'RELIC_CACHE' : 'PLEA_BARGAIN';
+    } else {
+      // Guarantee at least one stash stop if all non-trials were breathers
+      const fallback = rows[1]!.find((d) => !d.isTrial) ?? rows[2]!.find((d) => !d.isTrial);
+      if (fallback) fallback.kind = 'RELIC_CACHE';
+    }
+  }
+
+  // Materialize DraftNodes into DocketNodes with witnesses, judges, jury, traits, heat & sealed state
+  const misdWitnesses = misdWitnessRoll.value;
+  const felonyWitnesses = felonyWitnessRoll.value;
+  let judgeCursor = 1;
+  let juryCursor = 1;
+  let traitCursor = 1;
+  const assignedWitnessById = new Map<string, string>();
+  if (witnessM1) assignedWitnessById.set('node_m1', witnessM1.id);
+
+  const webNodes: DocketNode[] = [];
+  for (let r = 1; r <= LAST_ROW - 1; r++) {
+    const isFelonyRow = r >= 3;
+    const trialId = isFelonyRow ? 'trial_02' : 'trial_01';
+    const wPool = isFelonyRow ? felonyWitnesses : misdWitnesses;
+    const rowUsedWitnessIds = new Set<string>();
+
+    for (const d of rows[r]!) {
+      // ~38% of stops beyond row 1 start sealed until a connected parent is cleared
+      const isSealedStop = r >= 2 && rand() < 0.38;
+
+      if (d.kind === 'TRIAL') {
+        const isElite = d.isElite;
+        const parentWitnessIds = new Set(
+          d.prevIds.map((pid) => assignedWitnessById.get(pid)).filter(Boolean),
+        );
+        const witness =
+          wPool.find((w) => !parentWitnessIds.has(w.id) && !rowUsedWitnessIds.has(w.id)) ??
+          wPool.find((w) => !parentWitnessIds.has(w.id)) ??
+          wPool[0];
+        if (witness) {
+          assignedWitnessById.set(d.id, witness.id);
+          rowUsedWitnessIds.add(witness.id);
+        }
+
+        const judge = firstRoll.value[judgeCursor++ % firstRoll.value.length];
+        const jury = juryRoll.value[juryCursor++ % juryRoll.value.length];
+        const seats = rollJurorSeats(roster, dagRng);
+        dagRng = seats.nextRngState;
+        const traitA = traitRoll.value[traitCursor++ % traitRoll.value.length];
+        const trackMutator: TrackMutatorId | undefined =
+          isFelonyRow && rand() < 0.28 ? pickOne(ALL_MUTATORS) : undefined;
+        const needsSecond = isElite || trackMutator === 'DOUBLE_QUIRK';
+        const traitB = needsSecond
+          ? (traitRoll.value.find((t) => t.id !== traitA?.id) ?? traitRoll.value[0])
+          : undefined;
+
+        let trialNode: DocketNode = withWitnessTrait(
           withJuryProfile(
             withJudge(
               withWitness(
                 {
-                  id: 'node_f1',
-                  row: 3,
-                  label: 'The Embezzled Alpaca',
-                  subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom A',
+                  id: d.id,
+                  row: d.row,
+                  col: d.col,
+                  heatDelta: isElite ? 2 : HEAT_BY_KIND.TRIAL,
+                  label: '',
+                  subtitle: '',
                   kind: 'TRIAL',
-                  trialId: 'trial_02',
-                  nextIds: ['node_e3', 'node_e4'],
+                  trialId,
+                  ...(isElite ? { isElite: true, guaranteedRareDraft: true } : {}),
+                  ...(trackMutator !== undefined ? { trackMutator } : {}),
+                  ...(isSealedStop ? { isSealedStop: true } : {}),
+                  nextIds: [...d.nextIds],
                 },
-                witnessF1,
-                ' · Courtroom A',
+                witness,
+                isElite ? ' · Hostile Witness' : '',
               ),
-              judgeF1,
+              judge,
             ),
-            juryF1,
-            seatsF1.seatIds,
+            jury,
+            seats.seatIds,
           ),
-          traitF1,
+          traitA,
+          traitB,
+        );
+        if (isElite) {
+          trialNode = withTierScale(trialNode, 1.12, 1.15);
+          trialNode = maybeAttachHeadline(trialNode, 1.0);
+        } else if (isFelonyRow) {
+          trialNode = withTierScale(trialNode, 0.94, 0.92);
+          trialNode = maybeAttachHeadline(trialNode, 0.45);
+        } else {
+          trialNode = maybeAttachHeadline(trialNode, 0.35);
+        }
+        webNodes.push(trialNode);
+      } else {
+        const def = stopByKind(d.kind);
+        const stopNode = attachIncident({
+          id: d.id,
+          row: d.row,
+          col: d.col,
+          heatDelta: HEAT_BY_KIND[d.kind],
+          kind: d.kind,
+          label: def.label,
+          subtitle: def.subtitle,
+          ...(isSealedStop ? { isSealedStop: true } : {}),
+          nextIds: [...d.nextIds],
+        });
+        webNodes.push(stopNode);
+      }
+    }
+  }
+
+  const openerNode = withWitnessTrait(
+    withJuryProfile(
+      withJudge(
+        withWitness(
+          {
+            id: 'node_m1',
+            row: 0,
+            col: 1.5,
+            heatDelta: 0,
+            label: 'The Parking Ticket Felony',
+            subtitle: 'Misdemeanor · ADA Chad Vance',
+            kind: 'TRIAL',
+            trialId: 'trial_01',
+            nextIds: [...openerDraft.nextIds],
+          },
+          witnessM1,
         ),
-        0.9,
-        0.85,
+        judgeM1,
       ),
-      0.5,
+      juryM1,
+      seatsM1.seatIds,
     ),
-    maybeAttachHeadline(
-      withTierScale(
-        withWitnessTrait(
-          withJuryProfile(
-            withJudge(
-              withWitness(
-                {
-                  id: 'node_f2',
-                  row: 3,
-                  label: 'The Embezzled Alpaca',
-                  subtitle: 'Felony · Prosecutor Evelyn Cross · Courtroom B',
-                  kind: 'TRIAL',
-                  trialId: 'trial_02',
-                  nextIds: ['node_e3', 'node_e4'],
-                },
-                witnessF2,
-                ' · Courtroom B',
-              ),
-              judgeF2,
-            ),
-            juryF2,
-            seatsF2.seatIds,
-          ),
-          traitF2,
-        ),
-        0.9,
-        0.85,
-      ),
-      0.5,
-    ),
-    attachIncident({
-      id: 'node_e3',
-      row: 4,
-      label: stopE3.label,
-      subtitle: stopE3.subtitle,
-      kind: stopE3.kind,
-      nextIds: ['node_f3'],
-    }),
-    attachIncident({
-      id: 'node_e4',
-      row: 4,
-      label: stopE4.label,
-      subtitle: stopE4.subtitle,
-      kind: stopE4.kind,
-      nextIds: ['node_f3'],
-    }),
-    maybeAttachHeadline(
-      withWitnessTrait(
-        withJuryProfile(
-          withJudge(
-            withWitness(
-              {
-                id: 'node_f3',
-                row: 5,
-                label: 'The Rug-Pulled Yacht',
-                subtitle: 'Felony II · Prosecutor Evelyn Cross',
-                kind: 'TRIAL',
-                trialId: 'trial_02',
-                nextIds: ['node_b1'],
-              },
-              witnessF3,
-            ),
-            judgeF3,
-          ),
-          juryF3,
-          seatsF3.seatIds,
-        ),
-        traitF3,
-      ),
-      0.5,
-    ),
-    maybeAttachHeadline(
+    traitM1,
+  );
+
+  const bossNode = maybeAttachHeadline(
+    withTierScale(
       withWitnessTrait(
         withJuryProfile(
           withJudge(
             withWitness(
               {
                 id: 'node_b1',
-                row: 6,
+                row: LAST_ROW,
+                col: 1.5,
+                heatDelta: 0,
                 label: 'The Supreme Showdown',
                 subtitle: 'Boss · DA Victoria Sterling',
                 kind: 'TRIAL',
@@ -578,11 +849,15 @@ export function buildDocketMap(
         ),
         traitB1,
       ),
-      0.65,
+      1,
+      1,
     ),
-  ];
+    0.65,
+  );
 
-  return { nodes, nextRngState: headlineRng };
+  const nodes: DocketNode[] = [openerNode, ...webNodes, bossNode];
+
+  return { nodes, nextRngState: dagRng };
 }
 
 export function getSelectableNodeIds(state: RunState): string[] {
@@ -625,6 +900,7 @@ function rollDraftOffer(
   isFelonyReward = false,
   deckCardIds: string[] = [],
   relicIds: string[] = [],
+  guaranteedRare = false,
 ): { cardIds: string[]; nextRngState: number } {
   void relicIds;
   const allowGotcha = countGotchaCards(deckCardIds, roster) < MAX_GOTCHA_PER_RUN;
@@ -720,7 +996,7 @@ function rollDraftOffer(
   };
 
   // Organic slot mix:
-  //   Slot 1: 100% same-archetype
+  //   Slot 1: 100% same-archetype (guaranteed Rare on Elite trials when available)
   //   Slot 2: 55% same-archetype / 45% NEUTRAL
   //   Slot 3: 25% same-archetype / 75% NEUTRAL
   const slot2Roll = nextFloat(stateRng);
@@ -728,7 +1004,13 @@ function rollDraftOffer(
   const slot3Roll = nextFloat(stateRng);
   stateRng = slot3Roll.nextState;
 
-  pushFromFamily(false);
+  if (guaranteedRare) {
+    if (!tryPush(sSameR.value) && !tryPush(sNeuR.value)) {
+      pushFromFamily(false);
+    }
+  } else {
+    pushFromFamily(false);
+  }
   pushFromFamily(slot2Roll.value >= 0.55);
   pushFromFamily(slot3Roll.value >= 0.25);
 
@@ -897,6 +1179,25 @@ function buildEventOptions(
   return { options, nextRngState: unowned.nextState };
 }
 
+export function rollStarterDeckCardIds(
+  roster: RosterData,
+  archetype: Archetype,
+  rngState: number,
+): { cardIds: string[]; nextRngState: number } {
+  const starter = roster.starterDecks[archetype];
+  const count = starter.randomNeutralCommons ?? 0;
+  if (count <= 0) {
+    return { cardIds: [...starter.cardIds], nextRngState: rngState };
+  }
+  const pool = getStarterDeckNeutralPool(roster, archetype);
+  const rolled = shuffle(pool, rngState);
+  const extras = rolled.value.slice(0, count).map((c) => c.id);
+  return {
+    cardIds: [...starter.cardIds, ...extras],
+    nextRngState: rolled.nextState,
+  };
+}
+
 export function createRunState(
   roster: RosterData,
   options: { seed: number; archetype: Archetype; difficulty?: RunDifficulty },
@@ -905,14 +1206,16 @@ export function createRunState(
   const normalizedSeed = options.seed >>> 0;
   const difficulty: RunDifficulty = options.difficulty ?? 'STANDARD';
   const builtMap = buildDocketMap(roster, normalizedSeed, difficulty);
+  const rolledDeck = rollStarterDeckCardIds(roster, options.archetype, builtMap.nextRngState);
 
   const state: RunState = {
     seed: normalizedSeed,
-    rngState: builtMap.nextRngState,
+    rngState: rolledDeck.nextRngState,
     archetype: options.archetype,
     difficulty,
+    caseHeat: 0,
     phase: 'MAP',
-    deckCardIds: [...starter.cardIds],
+    deckCardIds: rolledDeck.cardIds,
     upgradedDeckIndices: [],
     relicIds: [starter.startingRelicId],
     sweat: 0,
@@ -1141,9 +1444,42 @@ function dispatchRunInner(
 
       const events: RunEvent[] = [{ type: 'NODE_ENTERED', nodeId: node.id, kind: node.kind }];
 
+      let nextCaseHeat = state.caseHeat;
+      let nextSweat = state.sweat;
+      const heatStep = node.heatDelta ?? node.trackHeatDelta ?? 0;
+      if (heatStep !== 0) {
+        nextCaseHeat = Math.max(-2, Math.min(3, state.caseHeat + heatStep));
+      }
+      if (node.trackMutator === 'RECOVERY') {
+        nextSweat = Math.max(0, state.sweat - 6);
+      }
+
+      // Adjacency unseal: entering a node reveals itself, every direct outgoing stop,
+      // and (for legacy track saves) any Sealed Folder stops in the committed track.
+      const revealIds = new Set<string>([node.id, ...node.nextIds]);
+      const updatedMapNodes = state.mapNodes.map((n) => {
+        if (!n.isSealedStop) return n;
+        if (revealIds.has(n.id)) return { ...n, isSealedStop: false };
+        if (
+          node.legIndex !== undefined &&
+          node.trackId !== undefined &&
+          n.legIndex === node.legIndex &&
+          n.trackId === node.trackId
+        ) {
+          return { ...n, isSealedStop: false };
+        }
+        return n;
+      });
+
       if (node.kind === 'TRIAL') {
         const trialId = node.trialId;
         if (!trialId) throw new Error(`Trial node "${node.id}" missing trialId`);
+        const isFinalBoss = node.nextIds.length === 0;
+        const coldJuryMult =
+          isFinalBoss && nextCaseHeat < 0 ? 1 + Math.min(0.16, Math.abs(nextCaseHeat) * 0.08) : 1;
+        const heatDrama =
+          (isFinalBoss && nextCaseHeat > 0 ? nextCaseHeat * 15 : 0) +
+          (node.trackMutator === 'PRESS_CIRCUS' ? 20 : 0);
         const combatInit = createCombatState(roster, {
           seed: state.rngState,
           archetype: state.archetype,
@@ -1152,7 +1488,7 @@ function dispatchRunInner(
           upgradedDeckIndices: state.upgradedDeckIndices,
           relicIds: state.relicIds,
           maxSweat: state.maxSweat,
-          startingSweat: state.sweat,
+          startingSweat: nextSweat,
           maxEnergy: state.maxEnergy,
           ...(node.judgeName !== undefined ? { judgeName: node.judgeName } : {}),
           ...(node.judgeRuleId !== undefined ? { judgeRuleId: node.judgeRuleId } : {}),
@@ -1164,16 +1500,23 @@ function dispatchRunInner(
           ...(node.juryProfileSummary !== undefined
             ? { juryProfileSummary: node.juryProfileSummary }
             : {}),
-          ...(node.juryTargetMultiplier !== undefined || state.difficulty === 'SUPREME'
+          ...(node.juryTargetMultiplier !== undefined ||
+          state.difficulty === 'SUPREME' ||
+          coldJuryMult !== 1
             ? {
                 juryTargetMultiplier:
-                  (node.juryTargetMultiplier ?? 1) * (state.difficulty === 'SUPREME' ? 1.1 : 1),
+                  (node.juryTargetMultiplier ?? 1) *
+                  (state.difficulty === 'SUPREME' ? 1.1 : 1) *
+                  coldJuryMult,
               }
             : {}),
           ...(FEATURES.jurorSeatPerks && node.jurorSeatIds !== undefined
             ? { jurorSeatIds: node.jurorSeatIds }
             : {}),
           ...(node.witnessTraitId !== undefined ? { witnessTraitId: node.witnessTraitId } : {}),
+          ...(node.secondWitnessTraitId !== undefined
+            ? { secondWitnessTraitId: node.secondWitnessTraitId }
+            : {}),
           ...(node.witnessTraitName !== undefined
             ? { witnessTraitName: node.witnessTraitName }
             : {}),
@@ -1186,6 +1529,7 @@ function dispatchRunInner(
                   (node.witnessMaxMultiplier ?? 1) * (state.difficulty === 'SUPREME' ? 1.12 : 1),
               }
             : {}),
+          ...(heatDrama > 0 ? { extraStartingDrama: heatDrama } : {}),
           ...(node.witnessId !== undefined ? { witnessId: node.witnessId } : {}),
           ...(node.bossTwistId !== undefined ? { bossTwistId: node.bossTwistId } : {}),
           ...(node.bossTwist2Id !== undefined ? { bossTwist2Id: node.bossTwist2Id } : {}),
@@ -1194,21 +1538,12 @@ function dispatchRunInner(
             ? { mediaHeadlineText: node.mediaHeadlineText }
             : {}),
         });
-        let nextMapNodes = state.mapNodes;
-        if (node.row === 3 && combatInit.state.witnessId) {
-          const otherFelonyWitness = roster.witnesses.find(
-            (w) => w.tier === 'FELONY' && w.id !== combatInit.state.witnessId,
-          );
-          if (otherFelonyWitness) {
-            nextMapNodes = state.mapNodes.map((n) =>
-              n.id === 'node_f3' ? withWitness(n, otherFelonyWitness) : n,
-            );
-          }
-        }
         return {
           state: {
             ...state,
-            mapNodes: nextMapNodes,
+            caseHeat: nextCaseHeat,
+            sweat: nextSweat,
+            mapNodes: updatedMapNodes,
             rngState: combatInit.state.rngState,
             phase: 'COMBAT',
             currentNodeId: node.id,
@@ -1220,10 +1555,13 @@ function dispatchRunInner(
         };
       }
 
-      const built = buildEventOptions(node, state, roster);
+      const built = buildEventOptions(node, { ...state, sweat: nextSweat }, roster);
       return {
         state: {
           ...state,
+          caseHeat: nextCaseHeat,
+          sweat: nextSweat,
+          mapNodes: updatedMapNodes,
           rngState: built.nextRngState,
           phase: 'EVENT',
           currentNodeId: node.id,
@@ -1288,30 +1626,25 @@ function dispatchRunInner(
           };
         }
 
-        const isFelonyReward = currentNode?.row === 3 || currentNode?.id === 'node_f3';
+        const isFelonyReward = currentNode?.trialId === 'trial_02';
+        const isEliteReward = Boolean(
+          currentNode?.isElite ||
+            currentNode?.guaranteedRareDraft ||
+            currentNode?.trackMutator === 'HIGH_BOUNTY',
+        );
         const draft = rollDraftOffer(
           state.archetype,
           nextCombat.rngState,
           roster,
-          isFelonyReward,
+          isFelonyReward || isEliteReward,
           state.deckCardIds,
           state.relicIds,
+          isEliteReward,
         );
-        // Ensure Felony II (node_f3) always faces the OTHER Felony witness
-        let nextMapNodes = state.mapNodes;
-        if (currentNode?.row === 3 && nextCombat.witnessId) {
-          const otherFelonyWitness = roster.witnesses.find(
-            (w) => w.tier === 'FELONY' && w.id !== nextCombat.witnessId,
-          );
-          if (otherFelonyWitness) {
-            nextMapNodes = state.mapNodes.map((n) =>
-              n.id === 'node_f3' ? withWitness(n, otherFelonyWitness) : n,
-            );
-          }
-        }
+        const nextMapNodes = state.mapNodes;
         let nextRngState = draft.nextRngState;
         let draftRelicOffer: string | null = null;
-        if (isFelonyReward) {
+        if (isFelonyReward || isEliteReward) {
           const unowned = shuffle(getUnownedRelics(state, roster), nextRngState);
           nextRngState = unowned.nextState;
           draftRelicOffer = unowned.value[0] ?? null;

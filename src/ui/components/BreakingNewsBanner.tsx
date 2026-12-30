@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 
-const SEEN_STORAGE_KEY = 'mistrial_deal_seen_headlines_v1';
+const SEEN_STORAGE_KEY = 'mistrial_deal_seen_headlines_v2';
 const BANNER_DURATION_MS = 4400;
-const seenHeadlineKeys = new Set<string>();
+const seenHeadlineStartedAt = new Map<string, number>();
 
 function loadSeenHeadlines(): void {
   try {
     const raw = window.sessionStorage.getItem(SEEN_STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed)) {
-      for (const item of parsed) {
-        if (typeof item === 'string') seenHeadlineKeys.add(item);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          seenHeadlineStartedAt.set(k, v);
+        }
       }
     }
   } catch {
@@ -19,20 +21,32 @@ function loadSeenHeadlines(): void {
   }
 }
 
-function hasSeenHeadline(key: string): boolean {
-  if (seenHeadlineKeys.size === 0) {
-    loadSeenHeadlines();
-  }
-  return seenHeadlineKeys.has(key);
-}
-
-function markHeadlineSeen(key: string): void {
-  seenHeadlineKeys.add(key);
+function persistSeenHeadlines(): void {
   try {
-    window.sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenHeadlineKeys].slice(-40)));
+    const entries = [...seenHeadlineStartedAt.entries()].slice(-40);
+    window.sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
   } catch {
     // ignore storage errors
   }
+}
+
+function getHeadlineTiming(key: string): { startedAt: number; elapsed: number; remaining: number } {
+  if (seenHeadlineStartedAt.size === 0) {
+    loadSeenHeadlines();
+  }
+  let startedAt = seenHeadlineStartedAt.get(key);
+  if (startedAt === undefined) {
+    startedAt = Date.now();
+    seenHeadlineStartedAt.set(key, startedAt);
+    persistSeenHeadlines();
+  }
+  const elapsed = Math.max(0, Date.now() - startedAt);
+  return { startedAt, elapsed, remaining: BANNER_DURATION_MS - elapsed };
+}
+
+function markHeadlineDone(key: string): void {
+  seenHeadlineStartedAt.set(key, 0);
+  persistSeenHeadlines();
 }
 
 interface BreakingNewsBannerProps {
@@ -50,32 +64,38 @@ export function BreakingNewsBanner({
   statTag,
   onDismiss,
 }: BreakingNewsBannerProps) {
+  const [mountTiming] = useState(() =>
+    headlineText ? getHeadlineTiming(trialKey) : { startedAt: 0, elapsed: BANNER_DURATION_MS, remaining: 0 },
+  );
   const [dismissedKey, setDismissedKey] = useState<string | null>(() =>
-    hasSeenHeadline(trialKey) ? trialKey : null,
+    !headlineText || mountTiming.remaining <= 0 ? trialKey : null,
   );
 
   useEffect(() => {
-    if (!headlineText || hasSeenHeadline(trialKey)) {
-      if (hasSeenHeadline(trialKey)) setDismissedKey(trialKey);
+    if (!headlineText) return;
+    const { remaining } = getHeadlineTiming(trialKey);
+    if (remaining <= 0) {
+      setDismissedKey(trialKey);
       return;
     }
     const timer = window.setTimeout(() => {
-      markHeadlineSeen(trialKey);
+      markHeadlineDone(trialKey);
       setDismissedKey(trialKey);
-    }, BANNER_DURATION_MS);
+    }, remaining);
     return () => window.clearTimeout(timer);
   }, [trialKey, headlineText]);
 
-  if (!headlineText || dismissedKey === trialKey || hasSeenHeadline(trialKey)) return null;
+  if (!headlineText || dismissedKey === trialKey) return null;
+  const skipFlash = mountTiming.elapsed > 150;
 
   return (
     <div className="breaking-overlay" aria-live="polite">
-      <div className="breaking-flash" aria-hidden="true" />
+      {!skipFlash && <div className="breaking-flash" aria-hidden="true" />}
       <button
         type="button"
         className="breaking-strip"
         onClick={() => {
-          markHeadlineSeen(trialKey);
+          markHeadlineDone(trialKey);
           setDismissedKey(trialKey);
           onDismiss?.();
         }}

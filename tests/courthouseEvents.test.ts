@@ -6,13 +6,19 @@ import type { CourthouseEventId } from '../src/types/trials';
 
 const roster = loadRosterData();
 
+function getLeg1FirstId(state: RunState): string {
+  const m1 = state.mapNodes.find((n) => n.id === 'node_m1');
+  return m1!.nextIds[0]!;
+}
+
 function forceEventNode(
   state: RunState,
   eventId: CourthouseEventId,
   sweat = 0,
-): RunState {
+): { state: RunState; nodeId: string } {
+  const nodeId = getLeg1FirstId(state);
   const mapNodes = state.mapNodes.map((n) =>
-    n.id === 'node_e1'
+    n.id === nodeId
       ? {
           ...n,
           kind: 'COURTHOUSE_EVENT' as const,
@@ -23,11 +29,14 @@ function forceEventNode(
       : n,
   );
   return {
-    ...state,
-    mapNodes,
-    currentNodeId: 'node_m1',
-    completedNodeIds: ['node_m1'],
-    sweat,
+    nodeId,
+    state: {
+      ...state,
+      mapNodes,
+      currentNodeId: 'node_m1',
+      completedNodeIds: ['node_m1'],
+      sweat,
+    },
   };
 }
 
@@ -60,12 +69,12 @@ describe('Batch 2C — Courthouse Incident Events', () => {
   it('resolves gamble deterministically into GOOD and BAD outcomes with eventResult card', () => {
     const tones = new Set<string>();
     for (let seed = 1; seed <= 25; seed++) {
-      const base = forceEventNode(
+      const { state: base, nodeId } = forceEventNode(
         createRunState(roster, { seed, archetype: 'SHOWMAN' }).state,
         'evt_vending_machine',
         20,
       );
-      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId: 'node_e1' }, roster);
+      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId }, roster);
       expect(entered.state.phase).toBe('EVENT');
       expect(entered.state.eventTitle).toBe('The Haunted Vending Machine');
       expect(entered.state.eventFlavor).toBeTruthy();
@@ -89,7 +98,7 @@ describe('Batch 2C — Courthouse Incident Events', () => {
       const dismissed = dispatchRun(chosen.state, { type: 'DISMISS_EVENT_RESULT' }, roster);
       expect(dismissed.state.phase).toBe('MAP');
       expect(dismissed.state.eventResult).toBeNull();
-      expect(dismissed.state.completedNodeIds).toContain('node_e1');
+      expect(dismissed.state.completedNodeIds).toContain(nodeId);
     }
     expect(tones.has('GOOD')).toBe(true);
     expect(tones.has('BAD')).toBe(true);
@@ -97,12 +106,12 @@ describe('Batch 2C — Courthouse Incident Events', () => {
 
   it('never kills the player directly from bad Sweat penalties at an event stop', () => {
     for (let seed = 1; seed <= 25; seed++) {
-      const base = forceEventNode(
+      const { state: base, nodeId } = forceEventNode(
         createRunState(roster, { seed, archetype: 'STONEWALL' }).state,
         'evt_elevator_pitch',
         45,
       );
-      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId: 'node_e1' }, roster);
+      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId }, roster);
       const res = dispatchRun(
         entered.state,
         { type: 'CHOOSE_EVENT_OPTION', optionId: 'bluff_boldly' },
@@ -121,12 +130,12 @@ describe('Batch 2C — Courthouse Incident Events', () => {
   });
 
   it('transitions from Shredder Jam outcome card into Purge mode when dismissed', () => {
-    const base = forceEventNode(
+    const { state: base, nodeId } = forceEventNode(
       createRunState(roster, { seed: 7, archetype: 'CHAOS_GREMLIN' }).state,
       'evt_shredder_jam',
       10,
     );
-    const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId: 'node_e1' }, roster);
+    const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId }, roster);
     const tipped = dispatchRun(
       entered.state,
       { type: 'CHOOSE_EVENT_OPTION', optionId: 'tip_clerk' },
@@ -148,12 +157,12 @@ describe('Batch 2C — Courthouse Incident Events', () => {
   });
 
   it('gives rested fallback Max Sweat on safe Sweat-clearing options and exits immediately on Walk Away', () => {
-    const base = forceEventNode(
+    const { state: base, nodeId } = forceEventNode(
       createRunState(roster, { seed: 11, archetype: 'INVESTIGATOR' }).state,
       'evt_vending_machine',
       0,
     );
-    const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId: 'node_e1' }, roster);
+    const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId }, roster);
     const coffee = dispatchRun(
       entered.state,
       { type: 'CHOOSE_EVENT_OPTION', optionId: 'buy_coffee' },
@@ -168,18 +177,18 @@ describe('Batch 2C — Courthouse Incident Events', () => {
       roster,
     );
     expect(walk.state.phase).toBe('MAP');
-    expect(walk.state.completedNodeIds).toContain('node_e1');
+    expect(walk.state.completedNodeIds).toContain(nodeId);
   });
 
   it('handles Intern random Notarize (+) cleanly without duplicates', () => {
     let sawNotarize = false;
     for (let seed = 1; seed <= 25; seed++) {
-      const base = forceEventNode(
+      const { state: base, nodeId } = forceEventNode(
         createRunState(roster, { seed, archetype: 'INVESTIGATOR' }).state,
         'evt_intern_coffee',
         0,
       );
-      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId: 'node_e1' }, roster);
+      const entered = dispatchRun(base, { type: 'SELECT_NODE', nodeId }, roster);
       const res = dispatchRun(
         entered.state,
         { type: 'CHOOSE_EVENT_OPTION', optionId: 'read_leaks' },

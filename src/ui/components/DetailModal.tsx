@@ -5,6 +5,7 @@ interface DetailModalProps {
   kicker: string;
   title: string;
   size?: 'narrow' | 'briefing' | 'wide';
+  variant?: 'default' | 'dossier';
   onClose: () => void;
   children: ReactNode;
 }
@@ -13,6 +14,7 @@ export function DetailModal({
   kicker,
   title,
   size = 'narrow',
+  variant = 'default',
   onClose,
   children,
 }: DetailModalProps) {
@@ -24,6 +26,7 @@ export function DetailModal({
 
   const sizeClass =
     size === 'wide' ? '' : size === 'briefing' ? 'modal-sheet--briefing' : 'modal-sheet--narrow';
+  const variantClass = variant === 'dossier' ? 'modal-sheet--dossier' : '';
 
   return (
     <div
@@ -35,7 +38,7 @@ export function DetailModal({
     >
       <div
         ref={sheetRef}
-        className={`modal-sheet ${sizeClass}`.trim()}
+        className={`modal-sheet ${sizeClass} ${variantClass}`.trim()}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="modal-header">

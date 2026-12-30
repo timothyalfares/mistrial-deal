@@ -12,7 +12,7 @@ import {
   type WitnessTraitId,
 } from '../types/trials';
 import type { RosterData } from './dataLoader';
-import { getTrialById } from './dataLoader';
+import { getStarterDeckNeutralPool, getTrialById } from './dataLoader';
 import { shuffle } from './rng';
 
 export type DramaTier = 'ORDERLY' | 'HEATED' | 'UNHINGED' | 'EXPLOSIVE' | 'TOTAL_CIRCUS';
@@ -62,6 +62,7 @@ export interface CombatState {
   jurorSeats: JurorSeatState[];
   juryTippingPointTriggered: boolean;
   witnessTraitId: WitnessTraitId | null;
+  secondWitnessTraitId: WitnessTraitId | null;
   witnessTraitName: string | null;
   witnessTraitSummary: string | null;
   witnessHitsThisTurn: number;
@@ -144,8 +145,20 @@ export function getDramaTier(drama: number): DramaTier {
   return 'ORDERLY';
 }
 
+export const CLOSING_ARGUMENTS_START_TURN = 8;
+export const CLOSING_ARGUMENTS_SWEAT_PER_TURN = 3;
+
+export function hasWitnessTrait(
+  state: Pick<CombatState, 'witnessTraitId' | 'secondWitnessTraitId'>,
+  traitId: WitnessTraitId,
+): boolean {
+  return state.witnessTraitId === traitId || state.secondWitnessTraitId === traitId;
+}
+
 export function getClosingArgumentsSweatBonus(turn: number): number {
-  return turn >= 8 ? (turn - 7) * 2 : 0;
+  return turn >= CLOSING_ARGUMENTS_START_TURN
+    ? (turn - (CLOSING_ARGUMENTS_START_TURN - 1)) * CLOSING_ARGUMENTS_SWEAT_PER_TURN
+    : 0;
 }
 
 export function getShowmanTierBonus(drama: number): number {
@@ -186,9 +199,11 @@ export interface CreateCombatOptions {
   juryTargetMultiplier?: number;
   jurorSeatIds?: JurorTypeId[];
   witnessTraitId?: WitnessTraitId | null;
+  secondWitnessTraitId?: WitnessTraitId | null;
   witnessTraitName?: string;
   witnessTraitSummary?: string;
   witnessMaxMultiplier?: number;
+  extraStartingDrama?: number;
   witnessId?: string;
   bossTwistId?: BossTwistId | null;
   bossTwist2Id?: BossTwistId | null;
@@ -258,7 +273,19 @@ export function createCombatState(
 ): DispatchResult {
   const trial = getTrialById(roster, options.trialId);
   const starter = roster.starterDecks[options.archetype];
-  const deckCardIds = options.deckCardIds ?? starter.cardIds;
+  let seedCursor = options.seed >>> 0;
+  let deckCardIds = options.deckCardIds;
+  if (!deckCardIds) {
+    const count = starter.randomNeutralCommons ?? 0;
+    if (count > 0) {
+      const pool = getStarterDeckNeutralPool(roster, options.archetype);
+      const rolled = shuffle(pool, seedCursor);
+      seedCursor = rolled.nextState;
+      deckCardIds = [...starter.cardIds, ...rolled.value.slice(0, count).map((c) => c.id)];
+    } else {
+      deckCardIds = starter.cardIds;
+    }
+  }
   const relicIds = options.relicIds ?? [starter.startingRelicId];
 
   const events: CombatEvent[] = [];
@@ -300,6 +327,9 @@ export function createCombatState(
       ruleId: 'CIRCUS_BENCH',
       detail: `${judgeName ?? 'The Bench'} opens court at 40 Drama!`,
     });
+  }
+  if (options.extraStartingDrama && options.extraStartingDrama > 0) {
+    drama = Math.min(100, drama + options.extraStartingDrama);
   }
 
   const juryProfileDef =
@@ -378,11 +408,28 @@ export function createCombatState(
     options.witnessTraitId !== undefined && options.witnessTraitId !== null
       ? roster.witnessTraits.find((t) => t.id === options.witnessTraitId)
       : undefined;
+  const secondWitnessTraitDef =
+    options.secondWitnessTraitId !== undefined &&
+    options.secondWitnessTraitId !== null &&
+    options.secondWitnessTraitId !== options.witnessTraitId
+      ? roster.witnessTraits.find((t) => t.id === options.secondWitnessTraitId)
+      : undefined;
   const witnessTraitId = options.witnessTraitId ?? null;
-  const witnessTraitName = options.witnessTraitName ?? witnessTraitDef?.name ?? null;
-  const witnessTraitSummary = options.witnessTraitSummary ?? witnessTraitDef?.summary ?? null;
+  const secondWitnessTraitId = secondWitnessTraitDef?.id ?? null;
+  const witnessTraitName =
+    options.witnessTraitName ??
+    (witnessTraitDef && secondWitnessTraitDef
+      ? `${witnessTraitDef.name} · ${secondWitnessTraitDef.name}`
+      : (witnessTraitDef?.name ?? secondWitnessTraitDef?.name ?? null));
+  const witnessTraitSummary =
+    options.witnessTraitSummary ??
+    (witnessTraitDef && secondWitnessTraitDef
+      ? `${witnessTraitDef.summary} ${secondWitnessTraitDef.summary}`
+      : (witnessTraitDef?.summary ?? secondWitnessTraitDef?.summary ?? null));
   const witnessMultiplier =
-    (options.witnessMaxMultiplier ?? witnessTraitDef?.maxWitnessMultiplier ?? 1) *
+    (options.witnessMaxMultiplier ??
+      (witnessTraitDef?.maxWitnessMultiplier ?? 1) *
+        (secondWitnessTraitDef?.maxWitnessMultiplier ?? 1)) *
     (mediaHeadlineDef?.witnessMaxMultiplier ?? 1);
   const maxWitnessCredibility = Math.max(
     1,
@@ -425,7 +472,7 @@ export function createCombatState(
     ...(upgradedSet.has(idx) ? { upgraded: true } : {}),
   }));
 
-  const shuffled = shuffle(instances, options.seed >>> 0);
+  const shuffled = shuffle(instances, seedCursor);
   const initialDrawCount = 4 + (relicIds.includes('rel_06') ? 1 : 0);
   if (relicIds.includes('rel_06')) {
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_06', detail: 'Draw +1 card on Turn 1' });
@@ -473,6 +520,7 @@ export function createCombatState(
     jurorSeats,
     juryTippingPointTriggered: false,
     witnessTraitId,
+    secondWitnessTraitId,
     witnessTraitName,
     witnessTraitSummary,
     witnessHitsThisTurn: 0,

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 
-const SEEN_STORAGE_KEY = 'mistrial_deal_seen_twists_v1';
+const SEEN_STORAGE_KEY = 'mistrial_deal_seen_twists_v2';
 const TWIST_DURATION_MS = 4600;
-const seenTwistKeys = new Set<string>();
+const seenTwistStartedAt = new Map<string, number>();
 
 function loadSeenTwists(): void {
   try {
     const raw = window.sessionStorage.getItem(SEEN_STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed)) {
-      for (const item of parsed) {
-        if (typeof item === 'string') seenTwistKeys.add(item);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          seenTwistStartedAt.set(k, v);
+        }
       }
     }
   } catch {
@@ -19,20 +21,32 @@ function loadSeenTwists(): void {
   }
 }
 
-function hasSeenTwist(key: string): boolean {
-  if (seenTwistKeys.size === 0) {
-    loadSeenTwists();
-  }
-  return seenTwistKeys.has(key);
-}
-
-function markTwistSeen(key: string): void {
-  seenTwistKeys.add(key);
+function persistSeenTwists(): void {
   try {
-    window.sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenTwistKeys].slice(-40)));
+    const entries = [...seenTwistStartedAt.entries()].slice(-40);
+    window.sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
   } catch {
     // ignore storage errors
   }
+}
+
+function getTwistTiming(key: string): { startedAt: number; elapsed: number; remaining: number } {
+  if (seenTwistStartedAt.size === 0) {
+    loadSeenTwists();
+  }
+  let startedAt = seenTwistStartedAt.get(key);
+  if (startedAt === undefined) {
+    startedAt = Date.now();
+    seenTwistStartedAt.set(key, startedAt);
+    persistSeenTwists();
+  }
+  const elapsed = Math.max(0, Date.now() - startedAt);
+  return { startedAt, elapsed, remaining: TWIST_DURATION_MS - elapsed };
+}
+
+function markTwistDone(key: string): void {
+  seenTwistStartedAt.set(key, 0);
+  persistSeenTwists();
 }
 
 interface BossTwistBannerProps {
@@ -58,32 +72,38 @@ export function BossTwistBanner({
   witnessPortraitSrc,
   onDismiss,
 }: BossTwistBannerProps) {
+  const [mountTiming] = useState(() =>
+    twistName ? getTwistTiming(twistKey) : { startedAt: 0, elapsed: TWIST_DURATION_MS, remaining: 0 },
+  );
   const [dismissedKey, setDismissedKey] = useState<string | null>(() =>
-    hasSeenTwist(twistKey) ? twistKey : null,
+    !twistName || mountTiming.remaining <= 0 ? twistKey : null,
   );
 
   useEffect(() => {
-    if (!twistName || hasSeenTwist(twistKey)) {
-      if (hasSeenTwist(twistKey)) setDismissedKey(twistKey);
+    if (!twistName) return;
+    const { remaining } = getTwistTiming(twistKey);
+    if (remaining <= 0) {
+      setDismissedKey(twistKey);
       return;
     }
     const timer = window.setTimeout(() => {
-      markTwistSeen(twistKey);
+      markTwistDone(twistKey);
       setDismissedKey(twistKey);
-    }, TWIST_DURATION_MS);
+    }, remaining);
     return () => window.clearTimeout(timer);
   }, [twistKey, twistName]);
 
-  if (!twistName || dismissedKey === twistKey || hasSeenTwist(twistKey)) return null;
+  if (!twistName || dismissedKey === twistKey) return null;
+  const skipFlash = mountTiming.elapsed > 150;
 
   return (
     <div className="boss-twist-overlay" aria-live="assertive">
-      <div className="boss-twist-flash" aria-hidden="true" />
+      {!skipFlash && <div className="boss-twist-flash" aria-hidden="true" />}
       <button
         type="button"
         className="boss-twist-strip"
         onClick={() => {
-          markTwistSeen(twistKey);
+          markTwistDone(twistKey);
           setDismissedKey(twistKey);
           onDismiss?.();
         }}

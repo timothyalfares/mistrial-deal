@@ -60,7 +60,10 @@ const ARCHETYPE_INFO: Record<
 };
 
 function summarizeStarterDeck(roster: RosterData, archetype: Archetype): string {
-  const cardIds = roster.starterDecks[archetype].cardIds;
+  const starter = roster.starterDecks[archetype];
+  const cardIds = starter.cardIds;
+  const randomCount = starter.randomNeutralCommons ?? 0;
+  const totalCount = cardIds.length + randomCount;
   const counts = new Map<string, number>();
   for (const id of cardIds) {
     const card = getCardById(roster, id);
@@ -77,7 +80,10 @@ function summarizeStarterDeck(roster: RosterData, archetype: Archetype): string 
     const n = counts.get(key) ?? 0;
     if (n > 0) parts.push(`${n} ${label}`);
   }
-  return `${cardIds.length} cards · ${parts.join(' · ')}`;
+  if (randomCount > 0) {
+    parts.push(`+${randomCount} Random Neutral`);
+  }
+  return `${totalCount} cards · ${parts.join(' · ')}`;
 }
 
 export function ArchetypeSelect({

@@ -262,6 +262,7 @@
   position: fixed;
   inset: 0;
   background: rgba(6, 8, 12, 0.78);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
@@ -293,6 +294,61 @@
 
 .modal-sheet--briefing {
   width: min(680px, 100%);
+}
+
+/* Dark Noir Case File Folder Modal Variant */
+.modal-sheet--dossier {
+  padding: 0;
+  gap: 0;
+  background: linear-gradient(180deg, #1d1713 0%, #14100d 100%);
+  border: 2px solid #3a2d22;
+  border-radius: 8px;
+  color: var(--card-parchment);
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 148, 42, 0.2),
+    0 22px 50px rgba(0, 0, 0, 0.78),
+    0 4px 0 #090705;
+  overflow: hidden;
+}
+
+.modal-sheet--dossier .modal-header {
+  padding: 12px 16px;
+  background: #0f0c09;
+  border-bottom: 1px solid rgba(200, 148, 42, 0.22);
+  align-items: center;
+}
+
+.modal-sheet--dossier .modal-kicker {
+  color: var(--accent-gold);
+  letter-spacing: 0.12em;
+}
+
+.modal-sheet--dossier .modal-title {
+  color: var(--card-parchment);
+  font-size: 1.18rem;
+}
+
+.modal-sheet--dossier .modal-header .btn {
+  background: rgba(243, 234, 215, 0.08);
+  border-color: rgba(243, 234, 215, 0.22);
+  color: var(--card-parchment);
+}
+
+.modal-sheet--dossier .detail-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-sheet--dossier .detail-section {
+  background: rgba(243, 234, 215, 0.05);
+  border: 1px solid rgba(200, 148, 42, 0.18);
+  color: #e4dac8;
+}
+
+.modal-sheet--dossier .detail-label {
+  color: #d6b267;
 }
 
 .modal-header {
@@ -750,7 +806,6 @@
   border: 1px solid var(--hairline-dark-strong);
   border-left: 3px solid var(--accent-gold);
   background: rgba(16, 19, 28, 0.94);
-  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-md);
   animation: toastSlide 2300ms var(--ease-spring) forwards;
 }

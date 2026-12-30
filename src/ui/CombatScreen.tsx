@@ -10,7 +10,12 @@ import { dispatch } from '../engine/reducer';
 import { getEffectiveCardCost } from '../engine/relics';
 import { canCutMistrialDeal } from '../engine/resolver';
 import type { CombatEvent, CombatState } from '../engine/state';
-import { createCombatState, getDramaTier } from '../engine/state';
+import {
+  CLOSING_ARGUMENTS_START_TURN,
+  createCombatState,
+  getClosingArgumentsSweatBonus,
+  getDramaTier,
+} from '../engine/state';
 import type { Archetype } from '../types/cards';
 import type { PlaySfxOptions, SfxId } from '../types/platform';
 import { BossTwistBanner } from './components/BossTwistBanner';
@@ -183,42 +188,45 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     return map;
   }, []);
 
-  const stamps = useMemo(
+  const rawStamps = useMemo(
     () => (actionSeq > 0 ? extractStampsFromEvents(events, actionSeq, relicNames) : []),
     [events, actionSeq, relicNames],
   );
+  const [stamps, setStamps] = useState<typeof rawStamps>([]);
   const hasImpact = stamps.some((s) => s.tone !== 'relic');
   const juice = useCombatJuice(state, events, actionSeq);
   const [playedGhost, setPlayedGhost] = useState<PlayedCardGhost | null>(null);
-  const [activeShakeClass, setActiveShakeClass] = useState<string>('');
-  const [meterBump, setMeterBump] = useState<Record<string, boolean>>({});
+  const lastDealKeyRef = useRef<{ trialId: string; turn: number; isMobile: boolean }>({
+    trialId: state.trialId,
+    turn: state.turn,
+    isMobile,
+  });
+  const isLayoutFlip =
+    lastDealKeyRef.current.trialId === state.trialId &&
+    lastDealKeyRef.current.turn === state.turn &&
+    lastDealKeyRef.current.isMobile !== isMobile;
+  useEffect(() => {
+    lastDealKeyRef.current = { trialId: state.trialId, turn: state.turn, isMobile };
+  }, [state.trialId, state.turn, isMobile]);
 
   useEffect(() => {
-    const mp = juice.meterPulse;
-    const next: Record<string, boolean> = {};
-    if (mp.jury > 0) next.jury = true;
-    if (mp.sweat > 0) next.sweat = true;
-    if (mp.drama > 0) next.drama = true;
-    if (mp.contempt > 0) next.contempt = true;
-    if (mp.energy > 0) next.energy = true;
-    if (Object.keys(next).length === 0) return;
-    setMeterBump(next);
-    const timer = window.setTimeout(() => setMeterBump({}), 300);
+    if (actionSeq === 0 || rawStamps.length === 0) {
+      setStamps([]);
+      return;
+    }
+    setStamps(rawStamps);
+    const timer = window.setTimeout(() => setStamps([]), 2350);
     return () => window.clearTimeout(timer);
-  }, [juice.meterPulse]);
+  }, [actionSeq, rawStamps]);
 
   useEffect(() => {
-    if (juice.impactSeq === 0 || !juice.impactKind) return;
-    setActiveShakeClass('');
-    const raf1 = window.requestAnimationFrame(() => {
-      setActiveShakeClass(`stage-shake--${juice.impactKind}`);
-    });
-    const timer = window.setTimeout(() => setActiveShakeClass(''), 360);
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.clearTimeout(timer);
-    };
-  }, [juice.impactSeq, juice.impactKind]);
+    if (!playedGhost) return;
+    const timer = window.setTimeout(() => setPlayedGhost(null), 360);
+    return () => window.clearTimeout(timer);
+  }, [playedGhost]);
+
+  const meterBump = juice.activeMeterBump;
+  const activeShakeClass = juice.activeImpactKind ? `stage-shake--${juice.activeImpactKind}` : '';
 
   const handlePlayCardRef = useRef<(handIndex: number) => void>(() => {});
   handlePlayCardRef.current = handlePlayCard;
@@ -426,6 +434,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           hasImpact={hasImpact}
           juice={juice}
           dealReady={dealReady}
+          suppressInitialDeal={isLayoutFlip}
           {...(externalCombat ? { runLabel: externalCombat.runLabel } : {})}
           {...(externalCombat?.muted !== undefined ? { muted: externalCombat.muted } : {})}
           {...(externalCombat?.onToggleMute ? { onToggleMute: externalCombat.onToggleMute } : {})}
@@ -600,7 +609,14 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             <span className="hud-trial-sep" aria-hidden="true" />
             <span className="hud-trial-meta tnum">
               Turn {state.turn}
-              {state.turn >= 8 ? ` · Closing +${(state.turn - 7) * 2}` : ''}
+              {state.turn === CLOSING_ARGUMENTS_START_TURN - 1 && (
+                <span className="hud-closing-pill hud-closing-pill--warn">Closing next</span>
+              )}
+              {state.turn >= CLOSING_ARGUMENTS_START_TURN && (
+                <span className="hud-closing-pill">
+                  Closing +{getClosingArgumentsSweatBonus(state.turn)} Sw
+                </span>
+              )}
               {externalCombat ? ` · ${externalCombat.runLabel}` : ''}
             </span>
           </div>
@@ -771,7 +787,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           <aside className="arena-rail arena-rail--left" aria-label="Active stash">
             {state.relicIds.map((id) => {
               const relic = relicById.get(id);
-              const isFlaring = juice.triggeredRelicIds.includes(id);
+              const isFlaring = juice.activeRelicIds.includes(id);
               return (
                 <button
                   key={isFlaring ? `${id}_${juice.relicPulseSeq}` : id}
@@ -800,7 +816,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
             <div
               key={`w_${juice.witnessSeq}`}
               className={`witness-portrait ${state.witnessBroken ? 'witness-portrait--cracked' : ''} ${
-                juice.witnessSeq > 0 && juice.witnessKind ? `witness-anim--${juice.witnessKind}` : ''
+                juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : ''
               }`}
             >
               <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
@@ -846,7 +862,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   'intent-card',
                   intentIsSafe ? 'intent-card--safe' : '',
                   intentBlockedAny ? 'intent-card--absorbing' : '',
-                  juice.enemyAttackSeq > 0 ? 'intent-card--lunge' : '',
+                  juice.activeIntentLunge ? 'intent-card--lunge' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -956,7 +972,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               className={`status-chip status-chip--evidence ${
                 state.evidenceStacks > 0 && hasGotchaPayoffInHand ? 'status-chip--evidence-hot' : ''
               }`}
-              title="Stored ammo for GOTCHA! payoff cards (+3 bonus Jury per Evidence consumed)."
+              title="Stored ammo for GOTCHA! payoff cards (+2 bonus Jury per Evidence consumed)."
             >
               <FolderIcon size={13} /> {state.evidenceStacks} Ev
             </span>
@@ -969,7 +985,9 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         </div>
 
         <div
-          className={`combat-hand ${state.hand.length >= 6 ? 'combat-hand--crowded' : ''}`}
+          className={`combat-hand ${state.hand.length >= 6 ? 'combat-hand--crowded' : ''} ${
+            isLayoutFlip ? 'combat-hand--no-deal' : ''
+          }`}
           aria-label="Card hand"
         >
           {state.hand.length === 0 ? (
@@ -1059,10 +1077,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
       <CombatFxLayer
         impactSeq={juice.impactSeq}
-        impactKind={juice.impactKind}
-        turnBanner={juice.turnBanner}
+        activeImpactKind={juice.activeImpactKind}
+        activeTurnBanner={juice.activeTurnBanner}
         suppressTurn1Banner={state.mediaHeadlineId !== null}
-        playedGhost={playedGhost}
+        activePlayedGhost={playedGhost}
       />
 
       <EventStamps stamps={stamps} />

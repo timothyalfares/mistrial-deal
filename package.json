@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "simulate": "tsx scripts/simulate.ts"
+    "simulate": "tsx scripts/simulate.ts",
+    "audit:power": "tsx scripts/auditPower.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

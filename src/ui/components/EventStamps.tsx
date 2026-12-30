@@ -1,4 +1,9 @@
-import type { CombatEvent } from '../../engine/state';
+import {
+  CLOSING_ARGUMENTS_START_TURN,
+  CLOSING_ARGUMENTS_SWEAT_PER_TURN,
+  getClosingArgumentsSweatBonus,
+  type CombatEvent,
+} from '../../engine/state';
 
 export interface StampItem {
   id: string;
@@ -117,12 +122,19 @@ export function extractStampsFromEvents(
         });
         break;
       case 'TURN_STARTED':
-        if (event.turn === 8) {
+        if (event.turn === CLOSING_ARGUMENTS_START_TURN) {
           stamps.push({
             id,
             label: 'CLOSING ARGUMENTS!',
-            detail: '+25% Jury · +2 Sweat/turn',
+            detail: `+25% Jury · +${CLOSING_ARGUMENTS_SWEAT_PER_TURN} Sw/turn (ramps every turn)`,
             tone: 'circus',
+          });
+        } else if (event.turn > CLOSING_ARGUMENTS_START_TURN) {
+          stamps.push({
+            id,
+            label: `CLOSING RAMP: +${getClosingArgumentsSweatBonus(event.turn)} SW!`,
+            detail: `Turn ${event.turn} · +${CLOSING_ARGUMENTS_SWEAT_PER_TURN} Sweat added`,
+            tone: 'sanction',
           });
         }
         break;

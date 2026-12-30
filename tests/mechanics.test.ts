@@ -91,14 +91,14 @@ describe('Core combat mechanics', () => {
 
   it('cracks Witness at 0 Credibility (+10 Jury, halves next Sweat attack, then recovers)', () => {
     const start = setupCombat({
-      witnessCredibility: 5,
+      witnessCredibility: 7,
       maxWitnessCredibility: 20,
-      handIds: ['inv_05'], // evidence 1, witness -5, contempt 6
+      handIds: ['inv_05'], // evidence 1, witness -7, jury 3, contempt 4
     });
     const played = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(played.state.witnessCredibility).toBe(0);
     expect(played.state.witnessBroken).toBe(true);
-    expect(played.state.juryScore).toBe(10);
+    expect(played.state.juryScore).toBe(13); // 10 crack + 3 from inv_05
     expect(played.events.some((e) => e.type === 'WITNESS_CRACKED')).toBe(true);
 
     const ended = dispatch(played.state, { type: 'END_TURN' }, roster);
@@ -114,14 +114,14 @@ describe('Core combat mechanics', () => {
     const noEv = setupCombat({
       evidenceStacks: 0,
       energy: 2,
-      handIds: ['inv_06'], // cost 2, jury 18, witness -10, block 4
+      handIds: ['inv_06'], // cost 2, jury 11, witness -7, block 4
     });
     const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(resNoEv.state.juryScore).toBe(18);
+    expect(resNoEv.state.juryScore).toBe(11);
     expect(resNoEv.state.energy).toBe(0);
     expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
 
-    // With 3 evidence: consumes all 3 -> +9 bonus Jury (no energy refund)
+    // With 3 evidence: consumes all 3 -> +6 bonus Jury (no energy refund)
     const withEv = setupCombat({
       evidenceStacks: 3,
       energy: 2,
@@ -129,7 +129,7 @@ describe('Core combat mechanics', () => {
     });
     const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resWithEv.state.evidenceStacks).toBe(0);
-    expect(resWithEv.state.juryScore).toBe(27); // 18 + 3*3
+    expect(resWithEv.state.juryScore).toBe(17); // 11 + 3*2
     expect(resWithEv.state.energy).toBe(0); // 2 - 2
     expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
   });
@@ -137,12 +137,12 @@ describe('Core combat mechanics', () => {
   it('Subpoena Surprise (inv_09) does NOT self-trigger GOTCHA! from 0 Evidence, and leaves 1 Evidence after', () => {
     const start = setupCombat({
       evidenceStacks: 0,
-      handIds: ['inv_09'], // evidence 1, jury 10, drawOnGotcha 2
+      handIds: ['inv_09'], // evidence 1, jury 8, drawOnGotcha 2
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
     expect(res.state.evidenceStacks).toBe(1);
-    expect(res.state.juryScore).toBe(10);
+    expect(res.state.juryScore).toBe(8);
   });
 
   it('Contempt >= 100 resets cleanly to 0, increments sanctionsCount, and adds snc_01 to discard', () => {
@@ -205,7 +205,7 @@ describe('Core combat mechanics', () => {
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.block).toBe(expectedBlock);
-    expect(res.state.drama).toBe(5);
+    expect(res.state.drama).toBe(10);
     const ratio = sto09?.effects.juryFromBlockRatio ?? 0;
     expect(res.state.juryScore).toBe(Math.floor(expectedBlock * ratio));
   });

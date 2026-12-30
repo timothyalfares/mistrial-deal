@@ -24,7 +24,7 @@ describe('ROSTER_DATA.json validation', () => {
     expect(roster.juryProfiles).toHaveLength(5);
     expect(roster.jurorTypes).toHaveLength(6);
     expect(roster.witnessTraits).toHaveLength(6);
-    expect(roster.witnesses).toHaveLength(6);
+    expect(roster.witnesses).toHaveLength(11);
     expect(roster.bossTwists).toHaveLength(7);
     expect(roster.mediaHeadlines).toHaveLength(6);
     expect(roster.trials).toHaveLength(3);
@@ -35,13 +35,17 @@ describe('ROSTER_DATA.json validation', () => {
       'CHAOS_GREMLIN',
     ]);
     for (const arch of roster.archetypes) {
-      expect(roster.starterDecks[arch].cardIds).toHaveLength(10);
+      const starter = roster.starterDecks[arch];
+      expect(starter.cardIds).toHaveLength(9);
+      expect(starter.randomNeutralCommons).toBe(1);
     }
   });
 
   it('resolves cards, sanction cards, and trials by id', () => {
     expect(getCardById(roster, 'inv_06').name).toBe('GOTCHA: Contradiction');
+    expect(getCardById(roster, 'inv_06')).toMatchObject({ rarity: 'RARE' });
     expect(getCardById(roster, 'inv_07')).toMatchObject({ rarity: 'RARE' });
+    expect(getCardById(roster, 'inv_09')).toMatchObject({ rarity: 'UNCOMMON' });
     expect(getCardById(roster, 'snc_01').type).toBe('SANCTION');
     expect(getJudgeById(roster, 'judge_chaos').ruleId).toBe('CIRCUS_BENCH');
     expect(getJuryProfileById(roster, 'jury_true_crime').targetJuryMultiplier).toBe(1.1);

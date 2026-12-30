@@ -4,6 +4,7 @@ import {
   computeMistrialDealTerms,
   computeShowmanTierBonus,
   computeWitnessCrackBonus,
+  GOTCHA_JURY_PER_EVIDENCE,
 } from './combatMath';
 import type { RosterData } from './dataLoader';
 import { getInstanceCardDef, getTrialById } from './dataLoader';
@@ -20,7 +21,7 @@ import {
   getStartOfTurnRetainedBlock,
 } from './relics';
 import type { CombatEvent, CombatState, DispatchResult } from './state';
-import { drawCardsPure, hasRelic } from './state';
+import { drawCardsPure, hasRelic, hasWitnessTrait } from './state';
 
 function applyDramaDelta(
   state: CombatState,
@@ -182,7 +183,7 @@ function applyContemptDelta(
 function applyWitnessCrackJuryBonus(state: CombatState, events: CombatEvent[]): CombatState {
   const crackBonus = computeWitnessCrackBonus(state);
   let contempt = state.contempt;
-  if (state.witnessTraitId === 'trait_loose_lips') {
+  if (hasWitnessTrait(state, 'trait_loose_lips')) {
     contempt = Math.max(0, contempt - 15);
     events.push({
       type: 'WITNESS_TRAIT_TRIGGERED',
@@ -190,7 +191,7 @@ function applyWitnessCrackJuryBonus(state: CombatState, events: CombatEvent[]): 
       detail: 'Loose Lips! Cracked witness dropped Contempt by 15.',
     });
   }
-  if (state.witnessTraitId === 'trait_smug') {
+  if (hasWitnessTrait(state, 'trait_smug')) {
     events.push({
       type: 'WITNESS_TRAIT_TRIGGERED',
       traitId: 'trait_smug',
@@ -558,7 +559,7 @@ export function resolvePlayCard(
     const consumedEvidence = preEvidence;
     const relicBonus = getRelicGotchaJuryBonus(state);
     const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
-    gotchaBonusJury = consumedEvidence * 3 + relicBonus + juryGotchaBonus;
+    gotchaBonusJury = consumedEvidence * GOTCHA_JURY_PER_EVIDENCE + relicBonus + juryGotchaBonus;
     state = {
       ...state,
       evidenceStacks: Math.max(0, state.evidenceStacks - consumedEvidence),
@@ -625,7 +626,7 @@ export function resolvePlayCard(
     let effectiveWitnessDelta = witnessDelta;
     if (
       effectiveWitnessDelta < 0 &&
-      state.witnessTraitId === 'trait_coached' &&
+      hasWitnessTrait(state, 'trait_coached') &&
       state.witnessHitsThisTurn === 0
     ) {
       effectiveWitnessDelta = Math.min(0, effectiveWitnessDelta + 2);
@@ -645,7 +646,7 @@ export function resolvePlayCard(
       witnessCredibility: nextWitness,
       witnessHitsThisTurn: isHit ? state.witnessHitsThisTurn + 1 : state.witnessHitsThisTurn,
     };
-    if (isHit && state.witnessTraitId === 'trait_over_actor') {
+    if (isHit && hasWitnessTrait(state, 'trait_over_actor')) {
       state = applyDramaDelta(state, 5, events);
       events.push({
         type: 'WITNESS_TRAIT_TRIGGERED',
@@ -914,7 +915,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
 
   let incoming = computeBaseEnemySweat(state, intent);
   let enemyContemptDelta = intent.contempt ?? 0;
-  if (state.witnessTraitId === 'trait_hot_headed') {
+  if (hasWitnessTrait(state, 'trait_hot_headed')) {
     enemyContemptDelta += 10;
     events.push({
       type: 'WITNESS_TRAIT_TRIGGERED',

@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
 import { getInstanceCardDef, getRelicById } from '../engine/dataLoader';
 import {
@@ -7,7 +7,11 @@ import {
   previewUnplayedFinesSweat,
 } from '../engine/preview';
 import type { CombatEvent, CombatState } from '../engine/state';
-import { getDramaTier } from '../engine/state';
+import {
+  CLOSING_ARGUMENTS_START_TURN,
+  getClosingArgumentsSweatBonus,
+  getDramaTier,
+} from '../engine/state';
 import type { PlaySfxOptions, SfxId } from '../types/platform';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
@@ -55,6 +59,7 @@ interface MobileCombatViewProps {
   hasImpact: boolean;
   juice: CombatJuiceState;
   dealReady: boolean;
+  suppressInitialDeal?: boolean;
   runLabel?: string;
   muted?: boolean;
   onToggleMute?: () => void;
@@ -87,6 +92,7 @@ export function MobileCombatView({
   hasImpact: _hasImpact,
   juice,
   dealReady,
+  suppressInitialDeal = false,
   muted,
   onToggleMute,
   onOpenGuide,
@@ -142,64 +148,11 @@ export function MobileCombatView({
     return 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   });
 
-  const [shakeClass, setShakeClass] = useState('');
-  const [meterBump, setMeterBump] = useState({
-    jury: false,
-    sweat: false,
-    drama: false,
-    contempt: false,
-  });
-  const [visibleBanner, setVisibleBanner] = useState<{ seq: number; turn: number } | null>(null);
-  const [visibleHit, setVisibleHit] = useState<typeof juice.enemyHitCallout>(null);
-  const prevPulseRef = useRef(juice.meterPulse);
-
-  useEffect(() => {
-    if (juice.impactSeq === 0 || !juice.impactKind) return;
-    setShakeClass('');
-    const raf = window.requestAnimationFrame(() => {
-      setShakeClass(`stage-shake--${juice.impactKind}`);
-    });
-    const timer = window.setTimeout(() => setShakeClass(''), 360);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-    };
-  }, [juice.impactSeq, juice.impactKind]);
-
-  useEffect(() => {
-    const prev = prevPulseRef.current;
-    const next = juice.meterPulse;
-    prevPulseRef.current = next;
-    const changed = {
-      jury: next.jury !== prev.jury,
-      sweat: next.sweat !== prev.sweat,
-      drama: next.drama !== prev.drama,
-      contempt: next.contempt !== prev.contempt,
-    };
-    if (!changed.jury && !changed.sweat && !changed.drama && !changed.contempt) return;
-    setMeterBump(changed);
-    const timer = window.setTimeout(
-      () => setMeterBump({ jury: false, sweat: false, drama: false, contempt: false }),
-      280,
-    );
-    return () => window.clearTimeout(timer);
-  }, [juice.meterPulse]);
-
-  useEffect(() => {
-    const tb = juice.turnBanner;
-    if (!tb || tb.turn === 1) return;
-    setVisibleBanner(tb);
-    const timer = window.setTimeout(() => setVisibleBanner(null), 860);
-    return () => window.clearTimeout(timer);
-  }, [juice.turnBanner]);
-
-  useEffect(() => {
-    const hit = juice.enemyHitCallout;
-    if (!hit) return;
-    setVisibleHit(hit);
-    const timer = window.setTimeout(() => setVisibleHit(null), 1150);
-    return () => window.clearTimeout(timer);
-  }, [juice.enemyHitCallout]);
+  const shakeClass = juice.activeImpactKind ? `stage-shake--${juice.activeImpactKind}` : '';
+  const meterBump = juice.activeMeterBump;
+  const visibleBanner =
+    juice.activeTurnBanner && juice.activeTurnBanner.turn !== 1 ? juice.activeTurnBanner : null;
+  const visibleHit = juice.activeEnemyHitCallout;
 
   const dismissFocus = () => {
     if (focusedIndex !== null) setFocusedIndex(null);
@@ -226,6 +179,14 @@ export function MobileCombatView({
         <div className="m-hud-top">
           <div className="m-hud-top-left">
             <span className="m-turn-pill tnum">Turn {state.turn}</span>
+            {state.turn === CLOSING_ARGUMENTS_START_TURN - 1 && (
+              <span className="hud-closing-pill hud-closing-pill--warn">Closing next</span>
+            )}
+            {state.turn >= CLOSING_ARGUMENTS_START_TURN && (
+              <span className="hud-closing-pill tnum">
+                +{getClosingArgumentsSweatBonus(state.turn)} Sw
+              </span>
+            )}
             <span className="m-trial-kicker">{trial.tier}</span>
           </div>
 
@@ -491,7 +452,7 @@ export function MobileCombatView({
                 'm-portrait',
                 state.witnessBroken ? 'm-portrait--cracked' : '',
                 dragCue?.armed && dragCue.targetsWitness ? 'm-portrait--targeted' : '',
-                juice.witnessSeq > 0 && juice.witnessKind ? `witness-anim--${juice.witnessKind}` : '',
+                juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -530,7 +491,7 @@ export function MobileCombatView({
                 'm-intent',
                 intentSafe ? 'm-intent--safe' : '',
                 intentBlockedAny ? 'intent-card--absorbing' : '',
-                juice.enemyAttackSeq > 0 ? 'intent-card--lunge' : '',
+                juice.activeIntentLunge ? 'intent-card--lunge' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -603,6 +564,7 @@ export function MobileCombatView({
           onFocusChange={handleFocusChange}
           onPlayCard={onPlayCard}
           onDragCueChange={handleDragCueChange}
+          suppressInitialDeal={suppressInitialDeal}
           {...(onPlaySfx ? { onPlaySfx } : {})}
           {...(onHaptic ? { onHaptic } : {})}
         />
@@ -721,10 +683,10 @@ export function MobileCombatView({
         </footer>
       </div>
 
-      {juice.impactSeq > 0 && juice.impactKind && juice.impactKind !== 'hit' && (
+      {juice.activeImpactKind && juice.activeImpactKind !== 'hit' && (
         <div
           key={`mflash_${juice.impactSeq}`}
-          className={`impact-flash impact-flash--${juice.impactKind}`}
+          className={`impact-flash impact-flash--${juice.activeImpactKind}`}
           aria-hidden="true"
         />
       )}
@@ -761,7 +723,12 @@ export function MobileCombatView({
 
       {visibleBanner && (
         <div key={`mtb_${visibleBanner.seq}`} className="turn-banner" aria-hidden="true">
-          Turn {visibleBanner.turn}
+          <span>Turn {visibleBanner.turn}</span>
+          {getClosingArgumentsSweatBonus(visibleBanner.turn) > 0 && (
+            <span className="turn-banner__sub tnum">
+              Closing Arguments · +{getClosingArgumentsSweatBonus(visibleBanner.turn)} Sweat
+            </span>
+          )}
         </div>
       )}
 
@@ -931,7 +898,7 @@ export function MobileCombatView({
       {detail === 'EVIDENCE' && (
         <DetailModal kicker="Combo Ammo" title="Evidence & GOTCHA!" onClose={() => setDetail(null)}>
           <div className="detail-section">
-            <span>Current Evidence: <strong>{state.evidenceStacks}</strong>. Playing a PAYOFF card spends ALL Evidence for +3 Jury per stack plus refunds/draw.</span>
+            <span>Current Evidence: <strong>{state.evidenceStacks}</strong>. Playing a PAYOFF card spends ALL Evidence for +2 Jury per stack plus refunds/draw.</span>
           </div>
         </DetailModal>
       )}

@@ -2,8 +2,10 @@ import type { RosterData } from './dataLoader';
 import { getInstanceCardDef } from './dataLoader';
 import { applyRelicEndOfTurnSweatReduction } from './relics';
 import type { CombatState } from './state';
-import { getClosingArgumentsSweatBonus, getShowmanTierBonus } from './state';
+import { getClosingArgumentsSweatBonus, getShowmanTierBonus, hasWitnessTrait } from './state';
 import type { EnemyIntent } from '../types/trials';
+
+export const GOTCHA_JURY_PER_EVIDENCE = 2;
 
 /**
  * Pure stateless combat math shared by both `preview.ts` and `resolver.ts`
@@ -23,10 +25,10 @@ export function computeShowmanTierBonus(
 }
 
 export function computeWitnessCrackBonus(
-  state: Pick<CombatState, 'juryProfileId' | 'witnessTraitId' | 'drama'>,
+  state: Pick<CombatState, 'juryProfileId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama'>,
 ): number {
   let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
-  if (state.witnessTraitId === 'trait_smug') {
+  if (hasWitnessTrait(state, 'trait_smug')) {
     baseCrack += 5;
   }
   return state.drama === 100 ? Math.floor(baseCrack * 1.5) : baseCrack;
@@ -56,10 +58,10 @@ export function computeMistrialDealTerms(
 }
 
 export function computeBaseEnemySweat(
-  state: Pick<CombatState, 'witnessTraitId' | 'turn'>,
+  state: Pick<CombatState, 'witnessTraitId' | 'secondWitnessTraitId' | 'turn'>,
   intent: EnemyIntent,
 ): number {
-  const hotHeaded = state.witnessTraitId === 'trait_hot_headed';
+  const hotHeaded = hasWitnessTrait(state, 'trait_hot_headed');
   const closingBonus = getClosingArgumentsSweatBonus(state.turn);
   return (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 1) : (intent.sweat ?? 0)) + closingBonus;
 }

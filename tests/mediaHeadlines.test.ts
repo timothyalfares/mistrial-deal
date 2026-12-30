@@ -102,7 +102,7 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       relicIds: [],
       mediaHeadlineId: 'news_vip_watching',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(94 * 1.1));
+    expect(init.state.targetJuryScore).toBe(Math.round(104 * 1.1));
 
     const start = {
       ...init.state,
@@ -113,13 +113,13 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       ],
     };
     const card = getCardById(roster, 'inv_01');
-    expect(previewCardOutcome(start, card).finalJury).toBe(4); // 3 + 1
+    expect(previewCardOutcome(start, card).finalJury).toBe(7); // 6 + 1
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r1.state.juryScore).toBe(4);
+    expect(r1.state.juryScore).toBe(7);
 
-    expect(previewCardOutcome(r1.state, card).finalJury).toBe(3); // second card no bonus
+    expect(previewCardOutcome(r1.state, card).finalJury).toBe(6); // second card no bonus
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r2.state.juryScore).toBe(7);
+    expect(r2.state.juryScore).toBe(13);
 
     const deckSize =
       init.state.drawPile.length +
@@ -154,10 +154,11 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
 
       const boss = state.mapNodes.find((n) => n.id === 'node_b1');
       if (boss?.mediaHeadlineId) {
+        const preBoss = state.mapNodes.find((n) => n.nextIds.includes('node_b1'))!;
         const ready = {
           ...state,
-          currentNodeId: 'node_f3',
-          completedNodeIds: ['node_m1', 'node_e2', 'node_m2', 'node_f1', 'node_e3', 'node_f3'],
+          currentNodeId: preBoss.id,
+          completedNodeIds: ['node_m1', 'node_f1', preBoss.id],
         };
         const entered = dispatchRun(ready, { type: 'SELECT_NODE', nodeId: 'node_b1' }, roster);
         expect(entered.state.activeCombat?.mediaHeadlineId).toBe(boss.mediaHeadlineId);

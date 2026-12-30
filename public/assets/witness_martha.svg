@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" width="384" height="384">
+  <defs>
+    <radialGradient id="lamp" cx="50%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#6e472b"/>
+      <stop offset="55%" stop-color="#3c2415"/>
+      <stop offset="100%" stop-color="#1a0f08"/>
+    </radialGradient>
+  </defs>
+  <rect width="384" height="384" fill="url(#lamp)"/>
+  <g stroke="#1b0f08" stroke-width="5" opacity="0.72">
+    <rect x="26" y="20" width="90" height="300" fill="none"/>
+    <rect x="147" y="20" width="90" height="300" fill="none"/>
+    <rect x="268" y="20" width="90" height="300" fill="none"/>
+  </g>
+  <rect y="302" width="384" height="82" fill="#23140b"/>
+  <line x1="0" y1="302" x2="384" y2="302" stroke="#120904" stroke-width="6"/>
+  <!-- Bun -->
+  <circle cx="192" cy="74" r="34" fill="#6b625a" stroke="#120c08" stroke-width="5"/>
+  <!-- Stylized noir bust silhouette: Cat-Shelter Martha -->
+  <g fill="#16110d" stroke="#20b476" stroke-width="3">
+    <path d="M84 384 C94 286, 130 246, 192 246 C254 246, 290 286, 300 384 Z"/>
+    <ellipse cx="192" cy="152" rx="54" ry="64"/>
+  </g>
+  <!-- Teal cardigan lapels -->
+  <path d="M108 384 C112 296, 138 258, 174 252 L192 318 L210 252 C246 258, 272 296, 276 384 Z" fill="#2c6f70" stroke="#120c08" stroke-width="5"/>
+  <!-- Round reading glasses -->
+  <g fill="none" stroke="#e8dcc4" stroke-width="4">
+    <circle cx="168" cy="148" r="16"/>
+    <circle cx="216" cy="148" r="16"/>
+    <line x1="184" y1="148" x2="200" y2="148"/>
+  </g>
+  <!-- Tiny orange cat lapel pin -->
+  <g transform="translate(138 292)">
+    <polygon points="0,12 5,0 11,10" fill="#e88a3a"/>
+    <polygon points="15,10 21,0 26,12" fill="#e88a3a"/>
+    <circle cx="13" cy="16" r="12" fill="#e88a3a" stroke="#120c08" stroke-width="3"/>
+  </g>
+  <rect x="108" y="340" width="168" height="28" rx="4" fill="#17110d" stroke="#20b476" stroke-width="2"/>
+  <text x="192" y="359" text-anchor="middle" fill="#82ebc0" font-family="monospace" font-size="14" font-weight="700" letter-spacing="2">MARTHA · FILE</text>
+</svg>

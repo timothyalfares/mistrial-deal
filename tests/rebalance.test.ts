@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOTCHA_JURY_PER_EVIDENCE } from '../src/engine/combatMath';
 import { getCardById, loadRosterData } from '../src/engine/dataLoader';
 import { dispatch } from '../src/engine/reducer';
 import { createRunState, dispatchRun } from '../src/engine/run';
@@ -7,14 +8,47 @@ import { createCombatState, drawCardsPure } from '../src/engine/state';
 const roster = loadRosterData();
 
 describe('Playtest rebalance rules', () => {
-  it('gives every archetype an 8x1E + 2x2E starter deck with zero 0-cost cards', () => {
+  it('gives every archetype an 8 COM / 1 UNC / 1 RAR starter deck with 1 randomized Neutral Common and no Emergency Sidebar', () => {
     for (const arch of roster.archetypes) {
-      const ids = roster.starterDecks[arch].cardIds;
-      expect(ids).toHaveLength(10);
-      const costs = ids.map((id) => getCardById(roster, id).cost);
-      expect(costs.filter((c) => c === 0)).toHaveLength(0);
-      expect(costs.filter((c) => c === 1)).toHaveLength(8);
-      expect(costs.filter((c) => c === 2)).toHaveLength(2);
+      const starter = roster.starterDecks[arch];
+      expect(starter.cardIds).toHaveLength(9);
+      expect(starter.randomNeutralCommons).toBe(1);
+      expect(starter.cardIds).not.toContain('neu_07');
+      const fixedRarities = starter.cardIds.map((id) => {
+        const card = getCardById(roster, id);
+        return 'rarity' in card ? card.rarity : undefined;
+      });
+      expect(fixedRarities.filter((r) => r === 'COMMON')).toHaveLength(7);
+      expect(fixedRarities.filter((r) => r === 'UNCOMMON')).toHaveLength(1);
+      expect(fixedRarities.filter((r) => r === 'RARE')).toHaveLength(1);
+      expect(starter.cardIds.map((id) => getCardById(roster, id).cost).filter((c) => c === 0)).toHaveLength(0);
+
+      const seenExtras = new Set<string>();
+      for (let seed = 1; seed <= 25; seed++) {
+        const run = createRunState(roster, { seed, archetype: arch }).state;
+        expect(run.deckCardIds).toHaveLength(10);
+        expect(run.deckCardIds).not.toContain('neu_07');
+        const extras = run.deckCardIds.slice(9);
+        expect(extras).toHaveLength(1);
+        for (const extraId of extras) {
+          const card = getCardById(roster, extraId);
+          expect('archetype' in card && card.archetype === 'NEUTRAL').toBe(true);
+          expect(card.cost).toBe(1);
+          expect('rarity' in card && card.rarity === 'COMMON').toBe(true);
+          if (arch === 'CHAOS_GREMLIN') {
+            expect(extraId).not.toBe('neu_02');
+          }
+          seenExtras.add(extraId);
+        }
+        const rarities = run.deckCardIds.map((id) => {
+          const card = getCardById(roster, id);
+          return 'rarity' in card ? card.rarity : undefined;
+        });
+        expect(rarities.filter((r) => r === 'COMMON')).toHaveLength(8);
+        expect(rarities.filter((r) => r === 'UNCOMMON')).toHaveLength(1);
+        expect(rarities.filter((r) => r === 'RARE')).toHaveLength(1);
+      }
+      expect(seenExtras.size).toBeGreaterThan(1);
     }
   });
 
@@ -30,6 +64,13 @@ describe('Playtest rebalance rules', () => {
     const inv06 = getCardById(roster, 'inv_06');
     expect(inv06.cost).toBe(2);
     expect(inv06.effects.refundEnergyOnGotcha).toBeUndefined();
+  });
+
+  it('keeps GOTCHA! scaling at +2 Jury/Evidence while starter Investigator cards deal standalone Jury', () => {
+    expect(GOTCHA_JURY_PER_EVIDENCE).toBe(2);
+    expect(getCardById(roster, 'inv_01').effects.jury).toBeGreaterThanOrEqual(6);
+    expect(getCardById(roster, 'inv_03').effects.jury).toBeGreaterThanOrEqual(2);
+    expect(getCardById(roster, 'inv_05').effects.jury).toBeGreaterThanOrEqual(3);
   });
 
   it('supports borrow-energy + nextTurnEnergyPenalty and exhaust on Borrow Time (neu_08)', () => {

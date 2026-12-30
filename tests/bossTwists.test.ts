@@ -19,7 +19,7 @@ function setupBoss(twistId: BossTwistId, overrides: Partial<ReturnType<typeof cr
   const base = {
     ...init.state,
     judgeRuleId: null,
-    juryScore: 52, // target is 114 -> halfway is 57; playing sho_01 (+12 at Drama 60) hits 64
+    juryScore: 60, // target is 134 -> halfway is 67; playing sho_01 (+12 at Drama 60) hits 72
     drama: 40,
     contempt: 20,
     block: 8,
@@ -97,12 +97,12 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
 
   it('Jury Walkout drops Jury by 15, adds +15 Contempt, and never re-triggers when crossing 50% again', () => {
     const { base, initialDeckSize } = setupBoss('twist_jury_walkout', {
-      juryScore: 55,
+      juryScore: 62,
       contempt: 20,
     });
     const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r.state.bossTwistTriggered).toBe(true);
-    expect(r.state.juryScore).toBe(52); // 55 + 12 (UNHINGED sho_01 at Drama 60) - 15 (walkout)
+    expect(r.state.juryScore).toBe(59); // 62 + 12 (UNHINGED sho_01 at Drama 60) - 15 (walkout)
     expect(r.state.contempt).toBe(35); // 20 + 15 (walkout)
     assertCombatInvariants(r.state, initialDeckSize);
 
@@ -131,7 +131,7 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
   });
 
   it('does not trigger when a single card reaches Victory immediately', () => {
-    const { base } = setupBoss('twist_jury_walkout', { juryScore: 120 });
+    const { base } = setupBoss('twist_jury_walkout', { juryScore: 130 });
     const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r.state.phase).toBe('VICTORY');
     expect(r.events.some((e) => e.type === 'BOSS_TWIST_TRIGGERED')).toBe(false);

@@ -2,7 +2,7 @@ import type { CombatState } from '../engine/state';
 
 export const JUROR_THRESHOLDS = [20, 40, 60, 80, 100] as const;
 /** Minimum Evidence required before GOTCHA! payoff cards light up as a big combo in hand. */
-export const GOTCHA_GLOW_THRESHOLD = 4;
+export const GOTCHA_GLOW_THRESHOLD = 3;
 
 export function clampPct(value: number, max: number): number {
   if (max <= 0) return 0;

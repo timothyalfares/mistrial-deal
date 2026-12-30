@@ -41,90 +41,41 @@ function executeSampleFullRun(seed: number, archetype: Archetype, branch: 'LEFT'
   let { state } = createRunState(roster, { seed, archetype });
   assertRunInvariants(state);
 
-  // Node 0: trial_01
-  expect(getSelectableNodeIds(state)).toEqual(['node_m1']);
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster).state;
-  state = playActiveCombat(state);
-  if (state.phase !== 'DRAFT') return state;
-
-  // Pick first drafted card
-  const firstOffer = state.draftOffer[0];
-  expect(state.draftOffer).toHaveLength(3);
-  expect(new Set(state.draftOffer).size).toBe(3);
-  state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: firstOffer ?? '' }, roster).state;
-  expect(state.phase).toBe('MAP');
-
-  // Row 1 fork
-  const fork1 = branch === 'LEFT' ? 'node_e1' : 'node_e2';
-  expect(getSelectableNodeIds(state)).toEqual(['node_e1', 'node_e2']);
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: fork1 }, roster).state;
-  expect(state.phase).toBe('EVENT');
-  if (state.purgeMode) {
-    state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
-  } else if (state.upgradeMode) {
-    state = dispatchRun(state, { type: 'UPGRADE_CARD', deckIndex: 0 }, roster).state;
-  } else {
-    const firstOpt = state.eventOptions[0];
-    if (firstOpt) {
-      state = dispatchRun(state, { type: 'CHOOSE_EVENT_OPTION', optionId: firstOpt.id }, roster).state;
-      if (state.purgeMode) {
+  let guard = 0;
+  while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 60) {
+    guard += 1;
+    if (state.phase === 'MAP') {
+      const choices = getSelectableNodeIds(state);
+      expect(choices.length).toBeGreaterThan(0);
+      const chosenId = branch === 'LEFT' ? choices[0]! : choices[choices.length - 1]!;
+      state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: chosenId }, roster).state;
+    } else if (state.phase === 'COMBAT') {
+      state = playActiveCombat(state);
+    } else if (state.phase === 'DRAFT') {
+      if (state.draftRelicOffer !== null) {
+        state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
+        expect(state.draftRelicOffer).toBeNull();
+      }
+      if (branch === 'LEFT' && state.draftOffer[0]) {
+        state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: state.draftOffer[0] }, roster).state;
+      } else {
+        state = dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
+      }
+    } else if (state.phase === 'EVENT') {
+      if (state.eventResult) {
+        state = dispatchRun(state, { type: 'DISMISS_EVENT_RESULT' }, roster).state;
+      } else if (state.purgeMode) {
         state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
       } else if (state.upgradeMode) {
         state = dispatchRun(state, { type: 'UPGRADE_CARD', deckIndex: 0 }, roster).state;
+      } else if (state.eventOptions[0]) {
+        state = dispatchRun(state, { type: 'CHOOSE_EVENT_OPTION', optionId: state.eventOptions[0].id }, roster).state;
+      } else {
+        state = dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
       }
-    } else {
-      state = dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
     }
+    assertRunInvariants(state);
   }
-  expect(state.phase).toBe('MAP');
-
-  // Row 2: second Misdemeanor (node_m2)
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: 'node_m2' }, roster).state;
-  state = playActiveCombat(state);
-  if (state.phase !== 'DRAFT') return state;
-  state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: state.draftOffer[0] ?? '' }, roster).state;
-  expect(state.phase).toBe('MAP');
-
-  // Row 3: Felony fork (node_f1 / node_f2)
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: 'node_f1' }, roster).state;
-  state = playActiveCombat(state);
-  if (state.phase !== 'DRAFT') return state;
-
-  if (state.draftRelicOffer !== null) {
-    state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
-    expect(state.draftRelicOffer).toBeNull();
-  }
-  state = dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
-  expect(state.phase).toBe('MAP');
-
-  // Row 4 fork
-  const fork2 = branch === 'LEFT' ? 'node_e3' : 'node_e4';
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: fork2 }, roster).state;
-  if (state.purgeMode) {
-    const beforeLen = state.deckCardIds.length;
-    state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
-    expect(state.deckCardIds.length).toBe(beforeLen - 1);
-  } else if (state.upgradeMode) {
-    state = dispatchRun(state, { type: 'UPGRADE_CARD', deckIndex: 0 }, roster).state;
-  } else {
-    state = dispatchRun(state, { type: 'SKIP_EVENT' }, roster).state;
-  }
-  expect(state.phase).toBe('MAP');
-
-  // Row 5: Felony II (node_f3)
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: 'node_f3' }, roster).state;
-  state = playActiveCombat(state);
-  if (state.phase !== 'DRAFT') return state;
-  if (state.draftRelicOffer !== null) {
-    state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
-  }
-  state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: state.draftOffer[0] ?? '' }, roster).state;
-  expect(state.phase).toBe('MAP');
-
-  // Row 6: Boss trial_03
-  state = dispatchRun(state, { type: 'SELECT_NODE', nodeId: 'node_b1' }, roster).state;
-  state = playActiveCombat(state);
-  assertRunInvariants(state);
   return state;
 }
 
@@ -161,37 +112,89 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(badDraft.state).toBe(init.state);
   });
 
-  it('rolls decoupled judges onto trials and branches Row 3 into two distinct Felony matchups', () => {
-    const signatures = new Set<string>();
-    for (let seed = 1; seed <= 20; seed++) {
-      const { state } = createRunState(roster, { seed, archetype: 'INVESTIGATOR' });
-      const row3 = state.mapNodes.filter((n) => n.row === 3);
-      expect(row3.map((n) => n.id)).toEqual(['node_f1', 'node_f2']);
-      expect(row3[0]?.judgeRuleId).toBeDefined();
-      expect(row3[1]?.judgeRuleId).toBeDefined();
-      expect(row3[0]?.judgeRuleId).not.toBe(row3[1]?.judgeRuleId);
-      expect(row3[0]?.juryProfileId).toBeDefined();
-      expect(row3[1]?.juryProfileId).toBeDefined();
-      expect(row3[0]?.juryProfileId).not.toBe(row3[1]?.juryProfileId);
-      expect(row3[0]?.jurorSeatIds).toHaveLength(5);
-      expect(new Set(row3[0]?.jurorSeatIds).size).toBe(5);
-      expect(row3[1]?.jurorSeatIds).toHaveLength(5);
-      expect(row3[0]?.witnessTraitId).toBeDefined();
-      expect(row3[1]?.witnessTraitId).toBeDefined();
-      expect(row3[0]?.witnessTraitId).not.toBe(row3[1]?.witnessTraitId);
-      expect(row3[0]?.witnessId).toBeDefined();
-      expect(row3[1]?.witnessId).toBeDefined();
-      expect(row3[0]?.witnessId).not.toBe(row3[1]?.witnessId);
+  it('rolls decoupled judges, witnesses & continuous Markov DAG across seeds (1,000-seed fuzz test)', () => {
+    const docketSignatures = new Set<string>();
+    let sameTypeEdges = 0;
+    let alternatingEdges = 0;
+    let sawSingleNodeRow = false;
+    let sawFourNodeRow = false;
+    for (let seed = 1; seed <= 1000; seed++) {
+      const difficulty = seed % 2 === 0 ? 'SUPREME' : 'STANDARD';
+      const { state } = createRunState(roster, { seed, archetype: 'INVESTIGATOR', difficulty });
+      const nodeMap = new Map(state.mapNodes.map((n) => [n.id, n]));
 
-      const m1 = state.mapNodes.find((n) => n.id === 'node_m1');
-      const b1 = state.mapNodes.find((n) => n.id === 'node_b1');
-      signatures.add(
-        `${m1?.witnessId}/${m1?.judgeId}/${m1?.juryProfileId}/${m1?.witnessTraitId}|${row3[0]?.witnessId}/${row3[0]?.judgeId}/${row3[0]?.juryProfileId}/${row3[0]?.witnessTraitId}|${row3[1]?.witnessId}/${row3[1]?.judgeId}/${row3[1]?.juryProfileId}/${row3[1]?.witnessTraitId}|${b1?.witnessId}/${b1?.judgeId}/${b1?.juryProfileId}/${b1?.witnessTraitId}`,
-      );
+      // Every node reachable from node_m1 and terminates at node_b1 with zero dead-ends
+      const visited = new Set<string>();
+      const queue = ['node_m1'];
+      while (queue.length > 0) {
+        const id = queue.shift()!;
+        if (visited.has(id)) continue;
+        visited.add(id);
+        const node = nodeMap.get(id);
+        expect(node).toBeDefined();
+        if (node!.id !== 'node_b1') {
+          expect(node!.nextIds.length).toBeGreaterThan(0);
+        }
+        for (const nxt of node!.nextIds) {
+          expect(nodeMap.has(nxt)).toBe(true);
+          queue.push(nxt);
+        }
+      }
+      expect(visited.size).toBe(state.mapNodes.length);
+      expect(visited.has('node_b1')).toBe(true);
+
+      // Non-crossing edges check between consecutive rows + web row count guardrails (1–4)
+      for (let r = 1; r <= 6; r++) {
+        const rowNodes = state.mapNodes.filter((n) => n.row === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
+        expect(rowNodes.length).toBeGreaterThanOrEqual(1);
+        expect(rowNodes.length).toBeLessThanOrEqual(4);
+        if (rowNodes.length === 1) sawSingleNodeRow = true;
+        if (rowNodes.length === 4) sawFourNodeRow = true;
+        // Zero duplicate sibling witnesses inside the same vertical column
+        const rowWitnessIds = rowNodes
+          .filter((n) => n.kind === 'TRIAL' && n.witnessId)
+          .map((n) => n.witnessId!);
+        expect(new Set(rowWitnessIds).size).toBe(rowWitnessIds.length);
+        if (r < 6) {
+          const edges: Array<[number, number]> = [];
+          for (const a of rowNodes) {
+            for (const bid of a.nextIds) {
+              const b = nodeMap.get(bid)!;
+              edges.push([a.col ?? 0, b.col ?? 0]);
+              if ((a.kind === 'TRIAL') === (b.kind === 'TRIAL')) sameTypeEdges++;
+              else alternatingEdges++;
+            }
+          }
+          for (let i = 0; i < edges.length; i++) {
+            for (let j = i + 1; j < edges.length; j++) {
+              const [a1, b1] = edges[i]!;
+              const [a2, b2] = edges[j]!;
+              expect((a1 < a2 && b1 > b2) || (a1 > a2 && b1 < b2)).toBe(false);
+            }
+          }
+        }
+      }
+
+      // Guaranteed content across the continuous web
+      expect(state.mapNodes.some((n) => n.row >= 1 && n.row <= 6 && n.kind === 'TRIAL')).toBe(true);
+      expect(state.mapNodes.some((n) => n.isElite === true)).toBe(true);
+      expect(state.mapNodes.some((n) => n.kind === 'RECESS' || n.kind === 'PURGE')).toBe(true);
+
+      if (seed <= 30) {
+        docketSignatures.add(
+          state.mapNodes
+            .map((n) => `${n.row}.${n.col ?? 0}:${n.kind}:${n.isElite ? 'E' : ''}`)
+            .join('|'),
+        );
+      }
     }
-    expect(signatures.size).toBeGreaterThan(1);
+    expect(docketSignatures.size).toBeGreaterThanOrEqual(15);
+    expect(sawSingleNodeRow).toBe(true);
+    expect(sawFourNodeRow).toBe(true);
+    // Parent-aware Markov weighting keeps alternating edges well above same-type edges
+    expect(alternatingEdges).toBeGreaterThan(sameTypeEdges * 1.5);
 
-    // Selecting either trial node propagates its rolled witness, judge, jury profile, juror seats & witness trait into activeCombat
+    // Selecting trial node propagates rolled witness, judge, jury profile, juror seats & trait
     const init = createRunState(roster, { seed: 12345, archetype: 'STONEWALL' });
     const m1 = init.state.mapNodes.find((n) => n.id === 'node_m1');
     const entered = dispatchRun(init.state, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
@@ -212,15 +215,16 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       Math.round(32 * (m1?.witnessMaxMultiplier ?? 1)),
     );
     expect(entered.state.activeCombat?.targetJuryScore).toBe(
-      Math.round(94 * (m1?.juryTargetMultiplier ?? 1)),
+      Math.round(104 * (m1?.juryTargetMultiplier ?? 1)),
     );
     // Boss node always rolls a halfway Boss Twist and propagates it to combat
     const b1 = init.state.mapNodes.find((n) => n.id === 'node_b1');
     expect(b1?.bossTwistId).toBeDefined();
+    const preBoss = init.state.mapNodes.find((n) => n.nextIds.includes('node_b1'))!;
     const bossReady = {
       ...init.state,
-      currentNodeId: 'node_f3',
-      completedNodeIds: ['node_m1', 'node_e2', 'node_m2', 'node_f1', 'node_e3', 'node_f3'],
+      currentNodeId: preBoss.id,
+      completedNodeIds: ['node_m1', 'node_f1', preBoss.id],
     };
     const enteredBoss = dispatchRun(bossReady, { type: 'SELECT_NODE', nodeId: 'node_b1' }, roster);
     expect(enteredBoss.state.activeCombat?.bossTwistId).toBe(b1?.bossTwistId);
@@ -230,12 +234,17 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     const init = createRunState(roster, { seed: 555, archetype: 'INVESTIGATOR' });
     expect(init.state.sweat).toBe(0);
 
-    // Ensure node_e2 is a RELIC_CACHE for deterministic Recess option assertions
-    const forcedMap = init.state.mapNodes.map((n) =>
-      n.id === 'node_e2'
-        ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' }
-        : n,
-    );
+    const stopId = init.state.mapNodes.find((n) => n.id === 'node_m1')!.nextIds[0]!;
+    const nextAfterStop = init.state.mapNodes.find((n) => n.id === stopId)!.nextIds[0]!;
+    const forcedMap = init.state.mapNodes.map((n) => {
+      if (n.id === stopId) {
+        return { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' };
+      }
+      if (n.id === nextAfterStop) {
+        return { ...n, kind: 'TRIAL' as const, trialId: 'trial_01' };
+      }
+      return n;
+    });
     const baseState = { ...init.state, mapNodes: forcedMap };
 
     // Sweat 0 -> Recess option should NOT appear at Evidence Locker
@@ -247,7 +256,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     };
     const cleanLocker = dispatchRun(
       afterM1Clean,
-      { type: 'SELECT_NODE', nodeId: 'node_e2' },
+      { type: 'SELECT_NODE', nodeId: stopId },
       roster,
     );
     expect(cleanLocker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(false);
@@ -270,12 +279,12 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       roster,
     );
     expect(won.state.phase).toBe('DRAFT');
-    expect(won.state.sweat).toBe(9); // Math.floor(24 * 0.4)
+    expect(won.state.sweat).toBe(9);
     assertRunInvariants(won.state);
 
-    // Skip draft, visit Evidence Locker -> Take a Recess clears all 12 Sweat
+    // Skip draft, visit Evidence Locker -> Take a Recess clears all 9 Sweat
     const backToMap = dispatchRun(won.state, { type: 'SKIP_DRAFT' }, roster);
-    const locker = dispatchRun(backToMap.state, { type: 'SELECT_NODE', nodeId: 'node_e2' }, roster);
+    const locker = dispatchRun(backToMap.state, { type: 'SELECT_NODE', nodeId: stopId }, roster);
     expect(locker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(true);
 
     const rested = dispatchRun(
@@ -286,9 +295,9 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(rested.state.sweat).toBe(0);
     expect(rested.state.phase).toBe('MAP');
 
-    // Entering Trial 2 (node_m2) without resting carries the Sweat straight into combat
+    // Entering next trial without resting carries the Sweat straight into combat
     const skippedRest = dispatchRun(locker.state, { type: 'SKIP_EVENT' }, roster);
-    const trial2 = dispatchRun(skippedRest.state, { type: 'SELECT_NODE', nodeId: 'node_m2' }, roster);
+    const trial2 = dispatchRun(skippedRest.state, { type: 'SELECT_NODE', nodeId: nextAfterStop }, roster);
     expect(trial2.state.activeCombat?.sweat).toBe(9);
   });
 
@@ -325,43 +334,58 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     }
   });
 
-  it('assigns Felony II (node_f3) to the OTHER Felony witness regardless of Courtroom A or B', () => {
-    const init = createRunState(roster, { seed: 303, archetype: 'SHOWMAN' });
-    for (const chosenId of ['node_f1', 'node_f2'] as const) {
-      const ready = {
-        ...init.state,
-        currentNodeId: 'node_m2',
-        completedNodeIds: ['node_m1', 'node_e2', 'node_m2'],
-      };
-      const entered = dispatchRun(ready, { type: 'SELECT_NODE', nodeId: chosenId }, roster);
-      const foughtWitnessId = entered.state.activeCombat?.witnessId;
-      const nearWin = {
-        ...entered.state,
-        activeCombat: {
-          ...entered.state.activeCombat!,
-          juryScore: entered.state.activeCombat!.targetJuryScore - 1,
-          hand: [{ instanceId: 'fw1', cardId: 'sho_01' }],
-          energy: 3,
-        },
-      };
-      const won = dispatchRun(
-        nearWin,
-        { type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex: 0 } },
-        roster,
+  it('unseals adjacent stops on node entry and applies Case Heat to the Final Boss', () => {
+    const base = createRunState(roster, { seed: 42, archetype: 'INVESTIGATOR' }).state;
+    expect(base.caseHeat).toBe(0);
+
+    // Find a seed where a Row 1 node connects directly to a Sealed Row 2 node
+    let sealedState = base;
+    let entryId = '';
+    let sealedTargetId = '';
+    for (let seed = 1; seed <= 40; seed++) {
+      const candidate = createRunState(roster, { seed, archetype: 'INVESTIGATOR' }).state;
+      const sealedRow2 = candidate.mapNodes.find((n) => n.row === 2 && n.isSealedStop);
+      if (!sealedRow2) continue;
+      const parent = candidate.mapNodes.find(
+        (n) => n.row === 1 && n.nextIds.includes(sealedRow2.id),
       );
-      const f3 = won.state.mapNodes.find((n) => n.id === 'node_f3');
-      expect(f3?.witnessId).toBeDefined();
-      expect(f3?.witnessId).not.toBe(foughtWitnessId);
+      if (parent) {
+        sealedState = candidate;
+        entryId = parent.id;
+        sealedTargetId = sealedRow2.id;
+        break;
+      }
     }
+    expect(entryId).not.toBe('');
+    const afterM1 = { ...sealedState, currentNodeId: 'node_m1', completedNodeIds: ['node_m1'] };
+    const entered = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: entryId }, roster).state;
+    const unsealedTarget = entered.mapNodes.find((n) => n.id === sealedTargetId);
+    expect(unsealedTarget?.isSealedStop).toBe(false);
+
+    // Boss responds to positive (+15 Drama/Heat) and negative (+8% Jury/Heat) Case Heat
+    const preBoss = base.mapNodes.find((n) => n.nextIds.includes('node_b1'))!;
+    const bossHot = dispatchRun(
+      { ...base, caseHeat: 2, currentNodeId: preBoss.id, completedNodeIds: ['node_m1', preBoss.id] },
+      { type: 'SELECT_NODE', nodeId: 'node_b1' },
+      roster,
+    ).state;
+    const bossCold = dispatchRun(
+      { ...base, caseHeat: -1, currentNodeId: preBoss.id, completedNodeIds: ['node_m1', preBoss.id] },
+      { type: 'SELECT_NODE', nodeId: 'node_b1' },
+      roster,
+    ).state;
+    expect(bossHot.activeCombat!.drama).toBeGreaterThanOrEqual(30);
+    expect(bossCold.activeCombat!.targetJuryScore).toBeGreaterThan(
+      bossHot.activeCombat!.targetJuryScore,
+    );
   });
 
-  it('randomizes 4 distinct Docket stops per run and always guarantees at least 1 Relic stop', () => {
+  it('randomizes Docket stops across seeds and always guarantees a Relic stop in Leg 1/2 pools', () => {
     const signatures = new Set<string>();
     for (let seed = 1; seed <= 30; seed++) {
       const { state } = createRunState(roster, { seed, archetype: 'INVESTIGATOR' });
       const stops = state.mapNodes.filter((n) => n.kind !== 'TRIAL');
-      expect(stops).toHaveLength(4);
-      expect(new Set(stops.map((s) => s.kind)).size).toBe(4);
+      expect(stops.length).toBeGreaterThanOrEqual(5);
       expect(
         stops.some((s) => s.kind === 'RELIC_CACHE' || s.kind === 'PLEA_BARGAIN'),
       ).toBe(true);
@@ -402,15 +426,16 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     for (const archetype of roster.archetypes) {
       for (let seed = 1; seed <= 40; seed++) {
         const init = createRunState(roster, { seed, archetype }).state;
+        const stopId = init.mapNodes.find((n) => n.id === 'node_m1')!.nextIds[0]!;
         const afterM1 = {
           ...init,
           mapNodes: init.mapNodes.map((n) =>
-            n.id === 'node_e2' ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' } : n,
+            n.id === stopId ? { ...n, kind: 'RELIC_CACHE' as const, label: 'Evidence Locker' } : n,
           ),
           currentNodeId: 'node_m1',
           completedNodeIds: ['node_m1'],
         };
-        const stop = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: 'node_e2' }, roster).state;
+        const stop = dispatchRun(afterM1, { type: 'SELECT_NODE', nodeId: stopId }, roster).state;
         for (const opt of stop.eventOptions) {
           if (!opt.relicId) continue;
           const relic = roster.relics.find((r) => r.id === opt.relicId);

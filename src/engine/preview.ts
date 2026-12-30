@@ -4,6 +4,7 @@ import {
   computeShowmanTierBonus,
   computeUnplayedFineSweat,
   computeWitnessCrackBonus,
+  GOTCHA_JURY_PER_EVIDENCE,
 } from './combatMath';
 import {
   applyRelicContemptReduction,
@@ -17,6 +18,7 @@ import {
   getRelicWitnessBonusDamage,
 } from './relics';
 import type { CombatState } from './state';
+import { hasWitnessTrait } from './state';
 import { hasRelic } from './state';
 import type { EnemyIntent } from '../types/trials';
 
@@ -60,7 +62,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   let witnessDelta =
     (fx.witness ?? 0) + (fx.witnessPerSanction ?? 0) * projectedSanctions;
   witnessDelta += getRelicWitnessBonusDamage(state, witnessDelta);
-  if (witnessDelta < 0 && state.witnessTraitId === 'trait_coached' && state.witnessHitsThisTurn === 0) {
+  if (witnessDelta < 0 && hasWitnessTrait(state, 'trait_coached') && state.witnessHitsThisTurn === 0) {
     witnessDelta = Math.min(0, witnessDelta + 2);
   }
   const nextWitness = Math.max(
@@ -74,7 +76,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const dramaBeforeWitness = Math.max(0, Math.min(100, state.drama + preWitnessDramaDelta));
   const dramaDelta =
     preWitnessDramaDelta +
-    (witnessDelta < 0 && state.witnessTraitId === 'trait_over_actor' ? 5 : 0);
+    (witnessDelta < 0 && hasWitnessTrait(state, 'trait_over_actor') ? 5 : 0);
   const nextDrama = Math.max(0, Math.min(100, state.drama + dramaDelta));
   const willTriggerTotalCircus = state.drama < 100 && nextDrama === 100;
 
@@ -94,7 +96,7 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
   const willTriggerGotcha = isGotchaPayoff && state.evidenceStacks > 0;
   const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
   const gotchaBonusJury = willTriggerGotcha
-    ? state.evidenceStacks * 3 + getRelicGotchaJuryBonus(state) + juryGotchaBonus
+    ? state.evidenceStacks * GOTCHA_JURY_PER_EVIDENCE + getRelicGotchaJuryBonus(state) + juryGotchaBonus
     : 0;
 
   let evidenceDelta = fx.evidence ?? 0;
@@ -196,7 +198,7 @@ export interface IntentPreview {
 }
 
 export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): IntentPreview {
-  const hotHeaded = state.witnessTraitId === 'trait_hot_headed';
+  const hotHeaded = hasWitnessTrait(state, 'trait_hot_headed');
   const baseSweat = computeBaseEnemySweat(state, intent);
   let incoming = baseSweat;
   const halvedByCrack = state.witnessBroken && incoming > 0;
