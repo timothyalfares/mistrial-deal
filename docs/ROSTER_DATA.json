@@ -236,7 +236,7 @@
       "id": "juror_skeptic",
       "name": "Cynical Mechanic",
       "shortLabel": "-8W",
-      "effectSummary": "-8 Witness Poise when won over."
+      "effectSummary": "-8 Witness Nerve when won over."
     },
     {
       "id": "juror_shield",
@@ -249,19 +249,19 @@
     {
       "id": "trait_nervous",
       "name": "Nervous",
-      "summary": "Starts with 25% less poise.",
+      "summary": "Starts with 25% less nerve.",
       "maxWitnessMultiplier": 0.75
     },
     {
       "id": "trait_smug",
       "name": "Smug",
-      "summary": "Starts with 25% more poise, but Cracking gives +5 extra Jury.",
+      "summary": "Starts with 25% more nerve, but Cracking gives +5 extra Jury.",
       "maxWitnessMultiplier": 1.25
     },
     {
       "id": "trait_coached",
       "name": "Well-Coached",
-      "summary": "First Witness hit each turn deals 2 less poise damage."
+      "summary": "First Witness hit each turn deals 2 less nerve damage."
     },
     {
       "id": "trait_loose_lips",
@@ -372,7 +372,7 @@
       "id": "wit_derek",
       "name": "Barista Derek",
       "tier": "MISDEMEANOR",
-      "portraitPath": "/assets/witness_derek.svg",
+      "portraitPath": "/assets/witness_derek.jpg",
       "idleQuote": "“He said ‘no foam’ with an aggressive aura.”",
       "caseTitle": "The Oat-Milk Assault",
       "prosecutorName": "ADA Chad Vance",
@@ -386,7 +386,7 @@
       "id": "wit_martha",
       "name": "Cat-Shelter Martha",
       "tier": "MISDEMEANOR",
-      "portraitPath": "/assets/witness_martha.svg",
+      "portraitPath": "/assets/witness_martha.jpg",
       "idleQuote": "“Mr. Whiskers has a clean criminal record!”",
       "caseTitle": "The Trespassing Ferret",
       "prosecutorName": "ADA Chad Vance",
@@ -400,7 +400,7 @@
       "id": "wit_sienna",
       "name": "Wellness Guru Sienna",
       "tier": "FELONY",
-      "portraitPath": "/assets/witness_sienna.svg",
+      "portraitPath": "/assets/witness_sienna.jpg",
       "idleQuote": "“The subpoena has really toxic energy.”",
       "caseTitle": "The Crystal Cure Fraud",
       "prosecutorName": "Prosecutor Evelyn Cross",
@@ -415,7 +415,7 @@
       "id": "wit_sal",
       "name": "Towing Boss Sal",
       "tier": "FELONY",
-      "portraitPath": "/assets/witness_sal.svg",
+      "portraitPath": "/assets/witness_sal.jpg",
       "idleQuote": "“Storage fees start before you park, pal.”",
       "caseTitle": "The Impound-Lot Cartel",
       "prosecutorName": "Prosecutor Evelyn Cross",
@@ -430,7 +430,7 @@
       "id": "wit_sterling",
       "name": "Senator Sterling III",
       "tier": "BOSS",
-      "portraitPath": "/assets/witness_sterling.svg",
+      "portraitPath": "/assets/witness_sterling.jpg",
       "idleQuote": "“Rules are a fascinating hobby for poor people.”",
       "caseTitle": "The Yacht-Tax Immunity",
       "prosecutorName": "DA Victoria Sterling",
@@ -451,7 +451,7 @@
     {
       "id": "twist_surprise_witness",
       "name": "Surprise Rebuttal!",
-      "summary": "Witness regains full Poise with +10 Max Poise."
+      "summary": "Witness regains full Nerve with +10 Max Nerve."
     },
     {
       "id": "twist_media_leak",
@@ -476,7 +476,7 @@
     {
       "id": "twist_emergency_recess",
       "name": "Emergency Recess!",
-      "summary": "Witness recovers 15 Poise, Contempt resets to 0, and you gain +6 Block."
+      "summary": "Witness recovers 15 Nerve, Contempt resets to 0, and you gain +6 Block."
     }
   ],
   "mediaHeadlines": [
@@ -498,8 +498,8 @@
         "Subreddit Solves Case Overnight!",
         "Docuseries Crew Spotted Outside!"
       ],
-      "summary": "Witness has -20% Max Poise, start with +1 Evidence.",
-      "statTag": "-20% POISE · +1 EVIDENCE",
+      "summary": "Witness has -20% Max Nerve, start with +1 Evidence.",
+      "statTag": "-20% NERVE · +1 EVIDENCE",
       "witnessMaxMultiplier": 0.8,
       "startingEvidence": 1
     },

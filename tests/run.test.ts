@@ -180,6 +180,23 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       expect(state.mapNodes.some((n) => n.isElite === true)).toBe(true);
       expect(state.mapNodes.some((n) => n.kind === 'RECESS' || n.kind === 'PURGE')).toBe(true);
 
+      // Zero repeat witnesses along ANY connected path (a ->+ b) from Start to Boss
+      for (const a of state.mapNodes) {
+        if (a.kind !== 'TRIAL' || !a.witnessId) continue;
+        const seen = new Set<string>();
+        const stack = [...a.nextIds];
+        while (stack.length > 0) {
+          const bid = stack.pop()!;
+          if (seen.has(bid)) continue;
+          seen.add(bid);
+          const b = nodeMap.get(bid)!;
+          if (b.kind === 'TRIAL' && b.witnessId) {
+            expect(b.witnessId).not.toBe(a.witnessId);
+          }
+          for (const nxt of b.nextIds) stack.push(nxt);
+        }
+      }
+
       if (seed <= 30) {
         docketSignatures.add(
           state.mapNodes

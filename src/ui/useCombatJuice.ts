@@ -167,7 +167,7 @@ export function useCombatJuice(
       popups.push({ id: makeId('jury'), text: `+${dJury} Jury`, tone: 'jury', slot: 'jury' });
     }
     if (dPoise < 0) {
-      popups.push({ id: makeId('poise'), text: `${dPoise} Poise`, tone: 'witness', slot: 'witness' });
+      popups.push({ id: makeId('poise'), text: `${dPoise} Nerve`, tone: 'witness', slot: 'witness' });
     }
     if (dSweat > 0) {
       popups.push({ id: makeId('sweat'), text: `+${dSweat} Sweat`, tone: 'sweat', slot: 'sweat' });

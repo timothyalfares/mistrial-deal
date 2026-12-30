@@ -698,7 +698,13 @@ export function buildDocketMap(
   let juryCursor = 1;
   let traitCursor = 1;
   const assignedWitnessById = new Map<string, string>();
-  if (witnessM1) assignedWitnessById.set('node_m1', witnessM1.id);
+  const ancestorWitnessIdsById = new Map<string, Set<string>>();
+  if (witnessM1) {
+    assignedWitnessById.set('node_m1', witnessM1.id);
+    ancestorWitnessIdsById.set('node_m1', new Set([witnessM1.id]));
+  } else {
+    ancestorWitnessIdsById.set('node_m1', new Set());
+  }
 
   const webNodes: DocketNode[] = [];
   for (let r = 1; r <= LAST_ROW - 1; r++) {
@@ -708,22 +714,61 @@ export function buildDocketMap(
     const rowUsedWitnessIds = new Set<string>();
 
     for (const d of rows[r]!) {
+      // Transitive union of all witness IDs reachable along ANY path leading into `d`
+      const ancestors = new Set<string>();
+      for (const pid of d.prevIds) {
+        const pSet = ancestorWitnessIdsById.get(pid);
+        if (pSet) {
+          for (const wid of pSet) ancestors.add(wid);
+        }
+      }
       // ~38% of stops beyond row 1 start sealed until a connected parent is cleared
       const isSealedStop = r >= 2 && rand() < 0.38;
 
       if (d.kind === 'TRIAL') {
-        const isElite = d.isElite;
         const parentWitnessIds = new Set(
           d.prevIds.map((pid) => assignedWitnessById.get(pid)).filter(Boolean),
         );
-        const witness =
-          wPool.find((w) => !parentWitnessIds.has(w.id) && !rowUsedWitnessIds.has(w.id)) ??
-          wPool.find((w) => !parentWitnessIds.has(w.id)) ??
-          wPool[0];
-        if (witness) {
-          assignedWitnessById.set(d.id, witness.id);
-          rowUsedWitnessIds.add(witness.id);
+        const unusedByAncestors = wPool.filter(
+          (w) => !ancestors.has(w.id) && !rowUsedWitnessIds.has(w.id),
+        );
+        // If every witness in this tier is already reachable on an ancestor path OR used by a sibling
+        // in this row, convert this node into a utility stop so a player NEVER repeats the same case.
+        if (unusedByAncestors.length === 0) {
+          const parentKinds = new Set(d.prevIds.map((pid) => byId.get(pid)?.kind));
+          const pool = NON_TRIAL_KINDS.filter((k) => !parentKinds.has(k));
+          const fallbackKind = pickOne(pool.length > 0 ? pool : NON_TRIAL_KINDS);
+          d.kind = fallbackKind;
+          d.isTrial = false;
+          d.isElite = false;
+          ancestorWitnessIdsById.set(d.id, ancestors);
+          const def = stopByKind(fallbackKind);
+          webNodes.push(
+            attachIncident({
+              id: d.id,
+              row: d.row,
+              col: d.col,
+              heatDelta: HEAT_BY_KIND[fallbackKind],
+              kind: fallbackKind,
+              label: def.label,
+              subtitle: def.subtitle,
+              ...(isSealedStop ? { isSealedStop: true } : {}),
+              nextIds: [...d.nextIds],
+            }),
+          );
+          continue;
         }
+
+        const isElite = d.isElite;
+        const witness =
+          unusedByAncestors.find((w) => !rowUsedWitnessIds.has(w.id) && !parentWitnessIds.has(w.id)) ??
+          unusedByAncestors.find((w) => !rowUsedWitnessIds.has(w.id)) ??
+          unusedByAncestors[0]!;
+        assignedWitnessById.set(d.id, witness.id);
+        rowUsedWitnessIds.add(witness.id);
+        const nextAncestors = new Set(ancestors);
+        nextAncestors.add(witness.id);
+        ancestorWitnessIdsById.set(d.id, nextAncestors);
 
         const judge = firstRoll.value[judgeCursor++ % firstRoll.value.length];
         const jury = juryRoll.value[juryCursor++ % juryRoll.value.length];
@@ -777,6 +822,7 @@ export function buildDocketMap(
         }
         webNodes.push(trialNode);
       } else {
+        ancestorWitnessIdsById.set(d.id, ancestors);
         const def = stopByKind(d.kind);
         const stopNode = attachIncident({
           id: d.id,
@@ -791,6 +837,32 @@ export function buildDocketMap(
         });
         webNodes.push(stopNode);
       }
+    }
+  }
+
+  // If the sole Hostile Witness trial was converted due to ancestor exhaustion,
+  // promote an existing deep Trial (or row 1-2 Trial) so every run still features 1 Hostile Witness.
+  if (!webNodes.some((n) => n.isElite)) {
+    const promoteIdx =
+      webNodes.findIndex((n) => n.kind === 'TRIAL' && n.row >= 3) !== -1
+        ? webNodes.findIndex((n) => n.kind === 'TRIAL' && n.row >= 3)
+        : webNodes.findIndex((n) => n.kind === 'TRIAL');
+    if (promoteIdx !== -1) {
+      const target = webNodes[promoteIdx]!;
+      const secondTrait =
+        traitRoll.value.find((t) => t.id !== target.witnessTraitId) ?? traitRoll.value[0];
+      const baseTrait =
+        traitRoll.value.find((t) => t.id === target.witnessTraitId) ?? traitRoll.value[0];
+      let promoted: DocketNode = {
+        ...target,
+        isElite: true,
+        guaranteedRareDraft: true,
+        heatDelta: 2,
+        subtitle: `${target.subtitle.replace(/ · Hostile Witness$/, '')} · Hostile Witness`,
+      };
+      promoted = withWitnessTrait(promoted, baseTrait, secondTrait);
+      promoted = withTierScale(promoted, 1.18, 1.24);
+      webNodes[promoteIdx] = promoted;
     }
   }
 
@@ -1075,7 +1147,7 @@ function buildEventOptions(
       options.push({
         id: 'notarize_card',
         label: 'Notarize a Card (+)',
-        description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Poise or +1 Evidence).',
+        description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Nerve or +1 Evidence).',
         opensUpgrade: true,
       });
     }
@@ -1102,7 +1174,7 @@ function buildEventOptions(
         {
           id: 'notarize_card',
           label: 'Notarize a Card (+)',
-          description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Poise or +1 Evidence).',
+          description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Nerve or +1 Evidence).',
           opensUpgrade: true,
         },
       ],
@@ -1156,7 +1228,7 @@ function buildEventOptions(
     options.push({
       id: 'notarize_card',
       label: 'Notarize a Card (+)',
-      description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Poise or +1 Evidence).',
+      description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Nerve or +1 Evidence).',
       opensUpgrade: true,
     });
   }

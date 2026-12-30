@@ -21,81 +21,51 @@ interface GuideSlide {
 const SLIDES: GuideSlide[] = [
   {
     id: 'goal',
-    title: 'Win the Jury First',
+    title: 'Win Over the Jury',
     accent: 'verdict',
     icon: <ScaleIcon size={20} />,
     body: (
       <>
-        Fill the <strong>Jury</strong> meter before your <strong>Sweat</strong> hits max.
+        Fill the <strong>Jury</strong> bar before your <strong>Sweat</strong> fills up.
       </>
     ),
     extra: (
       <div className="guide-callout">
         <ShieldIcon size={14} />
         <span>
-          <strong>Block</strong> absorbs incoming Sweat. Winning beats losing on a tie.
+          <strong>Block</strong> shields you from incoming Sweat. Ties count as a win!
         </span>
       </div>
     ),
   },
   {
     id: 'poise',
-    title: 'Crack the Witness',
+    title: 'Make ’Em Crack',
     accent: 'stonewall',
     icon: <ShieldIcon size={20} />,
     body: (
       <>
-        Lower Witness <strong>Poise</strong> to <strong>0</strong> to <strong>CRACK</strong> them.
+        Drop a witness&apos;s <strong>Nerve</strong> to <strong>0</strong> to rattle them.
       </>
     ),
     extra: (
       <div className="guide-callout">
         <BoltIcon size={14} />
         <span>
-          Instant <strong>+10 Jury</strong> burst and their next Sweat attack is <strong>halved</strong>.
+          You score an instant <strong>+10 Jury</strong> boost, and their next attack is{' '}
+          <strong>cut in half</strong>.
         </span>
       </div>
     ),
   },
   {
     id: 'meters',
-    title: 'Combos & Risk Meters',
+    title: 'Big Moves, Big Risk',
     accent: 'drama',
     icon: <FlameIcon size={20} />,
     body: (
       <>
-        Stack <strong>Evidence</strong> for <strong>GOTCHA!</strong> (+2 Jury/stack), or dance in
-        and out of <strong>Drama 100</strong>.
-      </>
-    ),
-    extra: (
-      <div className="guide-chip-list">
-        <div className="guide-callout guide-callout--drama">
-          <FlameIcon size={14} />
-          <span>
-            <strong>Drama 100 (TOTAL CIRCUS):</strong> +50% Jury <em>and</em> +50% enemy Sweat.{' '}
-            <strong>Cash Out</strong> resets Drama to 0 for Block, Jury, or Sweat relief.
-          </span>
-        </div>
-        <div className="guide-callout guide-callout--chaos">
-          <AlertIcon size={14} />
-          <span>
-            <strong>Contempt 100%:</strong> Adds a Fine curse (1 Energy &amp; 2 Sweat to clear, or +3
-            Sweat left in hand).
-          </span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: 'turn',
-    title: 'Your Turn & Keywords',
-    accent: 'gold',
-    icon: <GavelIcon size={20} />,
-    body: (
-      <>
-        Spend <strong>Energy (3/turn)</strong>, check the Witness&apos;s <strong>next move</strong>,
-        then tap <strong>End Turn</strong>.
+        Play flashy combos — just keep an eye on the Judge!
       </>
     ),
     extra: (
@@ -103,22 +73,49 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout">
           <BoltIcon size={14} />
           <span>
-            <strong>Exhaust</strong> removes a card for the trial. <strong>Next Turn −1 Energy</strong>{' '}
-            borrows Energy for a clutch turn.
+            <strong>Evidence &amp; GOTCHA!:</strong> Stack Evidence to fire off huge Jury combos.
+          </span>
+        </div>
+        <div className="guide-callout guide-callout--drama">
+          <FlameIcon size={14} />
+          <span>
+            <strong>Drama (Hype):</strong> At 100, everyone hits harder. Cash it out anytime to
+            recover.
+          </span>
+        </div>
+        <div className="guide-callout guide-callout--chaos">
+          <AlertIcon size={14} />
+          <span>
+            <strong>Contempt:</strong> Push the Judge too far and you&apos;ll get stuck with a Fine
+            card.
+          </span>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: 'turn',
+    title: 'You’re All Set!',
+    accent: 'gold',
+    icon: <GavelIcon size={20} />,
+    body: (
+      <>
+        You get <strong>3 Energy</strong> each turn. Peek at the witness&apos;s next move, play your
+        hand, and hit <strong>End Turn</strong>.
+      </>
+    ),
+    extra: (
+      <div className="guide-chip-list">
+        <div className="guide-callout">
+          <FlameIcon size={14} />
+          <span>
+            <strong>Wrap it up:</strong> If a trial drags to Turn 8, attacks start hitting harder.
           </span>
         </div>
         <div className="guide-callout">
           <ScaleIcon size={14} />
           <span>
-            <strong>Closing Arguments (Turn 8+):</strong> +25% Jury, enemy Sweat ramps{' '}
-            <strong>+3/turn</strong> (+3, +6, +9…).
-          </span>
-        </div>
-        <div className="guide-callout">
-          <ScaleIcon size={14} />
-          <span>
-            <strong>Neutral</strong> cards fit any deck. Tap any meter or <strong>?</strong>{' '}
-            anytime to inspect rules.
+            Tap any meter or the <strong>?</strong> button anytime for a quick refresher.
           </span>
         </div>
       </div>

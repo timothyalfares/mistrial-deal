@@ -119,7 +119,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.witness !== undefined && fx.witness !== 0) {
     items.push({
-      text: `${fx.witness} Witness Poise`,
+      text: `${fx.witness} Witness Nerve`,
       tone: 'witness',
       metric: 'witness',
     });

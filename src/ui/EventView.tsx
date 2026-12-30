@@ -14,14 +14,14 @@ function summarizeUpgradeDiff(base: AnyCardDefinition, upgraded: AnyCardDefiniti
   const pairs: Array<[string, number | undefined, number | undefined]> = [
     ['Jury', base.effects.jury, upgraded.effects.jury],
     ['Block', base.effects.block, upgraded.effects.block],
-    ['Poise', base.effects.witness, upgraded.effects.witness],
+    ['Nerve', base.effects.witness, upgraded.effects.witness],
     ['Ev.', base.effects.evidence, upgraded.effects.evidence],
     ['Drama', base.effects.drama, upgraded.effects.drama],
     ['Contempt', base.effects.contempt, upgraded.effects.contempt],
     ['Draw', base.effects.draw, upgraded.effects.draw],
     ['Sweat', base.effects.sweat, upgraded.effects.sweat],
     ['Jury/S', base.effects.juryPerSanction, upgraded.effects.juryPerSanction],
-    ['Poise/S', base.effects.witnessPerSanction, upgraded.effects.witnessPerSanction],
+    ['Nerve/S', base.effects.witnessPerSanction, upgraded.effects.witnessPerSanction],
     ['Block/S', base.effects.blockPerSanction, upgraded.effects.blockPerSanction],
     ['Circus+', base.effects.bonusAtTotalCircus, upgraded.effects.bonusAtTotalCircus],
   ];

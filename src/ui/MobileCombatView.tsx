@@ -808,7 +808,7 @@ export function MobileCombatView({
             )}
             <span className="detail-quote">{witnessQuote}</span>
             <span>
-              Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+{crackBonus} Jury, next attack halved).
+              Nerve: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. At 0, witness is <strong>CRACKED</strong> (+{crackBonus} Jury, next attack halved).
             </span>
           </div>
           {(state.judgeName ?? trial.judgeName) && (state.judgeRuleSummary ?? trial.judgeRuleSummary) && (

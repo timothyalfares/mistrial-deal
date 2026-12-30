@@ -173,7 +173,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
           <span className="detail-label">Testimony</span>
           <span className="detail-quote">{witnessQuote}</span>
           <span>
-            Poise: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. Drop to 0 to <strong>CRACK</strong> (+{crackBonus} Jury &amp; halve next Sweat attack).
+            Nerve: <strong>{state.witnessCredibility} / {state.maxWitnessCredibility}</strong>. Drop to 0 to <strong>CRACK</strong> (+{crackBonus} Jury &amp; halve next Sweat attack).
           </span>
         </div>
         {nextIntent && (

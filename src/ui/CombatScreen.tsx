@@ -836,7 +836,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 )}
               </div>
               <div className="witness-poise-row">
-                <span>{state.witnessBroken ? 'CRACKED' : 'Poise'}</span>
+                <span>{state.witnessBroken ? 'CRACKED' : 'Nerve'}</span>
                 <div className="meter-track">
                   <div
                     className="meter-fill meter-fill--witness"

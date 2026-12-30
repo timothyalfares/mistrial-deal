@@ -62,17 +62,22 @@ const MUTATOR_LABEL: Record<TrackMutatorId, string> = {
   RECOVERY: '-6 Sweat',
 };
 
-// Evidence board geometry (fits cleanly inside iPhone 14 Pro height; single-axis ↔ swipe)
-const COL_STEP = 140;
-const LANE_STEP = 104;
-const PAD_X = 72;
-const PAD_Y = 66;
-
-function getPinDimensions(node: DocketNode): { w: number; h: number; anchorY: number } {
+function getPinDimensions(
+  node: DocketNode,
+  compact: boolean,
+): { w: number; h: number } {
   const isBoss = node.nextIds.length === 0;
-  if (isBoss) return { w: 112, h: 94, anchorY: -42 };
-  if (node.kind === 'TRIAL') return { w: 108, h: 86, anchorY: -38 };
-  return { w: 104, h: 68, anchorY: -29 };
+  const isOpener = node.row === 0;
+  if (compact) {
+    if (isBoss) return { w: 214, h: 96 };
+    if (isOpener) return { w: 206, h: 92 };
+    if (node.kind === 'TRIAL') return { w: 76, h: 92 };
+    return { w: 74, h: 62 };
+  }
+  if (isBoss) return { w: 256, h: 106 };
+  if (isOpener) return { w: 246, h: 100 };
+  if (node.kind === 'TRIAL') return { w: 112, h: 128 };
+  return { w: 108, h: 68 };
 }
 
 function hashNode(str: string): number {
@@ -87,7 +92,8 @@ function hashNode(str: string): number {
 function shortSurname(fullName: string | undefined): string {
   if (!fullName) return '';
   const parts = fullName.trim().split(/\s+/);
-  return parts[parts.length - 1] ?? fullName;
+  const last = parts[parts.length - 1] ?? fullName;
+  return last === 'III' && parts.length >= 2 ? (parts[parts.length - 2] ?? last) : last;
 }
 
 function NodeKindIcon({ kind }: { kind: DocketNode['kind'] }) {
@@ -171,8 +177,27 @@ export function DocketMapView({
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
   const [inspectNodeId, setInspectNodeId] = useState<string | null>(null);
-  const [hasScrolled, setHasScrolled] = useState(false);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [boardWidth, setBoardWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(320, Math.min(720, window.innerWidth - 32)) : 620,
+  );
+  const shellInnerRef = useRef<HTMLDivElement | null>(null);
+
+  // Measure actual inner board width so all 4 vertical lanes fit cleanly with zero horizontal scroll
+  useEffect(() => {
+    const el = shellInnerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = Math.max(320, Math.floor(el.clientWidth));
+      setBoardWidth((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isCompact = boardWidth < 500;
 
   const selectableIds = useMemo(() => new Set(getSelectableNodeIds(runState)), [runState]);
   const completedSet = useMemo(() => new Set(runState.completedNodeIds), [runState.completedNodeIds]);
@@ -185,9 +210,16 @@ export function DocketMapView({
     [roster.witnesses],
   );
 
-  // Compute hand-pinned board coordinates (supports new `col` DAG maps and legacy saves)
-  const { posById, maxRow, boardW, boardH } = useMemo(() => {
+  // Top → Bottom vertical board coordinates (zero horizontal scroll!)
+  const { posById, maxRow, boardH, bossY } = useMemo(() => {
     const maxR = Math.max(0, ...runState.mapNodes.map((n) => n.row));
+    const padX = isCompact ? 48 : 88;
+    const padTop = isCompact ? 76 : 84;
+    const padBottom = isCompact ? 72 : 78;
+    const rowStep = isCompact ? 166 : 184;
+    const bossExtraGap = 52;
+    const colStep = (boardWidth - padX * 2) / 3;
+
     const grouped = new Map<number, DocketNode[]>();
     for (const n of runState.mapNodes) {
       const list = grouped.get(n.row) ?? [];
@@ -205,10 +237,13 @@ export function DocketMapView({
             : fallbackCount === 1
               ? 1.5
               : (idx / Math.max(1, fallbackCount - 1)) * 3;
-        const jitterY = r > 0 && r < maxR ? (hashNode(`${n.id}:jy`) - 0.5) * 8 : 0;
+        const isSpine = r === 0 || r === maxR;
+        const extraY = r === maxR ? bossExtraGap : 0;
+        const jitterX = !isSpine ? (hashNode(`${n.id}:jx`) - 0.5) * (isCompact ? 4 : 10) : 0;
+        const jitterY = !isSpine ? (hashNode(`${n.id}:jy`) - 0.5) * (isCompact ? 6 : 10) : 0;
         pos.set(n.id, {
-          x: PAD_X + r * COL_STEP,
-          y: PAD_Y + col * LANE_STEP + jitterY,
+          x: isSpine ? boardWidth / 2 : padX + col * colStep + jitterX,
+          y: padTop + r * rowStep + extraY + jitterY,
         });
       });
     }
@@ -216,33 +251,27 @@ export function DocketMapView({
     return {
       posById: pos,
       maxRow: maxR,
-      boardW: PAD_X * 2 + maxR * COL_STEP,
-      boardH: PAD_Y * 2 + 3 * LANE_STEP,
+      boardH: padTop + maxR * rowStep + bossExtraGap + padBottom,
+      bossY: padTop + maxR * rowStep + bossExtraGap,
     };
-  }, [runState.mapNodes]);
+  }, [runState.mapNodes, boardWidth, isCompact]);
 
   const reachableIds = useMemo(
     () => computeReachableSet(Array.from(selectableIds), nodeById),
     [selectableIds, nodeById],
   );
 
-  // Smoothly auto-scroll horizontally to bring the next selectable column into view
+  // Smoothly scroll vertically to keep the next selectable row in view
   useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-    const firstAvail = runState.mapNodes.find((n) => selectableIds.has(n.id));
-    if (!firstAvail) return;
-    const pt = posById.get(firstAvail.id);
-    if (!pt) return;
-    const targetLeft = Math.max(0, pt.x - container.clientWidth * 0.42);
+    if (runState.completedNodeIds.length === 0) return;
     const raf = window.requestAnimationFrame(() => {
-      container.scrollTo({
-        left: targetLeft,
-        behavior: runState.completedNodeIds.length > 0 ? 'smooth' : 'auto',
-      });
+      const target = shellInnerRef.current?.querySelector<HTMLElement>('.wall-pin--available');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [runState.completedNodeIds.length, runState.currentNodeId, selectableIds, posById, runState.mapNodes]);
+  }, [runState.completedNodeIds.length, runState.currentNodeId]);
 
   const activeRelic = activeRelicId ? (getRelicById(roster, activeRelicId) ?? null) : null;
   const inspectNode = inspectNodeId ? (nodeById.get(inspectNodeId) ?? null) : null;
@@ -274,7 +303,7 @@ export function DocketMapView({
 
   const totalStops = maxRow + 1;
 
-  // Build sagging catenary SVG yarn edges anchored to each node's pushpin/tape head
+  // Vertical Top→Bottom yarn curves anchored cleanly from parent bottom edge to child top pushpin
   const edges = useMemo(() => {
     const list: Array<{
       key: string;
@@ -284,23 +313,21 @@ export function DocketMapView({
     for (const a of runState.mapNodes) {
       const p1 = posById.get(a.id);
       if (!p1) continue;
-      const d1 = getPinDimensions(a);
+      const d1 = getPinDimensions(a, isCompact);
       for (const bid of a.nextIds) {
         const b = nodeById.get(bid);
         const p2 = posById.get(bid);
         if (!b || !p2) continue;
-        const d2 = getPinDimensions(b);
+        const d2 = getPinDimensions(b, isCompact);
 
         const x1 = p1.x;
-        const y1 = p1.y + d1.anchorY;
+        const y1 = p1.y + d1.h / 2 - 2;
         const x2 = p2.x;
-        const y2 = p2.y + d2.anchorY;
-        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const y2 = p2.y - d2.h / 2 + 2;
         const edgeKey = `${a.id}->${b.id}`;
-        const sag = 10 + Math.min(22, dist * 0.085) + (hashNode(edgeKey) - 0.3) * 8;
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2 + sag;
-        const d = `M ${x1} ${y1} Q ${mx} ${my}, ${x2} ${y2}`;
+        const midY = (y1 + y2) / 2;
+        const sway = (hashNode(edgeKey) - 0.5) * (isCompact ? 10 : 18);
+        const d = `M ${x1} ${y1} C ${x1 + sway} ${midY}, ${x2 - sway} ${midY}, ${x2} ${y2}`;
 
         let state: 'taken' | 'available' | 'future' | 'skipped' = 'skipped';
         if (completedSet.has(a.id) && completedSet.has(b.id)) {
@@ -315,7 +342,7 @@ export function DocketMapView({
     }
     const order = { skipped: 0, future: 1, taken: 2, available: 3 };
     return list.sort((x, y) => order[x.state] - order[y.state]);
-  }, [runState.mapNodes, runState.currentNodeId, posById, nodeById, completedSet, selectableIds, reachableIds]);
+  }, [runState.mapNodes, runState.currentNodeId, posById, nodeById, completedSet, selectableIds, reachableIds, isCompact]);
 
   const handlePinClick = (node: DocketNode) => {
     onPlaySfx?.('modal_open');
@@ -328,12 +355,14 @@ export function DocketMapView({
     return <span className="wall-heat-chip">0</span>;
   };
 
-  // Boss zone divider position
-  const bossStartX = PAD_X + (maxRow - 0.5) * COL_STEP;
+  const bossLineY = bossY - getPinDimensions(
+    runState.mapNodes.find((n) => n.nextIds.length === 0) ?? runState.mapNodes[0]!,
+    isCompact,
+  ).h / 2 - 22;
 
   return (
     <div className="run-screen run-screen--docket">
-      <div className="run-container run-container--docket">
+      <div className="run-container run-container--docket run-container--docket-vert">
         <header className="run-header docket-header">
           <div className="docket-hdr-top">
             <div className="brand-lockup">
@@ -434,37 +463,28 @@ export function DocketMapView({
             <span className="brass-corner brass-corner--bl" aria-hidden="true" />
             <span className="brass-corner brass-corner--br" aria-hidden="true" />
 
-            <div
-              ref={scrollRef}
-              className="evidence-board-scroll"
-              onScroll={() => {
-                if (!hasScrolled) setHasScrolled(true);
-              }}
-            >
-              <div
-                className="evidence-board-canvas"
-                style={{ width: `${boardW}px`, height: `${boardH}px` }}
-              >
-                {/* Zone dividers & taped header labels (minimal: Start & Boss only) */}
-                <span
-                  className="wall-zone-divider wall-zone-divider--boss"
-                  style={{ left: `${bossStartX}px` }}
-                  aria-hidden="true"
-                />
-
-                <span className="wall-zone-tab" style={{ left: `${PAD_X - 24}px`, transform: 'rotate(-2deg)' }}>
+            <div ref={shellInnerRef} className="evidence-board-vertical">
+              <div className="evidence-board-canvas" style={{ width: '100%', height: `${boardH}px` }}>
+                {/* Minimal START & BOSS markers */}
+                <span className="wall-zone-tab wall-zone-tab--center" style={{ top: '10px' }}>
                   Start
                 </span>
+
                 <span
-                  className="wall-zone-tab wall-zone-tab--boss"
-                  style={{ left: `${PAD_X + maxRow * COL_STEP - 22}px`, transform: 'rotate(2deg)' }}
+                  className="wall-zone-divider-horiz"
+                  style={{ top: `${bossLineY}px` }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="wall-zone-tab wall-zone-tab--boss wall-zone-tab--center"
+                  style={{ top: `${bossLineY - 10}px` }}
                 >
                   Boss
                 </span>
 
-                {/* Sagging catenary SVG yarn lines + shadow layer */}
+                {/* Vertical yarn lines + shadows */}
                 <svg
-                  width={boardW}
+                  width={boardWidth}
                   height={boardH}
                   className="board-edges-svg"
                   aria-hidden="true"
@@ -475,7 +495,7 @@ export function DocketMapView({
                       <path
                         key={`sh_${edge.key}`}
                         d={edge.d}
-                        transform="translate(0,3)"
+                        transform="translate(0,2)"
                         className="board-edge board-edge--shadow"
                       />
                     ))}
@@ -492,7 +512,7 @@ export function DocketMapView({
                 {runState.mapNodes.map((node) => {
                   const pt = posById.get(node.id);
                   if (!pt) return null;
-                  const dims = getPinDimensions(node);
+                  const dims = getPinDimensions(node, isCompact);
                   const isDone = completedSet.has(node.id);
                   const isCurrent = node.id === runState.currentNodeId;
                   const isAvail = selectableIds.has(node.id);
@@ -502,7 +522,7 @@ export function DocketMapView({
                   const isMasked = Boolean(node.isSealedStop && !isAvail && !isDone);
                   const isReachable = isDone || isAvail || reachableIds.has(node.id);
                   const heat = getHeatDelta(node);
-                  const tilt = ((hashNode(node.id) - 0.5) * 6.0).toFixed(2);
+                  const tilt = isOpener || isBoss ? '0' : ((hashNode(node.id) - 0.5) * 4.8).toFixed(2);
                   const witnessDef = node.witnessId ? witnessById.get(node.witnessId) : undefined;
                   const portraitUrl =
                     node.kind === 'TRIAL'
@@ -543,7 +563,7 @@ export function DocketMapView({
                       <button
                         key={node.id}
                         type="button"
-                        className={`wall-pin wall-pin--sealed ${stateClasses}`}
+                        className={`wall-pin wall-pin--sealed ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
                         style={pinStyle}
                         aria-label={`Sealed folder, Heat ${heat > 0 ? `+${heat}` : heat}`}
                         onClick={() => handlePinClick(node)}
@@ -567,13 +587,59 @@ export function DocketMapView({
                   }
 
                   if (node.kind === 'TRIAL') {
+                    // Horizontal hero layout for Opening & Boss so square witness portraits never crop!
+                    if (isOpener || isBoss) {
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          className={`wall-pin wall-pin--polaroid wall-pin--hero ${isBoss ? 'wall-pin--boss' : ''} ${stateClasses}`}
+                          style={pinStyle}
+                          aria-label={`${isBoss ? 'Final Boss' : 'Opening Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
+                          onClick={() => handlePinClick(node)}
+                        >
+                          {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
+                          {isCurrent && <span className="wall-pin-halo wall-pin-halo--cur" aria-hidden="true" />}
+                          <span
+                            className="wall-pushpin"
+                            style={{
+                              background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.72), ${pushpinColor} 58%, #1a0b0c)`,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <div className="wall-hero__thumb">
+                            <img
+                              src={portraitUrl}
+                              alt={node.witnessName ?? 'Witness'}
+                              className="wall-polaroid__img"
+                              decoding="async"
+                            />
+                          </div>
+                          <div className="wall-hero__body">
+                            <div className="wall-hero__top">
+                              <span className={`wall-hero__kicker ${isBoss ? 'wall-hero__kicker--boss' : ''}`}>
+                                {isBoss ? 'Supreme' : 'Start'}
+                              </span>
+                              {renderHeatChip(heat)}
+                            </div>
+                            <span className="wall-hero__title">
+                              {isBoss ? 'Boss' : 'Opening'}
+                            </span>
+                            <span className="wall-hero__name">{surname}</span>
+                          </div>
+                          {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                        </button>
+                      );
+                    }
+
+                    const useCompactChin = isCompact;
                     return (
                       <button
                         key={node.id}
                         type="button"
-                        className={`wall-pin wall-pin--polaroid ${isBoss ? 'wall-pin--boss' : ''} ${isStar ? 'wall-pin--star' : ''} ${stateClasses}`}
+                        className={`wall-pin wall-pin--polaroid ${isStar ? 'wall-pin--star' : ''} ${useCompactChin ? 'wall-pin--compact' : ''} ${stateClasses}`}
                         style={pinStyle}
-                        aria-label={`${isBoss ? 'Final Boss' : isStar ? 'Hostile Witness' : isOpener ? 'Opening Trial' : 'Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
+                        aria-label={`${isStar ? 'Hostile Witness' : 'Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
                         onClick={() => handlePinClick(node)}
                       >
                         {isAvail && <span className="wall-pin-halo wall-pin-halo--avail" aria-hidden="true" />}
@@ -585,7 +651,9 @@ export function DocketMapView({
                           }}
                           aria-hidden="true"
                         />
-                        <div className={`wall-polaroid__frame ${isBoss ? 'wall-polaroid__frame--boss' : ''}`}>
+                        <div
+                          className={`wall-polaroid__frame ${useCompactChin ? 'wall-polaroid__frame--compact' : ''}`}
+                        >
                           <img
                             src={portraitUrl}
                             alt={node.witnessName ?? 'Witness'}
@@ -594,25 +662,30 @@ export function DocketMapView({
                           />
                           <div className="wall-polaroid__heat">{renderHeatChip(heat)}</div>
                           {isStar && <span className="wall-ribbon wall-ribbon--star">Hostile</span>}
-                          {isBoss && <span className="wall-ribbon wall-ribbon--boss">Supreme</span>}
                         </div>
-                        <div className="wall-polaroid__chin">
-                          <span className="wall-polaroid__title">
-                            {isOpener ? 'Opening' : isBoss ? 'Boss' : isStar ? 'Hostile' : 'Trial'}
-                          </span>
-                          <span className="wall-polaroid__name">{surname}</span>
+                        <div className={`wall-polaroid__chin ${useCompactChin ? 'wall-polaroid__chin--single' : ''}`}>
+                          {useCompactChin ? (
+                            <span className="wall-polaroid__title">{surname}</span>
+                          ) : (
+                            <>
+                              <span className="wall-polaroid__title">
+                                {isStar ? 'Hostile' : 'Trial'}
+                              </span>
+                              <span className="wall-polaroid__name">{surname}</span>
+                            </>
+                          )}
                         </div>
                         {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
                       </button>
                     );
                   }
 
-                  // Manila Utility Evidence Tag
+                  // Utility Evidence Tag
                   return (
                     <button
                       key={node.id}
                       type="button"
-                      className={`wall-pin wall-pin--tag wall-pin--kind-${node.kind} ${stateClasses}`}
+                      className={`wall-pin wall-pin--tag wall-pin--kind-${node.kind} ${isCompact ? 'wall-pin--compact' : ''} ${stateClasses}`}
                       style={pinStyle}
                       aria-label={`${NODE_KIND_LABEL[node.kind]}${isAvail ? ', selectable' : ''}`}
                       onClick={() => handlePinClick(node)}
@@ -624,13 +697,13 @@ export function DocketMapView({
                       <div className="wall-tag__body">
                         <div className="wall-tag__top">
                           <span className="wall-tag__title">{NODE_SHORT_LABEL[node.kind]}</span>
-                          {renderHeatChip(heat)}
+                          {!isCompact && renderHeatChip(heat)}
                         </div>
                         <div className="wall-tag__foot">
                           <span className="wall-tag__icon">
                             <NodeKindIcon kind={node.kind} />
                           </span>
-                          <span>{isAvail ? 'Enter →' : isDone ? 'Done' : 'Stop'}</span>
+                          <span>{isCompact ? (heat > 0 ? `+${heat}` : heat) : isAvail ? 'Enter →' : isDone ? 'Done' : 'Stop'}</span>
                         </div>
                       </div>
                       {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
@@ -656,9 +729,6 @@ export function DocketMapView({
               <span className="board-legend-item">
                 <i className="board-legend-swatch board-legend-swatch--sealed" />
                 Sealed
-              </span>
-              <span className={`board-swipe-cue${hasScrolled ? ' board-swipe-cue--faded' : ''}`}>
-                Swipe ↔
               </span>
             </div>
           </section>

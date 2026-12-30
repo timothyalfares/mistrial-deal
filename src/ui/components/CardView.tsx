@@ -257,7 +257,7 @@ export const CardView = memo(function CardView({
                   <strong className="md-fx__num">
                     {preview.witnessDelta > 0 ? `+${preview.witnessDelta}` : preview.witnessDelta}
                   </strong>{' '}
-                  Witness Poise
+                  Witness Nerve
                 </span>
                 {baseWitness !== 0 && (
                   <span className="md-fx__delta tnum">

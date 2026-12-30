@@ -633,7 +633,7 @@ export function resolvePlayCard(
       events.push({
         type: 'WITNESS_TRAIT_TRIGGERED',
         traitId: 'trait_coached',
-        detail: 'Well-Coached! Shrugged off 2 poise damage.',
+        detail: 'Well-Coached! Shrugged off 2 nerve damage.',
       });
     }
     const isHit = effectiveWitnessDelta < 0;
