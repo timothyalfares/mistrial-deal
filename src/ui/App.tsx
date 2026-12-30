@@ -477,7 +477,7 @@ export function App() {
         lastCombatEvents: [],
         actionSeq: session.actionSeq,
       });
-      if (phase === 'COMBAT') {
+      if (phase === 'COMBAT' || pendingVictory !== null) {
         pendingSaveJsonRef.current = payload;
         if (saveTimerRef.current !== null) {
           window.clearTimeout(saveTimerRef.current);
@@ -648,34 +648,51 @@ export function App() {
   } else {
     const { runState, lastCombatEvents, actionSeq } = session;
 
-    if (pendingVictory) {
+    if (pendingVictory || (runState.phase === 'COMBAT' && runState.activeCombat)) {
+      const combatState = pendingVictory ? pendingVictory.combat : runState.activeCombat!;
+      const combatEvents = pendingVictory ? pendingVictory.events : lastCombatEvents;
+      const combatSeq = pendingVictory ? pendingVictory.actionSeq : actionSeq;
+      const trialNum = pendingVictory ? runState.trialsWon : runState.trialsWon + 1;
+      const noop = () => {};
       content = (
         <>
           <CombatScreen
             externalCombat={{
-              state: pendingVictory.combat,
-              events: pendingVictory.events,
-              actionSeq: pendingVictory.actionSeq,
-              runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon}/${getTotalTrialCount(runState)}`,
+              state: combatState,
+              events: combatEvents,
+              actionSeq: combatSeq,
+              runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${trialNum}/${getTotalTrialCount(runState)}`,
               muted,
               onToggleMute: toggleMute,
-              onPlayCard: () => {},
-              onCutMistrialDeal: () => {},
-              onEndTurn: () => {},
+              ...(pendingVictory ? {} : { onOpenGuide: openGuide }),
+              onPlaySfx: handlePlaySfx,
+              onHaptic: handleHaptic,
+              onPlayCard: pendingVictory
+                ? noop
+                : (handIndex) =>
+                    applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex } }),
+              onCutMistrialDeal: pendingVictory
+                ? noop
+                : () => applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'CUT_MISTRIAL_DEAL' } }),
+              onEndTurn: pendingVictory
+                ? noop
+                : () => applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'END_TURN' } }),
               onAbandonRun: abandonRun,
             }}
           />
-          <TrialVictoryOverlay
-            combat={pendingVictory.combat}
-            isFinalBoss={pendingVictory.isFinalBoss}
-            isSupreme={pendingVictory.isSupreme}
-            carriedSweat={pendingVictory.carriedSweat}
-            maxSweat={pendingVictory.maxSweat}
-            onContinue={() => {
-              platform.playSfx('ui_click');
-              setPendingVictory(null);
-            }}
-          />
+          {pendingVictory && (
+            <TrialVictoryOverlay
+              combat={pendingVictory.combat}
+              isFinalBoss={pendingVictory.isFinalBoss}
+              isSupreme={pendingVictory.isSupreme}
+              carriedSweat={pendingVictory.carriedSweat}
+              maxSweat={pendingVictory.maxSweat}
+              onContinue={() => {
+                platform.playSfx('ui_click');
+                setPendingVictory(null);
+              }}
+            />
+          )}
         </>
       );
     } else switch (runState.phase) {
@@ -693,35 +710,6 @@ export function App() {
           />
         );
         break;
-
-      case 'COMBAT': {
-        const activeCombat = runState.activeCombat;
-        if (activeCombat) {
-          content = (
-            <CombatScreen
-              externalCombat={{
-                state: activeCombat,
-                events: lastCombatEvents,
-                actionSeq,
-                runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${runState.trialsWon + 1}/${getTotalTrialCount(runState)}`,
-                muted,
-                onToggleMute: toggleMute,
-                onOpenGuide: openGuide,
-                onPlaySfx: handlePlaySfx,
-                onHaptic: handleHaptic,
-                onPlayCard: (handIndex) =>
-                  applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex } }),
-                onCutMistrialDeal: () =>
-                  applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'CUT_MISTRIAL_DEAL' } }),
-                onEndTurn: () =>
-                  applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'END_TURN' } }),
-                onAbandonRun: abandonRun,
-              }}
-            />
-          );
-        }
-        break;
-      }
 
       case 'DRAFT':
         content = (

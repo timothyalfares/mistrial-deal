@@ -691,6 +691,12 @@
 }
 
 /* Narrow Tablet / Split-Screen (761px - 960px, tall viewports > 520px) */
+@media (min-width: 761px) and (min-height: 521px) {
+  .md-card__body {
+    min-height: 88px;
+  }
+}
+
 @media (min-width: 761px) and (max-width: 960px) and (min-height: 521px) {
   .combat-hand .md-card {
     padding: 3.5px;

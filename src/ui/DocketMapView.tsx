@@ -579,9 +579,9 @@ export function DocketMapView({
                         <button
                           key={node.id}
                           type="button"
-                          className={`wall-pin wall-pin--hero-mod ${isBoss ? 'wall-pin--boss-mod' : ''} ${stateClasses}`}
+                          className={`wall-pin wall-pin--hero-mod ${isBoss ? 'wall-pin--boss-mod' : ''} ${isDone ? 'wall-pin--hero-done' : ''} ${stateClasses}`}
                           style={pinStyle}
-                          aria-label={`${isBoss ? 'Final Boss' : 'Opening Trial'} ${surname}${isAvail ? ', selectable' : ''}`}
+                          aria-label={`${isBoss ? 'Final Boss' : 'Opening Trial'} ${surname}${isDone ? ', cleared' : isAvail ? ', selectable' : ''}`}
                           onClick={() => handlePinClick(node)}
                         >
                           <div className="wall-hero__thumb wall-hero__thumb--mod">
@@ -608,7 +608,14 @@ export function DocketMapView({
                             </span>
                             <span className="wall-hero__name">{surname}</span>
                           </div>
-                          {isDone && <span className="wall-cleared-stamp" aria-hidden="true">Cleared</span>}
+                          {isDone && (
+                            <span
+                              className="wall-stop__done-dot wall-stop__done-dot--hero"
+                              aria-hidden="true"
+                            >
+                              ✓
+                            </span>
+                          )}
                         </button>
                       );
                     }
