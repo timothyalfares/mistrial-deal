@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RosterData } from '../../engine/dataLoader';
 import { getItemById } from '../../engine/dataLoader';
+import { resolveAssetUrl } from '../assetUrl';
 
 interface ItemTrayProps {
   itemSlots: string[];
@@ -51,14 +52,19 @@ export function ItemTray({
           <button
             key={`${item.id}-${idx}`}
             type="button"
-            className={`item-slot item-slot--filled ${isArmed ? 'item-slot--armed' : ''}`}
+            className={`item-slot item-slot--filled item-slot--icon ${isArmed ? 'item-slot--armed' : ''}`}
             disabled={disabled || !onUseItem}
             title={`${item.name}: ${item.description}`}
             aria-label={`${item.name}: ${item.description}`}
             aria-pressed={isArmed}
             onClick={() => setArmedSlot((prev) => (prev === idx ? null : idx))}
           >
-            <span className="item-slot__label">{item.name.split(' ')[0]}</span>
+            <img
+              src={resolveAssetUrl(`assets/items/${item.id}.png`)}
+              alt=""
+              className="item-slot__img"
+              aria-hidden="true"
+            />
           </button>
         );
       })}

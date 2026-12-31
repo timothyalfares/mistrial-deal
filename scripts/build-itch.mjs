@@ -36,13 +36,14 @@ const act2Assets = [
   'cards/neu_13.jpg',
   'cards/neu_14.jpg',
   'cards/snc_02.jpg',
+  'items',
 ];
 
 let removed = 0;
 for (const rel of act2Assets) {
   const full = join(distAssets, rel);
   if (existsSync(full)) {
-    rmSync(full, { force: true });
+    rmSync(full, { recursive: true, force: true });
     removed++;
   }
 }

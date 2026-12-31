@@ -45,9 +45,10 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
 
     const paperPlus = upgradeCardDefinition(getCardById(roster, 'inv_02'));
     expect(paperPlus.name).toBe('Paper Trail+');
+    expect(paperPlus.cost).toBe(2);
     expect(paperPlus.effects.evidence).toBe(2);
-    expect(paperPlus.effects.jury).toBe(5);
-    expect(paperPlus.effects.block).toBe(4);
+    expect(paperPlus.effects.jury).toBe(8);
+    expect(paperPlus.effects.block).toBe(6);
     expect(paperPlus.effects.draw).toBe(1);
 
     const pausePlus = upgradeCardDefinition(getCardById(roster, 'sho_02'));

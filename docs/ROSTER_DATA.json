@@ -97,20 +97,20 @@
       "id": "inv_02",
       "name": "Paper Trail",
       "archetype": "INVESTIGATOR",
-      "cost": 1,
+      "cost": 2,
       "type": "SETUP",
       "rarity": "UNCOMMON",
       "effects": {
         "evidence": 2,
-        "jury": 4,
-        "block": 2,
+        "jury": 6,
+        "block": 4,
         "draw": 1
       },
       "upgrade": {
         "effects": {
           "evidence": 2,
-          "jury": 5,
-          "block": 4
+          "jury": 8,
+          "block": 6
         }
       }
     },
