@@ -824,6 +824,27 @@
   min-width: 0;
 }
 
+/* Keep the witness NEXT intent card off the portrait face (desktop & iPad).
+   It sits to the outer top-right of the portrait, well above the Contempt ring. */
+.combat-stage--desktop .witness-intent-anchor {
+  top: -8px;
+  left: calc(100% + 10px);
+  right: auto;
+  align-items: flex-start;
+}
+
+/* Equal-width flexible card slots on iPad landscape & desktop so short-title
+   cards never get squeezed thinner than long-title neighbors (overrides the
+   140px cap in screens.css <= 1080px). */
+@media (min-width: 961px) {
+  .combat-stage--desktop .d-console .combat-hand-slot {
+    flex: 1 1 178px;
+    width: auto;
+    max-width: 178px;
+    min-width: 0;
+  }
+}
+
 /* ═══ Phone landscape combat layout (.combat-stage--landscape) ═══
    Explicit 3-row center (ribbon | stage | hand) + left vitals column + 2-column right shelf.
    Zero margin-top / translateY collision hacks. */
@@ -1862,8 +1883,8 @@
   gap: 12px;
 }
 
-/* Small Desktop / iPad (761px - 1120px): stack Discard+Exhaust ABOVE End Turn so cards stay wide! */
-@media (min-width: 761px) and (max-width: 1120px) {
+/* Small Desktop / iPad Landscape (761px - 1240px): stack Discard+Exhaust ABOVE End Turn so cards stay wide! */
+@media (min-width: 761px) and (max-width: 1240px) {
   .combat-stage--desktop .combat-desk.d-console {
     padding: 4px 12px max(10px, var(--safe-bottom));
   }
@@ -1920,16 +1941,16 @@
 }
 
 /* ═══ Wide Desktop: symmetrical centered hand & balanced bottom console ═══ */
-@media (min-width: 1121px) {
+@media (min-width: 1241px) {
   .combat-stage--desktop .d-console-main {
-    grid-template-columns: minmax(276px, 1fr) auto minmax(276px, 1fr);
+    grid-template-columns: minmax(208px, 1fr) minmax(0, auto) minmax(208px, 1fr);
     gap: 20px;
   }
 
   .combat-stage--desktop .d-console-left {
     justify-self: start;
     width: 100%;
-    max-width: 276px;
+    max-width: 248px;
   }
 
   .combat-stage--desktop .d-console-left .hud-sweat-bar {
@@ -1942,7 +1963,7 @@
   }
 
   .combat-stage--desktop .d-console-right .hud-end-plate {
-    min-width: 164px;
+    min-width: 156px;
   }
 
   .combat-stage--desktop .d-console .combat-hand {
