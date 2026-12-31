@@ -34,8 +34,8 @@ function setupBoss(twistId: BossTwistId, overrides: Partial<ReturnType<typeof cr
 }
 
 describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
-  it('loads all 7 boss twists from ROSTER_DATA.json', () => {
-    expect(roster.bossTwists).toHaveLength(7);
+  it('loads all 11 boss twists from ROSTER_DATA.json', () => {
+    expect(roster.bossTwists).toHaveLength(11);
     expect(getBossTwistById(roster, 'twist_jury_walkout').name).toBe('Jury Walkout!');
     expect(() => getBossTwistById(roster, 'nope')).toThrow(/Unknown boss twist id/);
   });

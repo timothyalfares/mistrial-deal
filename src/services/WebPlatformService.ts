@@ -1,9 +1,11 @@
-import type { PlatformService, PlaySfxOptions, SfxId } from '../types/platform';
+import type { Act2Entitlement, PlatformService, PlaySfxOptions, SfxId } from '../types/platform';
+import { getBuildEdition, hasAct2AccessCodeConfigured } from '../engine/edition';
 
 const STORAGE_KEY = 'mistrial_deal_run_v1';
 const CAREER_KEY = 'mistrial_deal_career_v1';
 const MUTE_KEY = 'mistrial_deal_muted_v1';
 const GUIDE_KEY = 'mistrial_deal_guide_seen_v1';
+const ACT2_CODE_KEY = 'mistrial_deal_act2_code_v1';
 
 const MASTER_GAIN_LEVEL = 0.46;
 const BGM_GAIN_LEVEL = 0.22;
@@ -2634,5 +2636,39 @@ export class WebPlatformService implements PlatformService {
     } catch {
       // ignore storage quota errors
     }
+  }
+
+  hasAct2AccessCodeUnlock(): boolean {
+    try {
+      return window.localStorage.getItem(ACT2_CODE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  setAct2AccessCodeUnlock(unlocked: boolean): void {
+    try {
+      if (unlocked) {
+        window.localStorage.setItem(ACT2_CODE_KEY, '1');
+      } else {
+        window.localStorage.removeItem(ACT2_CODE_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  getAct2Entitlement(): Act2Entitlement {
+    if (getBuildEdition() === 'full') {
+      return { unlocked: true, mode: 'included' };
+    }
+    if (this.hasAct2AccessCodeUnlock()) {
+      return { unlocked: true, mode: 'owned', canUseAccessCode: false };
+    }
+    return {
+      unlocked: false,
+      mode: 'demo_locked',
+      canUseAccessCode: hasAct2AccessCodeConfigured(),
+    };
   }
 }

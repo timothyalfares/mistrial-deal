@@ -13,8 +13,8 @@ import { createCombatState } from '../src/engine/state';
 const roster = loadRosterData();
 
 describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
-  it('loads all 6 headlines with randomized headline label variants', () => {
-    expect(roster.mediaHeadlines).toHaveLength(6);
+  it('loads all 10 headlines with randomized headline label variants', () => {
+    expect(roster.mediaHeadlines).toHaveLength(10);
     for (const h of roster.mediaHeadlines) {
       expect(h.headlines.length).toBeGreaterThanOrEqual(2);
     }

@@ -77,23 +77,31 @@ describe('Security hardening — save validation & asset sanitization', () => {
     expect(validated?.eventResult).toBeNull();
   });
 
-  it('writes schema version 1, migrates unversioned legacy saves, and discards unknown versions', () => {
+  it('writes schema version 2, migrates v0/v1 saves, and discards unknown versions', () => {
     const runState = createRunState(roster, { seed: 46, archetype: 'INVESTIGATOR' }).state;
     const serialized = serializeRunEnvelope(runState, [], 7);
     const parsedRaw = JSON.parse(serialized) as Record<string, unknown>;
     expect(parsedRaw['version']).toBe(RUN_SAVE_SCHEMA_VERSION);
+    expect(RUN_SAVE_SCHEMA_VERSION).toBe(2);
 
     const loaded = parseRunEnvelope(serialized, roster);
     expect(loaded).not.toBeNull();
-    expect(loaded?.version).toBe(1);
+    expect(loaded?.version).toBe(2);
     expect(loaded?.actionSeq).toBe(7);
 
-    // Legacy v0 envelope without `version` migrates cleanly to v1
+    // Legacy v0 envelope without `version` migrates cleanly to v2
     const legacy = JSON.stringify({ runState, lastCombatEvents: [], actionSeq: 3 });
     const migrated = parseRunEnvelope(legacy, roster);
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(1);
+    expect(migrated?.version).toBe(2);
     expect(migrated?.actionSeq).toBe(3);
+
+    // v1 envelope migrates cleanly to v2
+    const v1 = JSON.stringify({ version: 1, runState, lastCombatEvents: [], actionSeq: 5 });
+    const migratedV1 = parseRunEnvelope(v1, roster);
+    expect(migratedV1).not.toBeNull();
+    expect(migratedV1?.version).toBe(2);
+    expect(migratedV1?.actionSeq).toBe(5);
 
     // Unknown future schema version is discarded safely
     const future = JSON.stringify({ version: 99, runState, lastCombatEvents: [], actionSeq: 0 });

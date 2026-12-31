@@ -40,10 +40,10 @@ function makeState(
   };
 }
 
-describe('Full roster coverage (48 cards + snc_01)', () => {
-  it('resolves every single one of the 48 cards + snc_01 cleanly with valid invariants', () => {
+describe('Full roster coverage (58 cards + 2 sanctions)', () => {
+  it('resolves every single one of the 58 cards + 2 sanctions cleanly with valid invariants', () => {
     const allIds = [...roster.cards.map((c) => c.id), ...roster.sanctionCards.map((c) => c.id)];
-    expect(allIds).toHaveLength(49);
+    expect(allIds).toHaveLength(60);
 
     for (const cardId of allIds) {
       const state = makeState([cardId], {

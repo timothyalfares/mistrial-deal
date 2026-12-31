@@ -39,7 +39,6 @@ export const CourtroomAtmosphere = memo(function CourtroomAtmosphere({
       className={`court-atmos court-atmos--${mode}`}
       aria-hidden="true"
     >
-      <div className="court-atmos__beam" />
       <div className="court-atmos__lamp-glow" />
       {mode !== 'title' && <div className="court-atmos__edge-pulse" />}
       <div className="court-atmos__motes">

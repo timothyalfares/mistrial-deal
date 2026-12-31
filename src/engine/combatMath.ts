@@ -25,10 +25,16 @@ export function computeShowmanTierBonus(
 }
 
 export function computeWitnessCrackBonus(
-  state: Pick<CombatState, 'juryProfileId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama'>,
+  state: Pick<
+    CombatState,
+    'juryProfileId' | 'judgeRuleId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama'
+  >,
 ): number {
   let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
   if (hasWitnessTrait(state, 'trait_smug')) {
+    baseCrack += 5;
+  }
+  if (state.judgeRuleId === 'BURDEN_SHIFT') {
     baseCrack += 5;
   }
   return state.drama === 100 ? Math.floor(baseCrack * 1.5) : baseCrack;
@@ -58,10 +64,19 @@ export function computeMistrialDealTerms(
 }
 
 export function computeBaseEnemySweat(
-  state: Pick<CombatState, 'witnessTraitId' | 'secondWitnessTraitId' | 'turn'>,
+  state: Pick<
+    CombatState,
+    'witnessTraitId' | 'secondWitnessTraitId' | 'turn' | 'judgeRuleId' | 'witnessCrackedThisTrial'
+  >,
   intent: EnemyIntent,
 ): number {
   const hotHeaded = hasWitnessTrait(state, 'trait_hot_headed');
   const closingBonus = getClosingArgumentsSweatBonus(state.turn);
-  return (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 1) : (intent.sweat ?? 0)) + closingBonus;
+  const burdenBonus =
+    state.judgeRuleId === 'BURDEN_SHIFT' && !state.witnessCrackedThisTrial ? 2 : 0;
+  return (
+    (hotHeaded ? Math.max(0, (intent.sweat ?? 0) - 1) : (intent.sweat ?? 0)) +
+    closingBonus +
+    burdenBonus
+  );
 }

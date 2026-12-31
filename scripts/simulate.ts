@@ -26,6 +26,7 @@ type BotMode = 'GREEDY' | 'SMART';
 
 interface RunReport {
   won: boolean;
+  reachedAct2: boolean;
   trialsWon: number;
   turns: number;
   diedAtTrial: number | null;
@@ -51,7 +52,7 @@ function pickGreedyCardIndex(state: CombatState): number {
 
   state.hand.forEach((inst, idx) => {
     const card = getInstanceCardDef(roster, inst);
-    const cost = getEffectiveCardCost(state, card);
+    const cost = getEffectiveCardCost(state, card, inst);
     if (cost > state.energy) return;
 
     const fx = card.effects;
@@ -66,6 +67,7 @@ function pickGreedyCardIndex(state: CombatState): number {
       const blockWeight = inDanger ? 2.8 : 1.5;
 
       if (isGotchaReady) score += 42 + state.evidenceStacks * 6;
+      if (card.type === 'PRECEDENT') score += state.turn <= 3 ? 55 : 22;
       if (fx.evidence && fx.evidence > 0) score += fx.evidence * 7;
       if (fx.jury && fx.jury > 0) score += fx.jury * 2.5;
       if (fx.juryPerSanction) score += fx.juryPerSanction * state.sanctionsCount * 2.5;
@@ -173,8 +175,8 @@ function pickSmartCardIndex(state: CombatState): number {
   const playable = state.hand
     .map((inst, idx) => {
       const card = getInstanceCardDef(roster, inst);
-      const cost = getEffectiveCardCost(state, card);
-      const preview = previewCardOutcome(state, card);
+      const cost = getEffectiveCardCost(state, card, inst);
+      const preview = previewCardOutcome(state, card, inst);
       return { inst, idx, card, cost, preview };
     })
     .filter((entry) => entry.cost <= state.energy);
@@ -642,7 +644,7 @@ function runFullDraftedRun(
       const risk = getIncomingSweatNow(c);
       const hasPlayableDefense = c.hand.some((inst) => {
         const card = getInstanceCardDef(roster, inst);
-        const cost = getEffectiveCardCost(c, card);
+        const cost = getEffectiveCardCost(c, card, inst);
         if (cost > c.energy) return false;
         const fx = card.effects;
         return (fx.block ?? 0) > 0 || (fx.blockFromDramaRatio ?? 0) > 0 || (fx.sweat ?? 0) < 0 || (fx.sweatCoolFromDramaRatio ?? 0) > 0;
@@ -657,6 +659,33 @@ function runFullDraftedRun(
               c.juryScore < c.targetJuryScore * 0.8 &&
               !hasPlayableDefense)
           : c.sweat >= Math.ceil(c.maxSweat * dealThreshold) && c.juryScore < c.targetJuryScore * 0.85);
+      // Smart briefcase item use before Mistrial Deal / playing cards
+      if (bot === 'SMART' && c.itemSlots.length > 0) {
+        const bagIdx = c.itemSlots.indexOf('itm_bagel');
+        const espIdx = c.itemSlots.indexOf('itm_espresso');
+        const tisIdx = c.itemSlots.indexOf('itm_tissues');
+        const binIdx = c.itemSlots.indexOf('itm_binder');
+        const subIdx = c.itemSlots.indexOf('itm_subpoena');
+        const stkIdx = c.itemSlots.indexOf('itm_sticky_note');
+        const brtIdx = c.itemSlots.indexOf('itm_breath_mint');
+        let useIdx = -1;
+        if (bagIdx >= 0 && c.juryScore + 9 >= c.targetJuryScore) useIdx = bagIdx;
+        else if (tisIdx >= 0 && c.sweat >= c.maxSweat * 0.45) useIdx = tisIdx;
+        else if (binIdx >= 0 && risk.isLethal) useIdx = binIdx;
+        else if (espIdx >= 0 && c.sweat < c.maxSweat - 6 && (c.turn === 1 || c.hand.some((h) => getCardById(roster, h.cardId).type === 'PRECEDENT'))) useIdx = espIdx;
+        else if (subIdx >= 0 && !c.witnessBroken && c.witnessCredibility <= 12) useIdx = subIdx;
+        else if (brtIdx >= 0 && c.contempt >= 75 && c.archetype !== 'CHAOS_GREMLIN') useIdx = brtIdx;
+        else if (stkIdx >= 0 && c.energy >= 2 && c.hand.length <= 2) useIdx = stkIdx;
+        else if (bagIdx >= 0 && c.turn >= 5) useIdx = bagIdx;
+        if (useIdx >= 0) {
+          state = dispatchRun(
+            state,
+            { type: 'COMBAT_ACTION', action: { type: 'USE_ITEM', slotIndex: useIdx } },
+            roster,
+          ).state;
+          continue;
+        }
+      }
       if (shouldDeal) {
         mistrialDeals += 1;
         state = dispatchRun(
@@ -670,9 +699,26 @@ function runFullDraftedRun(
       const action =
         idx >= 0 ? { type: 'PLAY_CARD' as const, handIndex: idx } : { type: 'END_TURN' as const };
       state = dispatchRun(state, { type: 'COMBAT_ACTION', action }, roster).state;
+    } else if (state.phase === 'INTER_ACT') {
+      const pref = ['rel_boss_01', 'rel_boss_02', 'rel_boss_04', 'rel_boss_05', 'rel_boss_03'];
+      const chosen =
+        bot === 'SMART'
+          ? (pref.find((id) => state.act2BossRelicOffer.includes(id)) ??
+            state.act2BossRelicOffer[0])
+          : state.act2BossRelicOffer[0];
+      state = chosen
+        ? dispatchRun(state, { type: 'PICK_BOSS_RELIC', relicId: chosen }, roster).state
+        : dispatchRun(state, { type: 'SKIP_BOSS_RELIC' }, roster).state;
     } else if (state.phase === 'DRAFT') {
       if (state.draftRelicOffer !== null) {
         state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
+      }
+      if (state.draftItemOffer !== null) {
+        if (state.itemSlots.length < state.maxItemSlots) {
+          state = dispatchRun(state, { type: 'CLAIM_DRAFT_ITEM' }, roster).state;
+        } else {
+          state = dispatchRun(state, { type: 'SKIP_DRAFT_ITEM' }, roster).state;
+        }
       }
       draftChoices += 1;
       const pick =
@@ -738,6 +784,7 @@ function runFullDraftedRun(
   const lost = state.phase !== 'RUN_VICTORY';
   return {
     won: state.phase === 'RUN_VICTORY',
+    reachedAct2: state.act === 2,
     trialsWon: state.trialsWon,
     turns: state.totalTurns,
     diedAtTrial: lost ? state.trialsWon + 1 : null,
@@ -757,32 +804,30 @@ function runFullDraftedRun(
 
 function summarizeRunSuite(label: string, bot: BotMode, difficulty: 'STANDARD' | 'SUPREME') {
   console.log(`\n${label}`);
-  console.log('-----------------------------------------------------------------------------------------');
-  console.log('Archetype      | Win%  | Avg Trials | Avg Turns | Avg Deck | Neu% | Sanct | Deaths [T1 T2 T3 T4 T5]');
-  console.log('-----------------------------------------------------------------------------------------');
+  console.log('-------------------------------------------------------------------------------------------------');
+  console.log('Archetype      | Act1% | Win%  | Avg Trials | Avg Turns | Avg Deck | Sanct | Deaths [T1..T8]');
+  console.log('-------------------------------------------------------------------------------------------------');
   const judgeDeaths = new Map<string, number>();
   const witnessDeaths = new Map<string, number>();
 
   for (const archetype of roster.archetypes) {
     let wins = 0;
+    let act1Clears = 0;
     let trialsSum = 0;
     let turnsSum = 0;
     let deckSum = 0;
-    let neuSum = 0;
-    let draftSum = 0;
     let sanctSum = 0;
-    const deathBuckets = [0, 0, 0, 0, 0];
+    const deathBuckets = [0, 0, 0, 0, 0, 0, 0, 0];
 
     for (let s = 1; s <= RUNS_PER_ARCH; s++) {
       const r = runFullDraftedRun(s * 2027, archetype, bot, difficulty);
       if (r.won) wins += 1;
+      if (r.reachedAct2 || r.won) act1Clears += 1;
       trialsSum += r.trialsWon;
       turnsSum += r.turns;
       deckSum += r.deckSizeEnd;
-      neuSum += r.neutralPicks;
-      draftSum += r.draftChoices;
       sanctSum += r.sanctionsTotal;
-      if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 5) {
+      if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 8) {
         deathBuckets[r.diedAtTrial - 1]! += 1;
       }
       if (r.judgeAtLoss) judgeDeaths.set(r.judgeAtLoss, (judgeDeaths.get(r.judgeAtLoss) ?? 0) + 1);
@@ -791,9 +836,8 @@ function summarizeRunSuite(label: string, bot: BotMode, difficulty: 'STANDARD' |
     }
 
     const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
-    const neuPct = draftSum > 0 ? `${Math.round((neuSum / draftSum) * 100)}%` : '0%';
     console.log(
-      `${archetype.padEnd(14)} | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | ${(deckSum / RUNS_PER_ARCH).toFixed(1).padStart(8)} | ${neuPct.padStart(4)} | ${(sanctSum / RUNS_PER_ARCH).toFixed(1).padStart(5)} | [${bucketStr}]`,
+      `${archetype.padEnd(14)} | ${`${Math.round((act1Clears / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | ${(deckSum / RUNS_PER_ARCH).toFixed(1).padStart(8)} | ${(sanctSum / RUNS_PER_ARCH).toFixed(1).padStart(5)} | [${bucketStr}]`,
     );
   }
   const topOf = (m: Map<string, number>) =>

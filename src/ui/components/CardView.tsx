@@ -15,6 +15,7 @@ interface CardViewProps {
   effectiveCost: number;
   playable: boolean;
   gotchaReady?: boolean;
+  redacted?: boolean;
   circusActionLabel?: 'CASH OUT!' | 'ENCORE!' | null;
   compact?: boolean;
   mobileClean?: boolean;
@@ -33,6 +34,7 @@ interface CardViewProps {
 
 function getShortRoleLabel(card: AnyCardDefinition, isGotchaPayoff: boolean): string {
   if (card.type === 'SANCTION') return 'Curse';
+  if (card.type === 'PRECEDENT') return 'Precedent';
   if (isGotchaPayoff) return 'Payoff';
   switch (card.type) {
     case 'ATTACK':
@@ -64,6 +66,7 @@ export const CardView = memo(function CardView({
   effectiveCost,
   playable,
   gotchaReady = false,
+  redacted = false,
   circusActionLabel = null,
   compact = false,
   mobileClean = false,
@@ -90,6 +93,8 @@ export const CardView = memo(function CardView({
   const classes = [
     'md-card',
     getCardArchetypeClass(card),
+    card.type === 'PRECEDENT' ? 'md-card--PRECEDENT' : '',
+    redacted ? 'md-card--redacted' : '',
     isUpgraded ? 'md-card--upgraded' : '',
     rarity === 'RARE' ? 'md-card--rare' : rarity === 'UNCOMMON' ? 'md-card--uncommon' : '',
     compact ? 'md-card--compact' : '',
@@ -121,13 +126,17 @@ export const CardView = memo(function CardView({
   const baseEvidence = card.effects.evidence ?? 0;
   const hasAdjustedEvidence = preview !== undefined && preview.evidenceDelta !== baseEvidence;
 
-  const roleLabel = mobileFan
-    ? getShortRoleLabel(card, isGotchaPayoff)
-    : isSanction
-      ? 'Curse'
-      : isGotchaPayoff
-        ? 'Payoff'
-        : card.type;
+  const roleLabel = redacted
+    ? 'REDACTED +1E'
+    : mobileFan
+      ? getShortRoleLabel(card, isGotchaPayoff)
+      : isSanction
+        ? 'Curse'
+        : card.type === 'PRECEDENT'
+          ? 'Precedent'
+          : isGotchaPayoff
+            ? 'Payoff'
+            : card.type;
 
   const upgradeItems = upgradeFrom ? formatCardUpgradeEffects(upgradeFrom, card) : null;
   const effectItems = upgradeItems

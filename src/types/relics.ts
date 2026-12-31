@@ -1,10 +1,13 @@
 import type { Archetype } from './cards';
 
+export type RelicTier = 'STANDARD' | 'BOSS';
+
 export interface RelicDefinition {
   id: string;
   name: string;
   effect: string;
   archetype?: Archetype;
+  tier?: RelicTier;
 }
 
 export type RelicId =
@@ -27,4 +30,13 @@ export type RelicId =
   | 'rel_17'
   | 'rel_18'
   | 'rel_19'
-  | 'rel_20';
+  | 'rel_20'
+  | 'rel_21'
+  | 'rel_22'
+  | 'rel_23'
+  | 'rel_24'
+  | 'rel_boss_01'
+  | 'rel_boss_02'
+  | 'rel_boss_03'
+  | 'rel_boss_04'
+  | 'rel_boss_05';

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
-import { getCardById, getRelicById } from '../engine/dataLoader';
+import { getCardById, getItemById, getRelicById } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
+import { KeywordChips } from './components/KeywordChips';
 import { useIsMobile } from './useIsMobile';
 
 interface DraftViewProps {
@@ -14,6 +15,8 @@ interface DraftViewProps {
   muted?: boolean;
   onToggleMute?: () => void;
   onClaimRelic: () => void;
+  onClaimItem?: (replaceSlotIndex?: number) => void;
+  onSkipItem?: () => void;
   onPickCard: (cardId: string) => void;
   onSkip: () => void;
   onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'modal_open') => void;
@@ -25,6 +28,8 @@ export function DraftView({
   muted = false,
   onToggleMute,
   onClaimRelic,
+  onClaimItem,
+  onSkipItem,
   onPickCard,
   onSkip,
   onPlaySfx,
@@ -39,6 +44,11 @@ export function DraftView({
     runState.draftRelicOffer !== null
       ? getRelicById(roster, runState.draftRelicOffer)
       : undefined;
+  const bonusItem =
+    runState.draftItemOffer !== null
+      ? getItemById(roster, runState.draftItemOffer)
+      : undefined;
+  const itemsFull = runState.itemSlots.length >= runState.maxItemSlots;
 
   const selectedCard =
     selectedCardId !== null && runState.draftOffer.includes(selectedCardId)
@@ -103,7 +113,7 @@ export function DraftView({
           {bonusRelic && (
             <div className="callout-banner">
               <div>
-                <div className="callout-banner__kicker">Felony Bonus Stash</div>
+                <div className="callout-banner__kicker">Bonus Stash</div>
                 <div className="callout-banner__text">
                   <strong>{bonusRelic.name}</strong> — {bonusRelic.effect}
                 </div>
@@ -111,6 +121,47 @@ export function DraftView({
               <button type="button" className="btn btn--gold btn--sm" onClick={onClaimRelic}>
                 Claim Stash
               </button>
+            </div>
+          )}
+
+          {bonusItem && onClaimItem && (
+            <div className="callout-banner callout-banner--item">
+              <div>
+                <div className="callout-banner__kicker">Briefcase Item Found</div>
+                <div className="callout-banner__text">
+                  <strong>{bonusItem.name}</strong> — {bonusItem.description}
+                </div>
+              </div>
+              <div className="callout-banner__actions">
+                {!itemsFull ? (
+                  <button
+                    type="button"
+                    className="btn btn--gold btn--sm"
+                    onClick={() => onClaimItem()}
+                  >
+                    Pack Item
+                  </button>
+                ) : (
+                  runState.itemSlots.map((slotItemId, idx) => {
+                    const existing = getItemById(roster, slotItemId);
+                    return (
+                      <button
+                        key={`${slotItemId}-${idx}`}
+                        type="button"
+                        className="btn btn--sm"
+                        onClick={() => onClaimItem(idx)}
+                      >
+                        Swap {existing?.name.split(' ')[0] ?? `Slot ${idx + 1}`}
+                      </button>
+                    );
+                  })
+                )}
+                {onSkipItem && (
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={onSkipItem}>
+                    Leave
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -136,6 +187,7 @@ export function DraftView({
                     selected={isMobile && selectedCardId === cardId}
                     onClick={() => handleCardTap(cardId)}
                   />
+                  <KeywordChips card={card} />
                 </div>
               );
             })}

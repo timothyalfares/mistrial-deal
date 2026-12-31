@@ -125,16 +125,28 @@ describe('Batch 3B — Supreme Appeals (Nightmare Mode + Double Boss Twist)', ()
     expect(res.state.bossTwist2Triggered).toBe(false);
   });
 
-  it('unlocks Supreme Appeals per archetype after 1 Standard win and persists supremeWins', () => {
+  it('unlocks Supreme Appeals per archetype after beating Act II and persists supremeWins', () => {
     let rec = createEmptyCareerRecord();
     expect(isSupremeUnlocked(rec, 'INVESTIGATOR')).toBe(false);
     expect(isSupremeUnlocked(rec, 'SHOWMAN')).toBe(false);
 
-    const stdWin = {
+    // Act I clear alone does not unlock Supreme Appeals (requires Act II clear per Spec 01)
+    const act1Win = {
       ...createRunState(roster, { seed: 1, archetype: 'INVESTIGATOR', difficulty: 'STANDARD' }).state,
+      act: 1 as const,
       phase: 'RUN_VICTORY' as const,
       trialsWon: 5,
       totalTurns: 20,
+    };
+    rec = recordRunOutcome(rec, act1Win, 900).record;
+    expect(isSupremeUnlocked(rec, 'INVESTIGATOR')).toBe(false);
+
+    const stdWin = {
+      ...createRunState(roster, { seed: 1, archetype: 'INVESTIGATOR', difficulty: 'STANDARD' }).state,
+      act: 2 as const,
+      phase: 'RUN_VICTORY' as const,
+      trialsWon: 8,
+      totalTurns: 32,
     };
     rec = recordRunOutcome(rec, stdWin, 1000).record;
     expect(isSupremeUnlocked(rec, 'INVESTIGATOR')).toBe(true);
@@ -142,13 +154,14 @@ describe('Batch 3B — Supreme Appeals (Nightmare Mode + Double Boss Twist)', ()
 
     const supWin = {
       ...createRunState(roster, { seed: 2, archetype: 'INVESTIGATOR', difficulty: 'SUPREME' }).state,
+      act: 2 as const,
       phase: 'RUN_VICTORY' as const,
-      trialsWon: 5,
-      totalTurns: 24,
+      trialsWon: 8,
+      totalTurns: 36,
     };
     rec = recordRunOutcome(rec, supWin, 2000).record;
     expect(rec.byArchetype.INVESTIGATOR.supremeWins).toBe(1);
-    expect(rec.byArchetype.INVESTIGATOR.bestSupremeTurns).toBe(24);
+    expect(rec.byArchetype.INVESTIGATOR.bestSupremeTurns).toBe(36);
     expect(rec.recentRuns[0]?.difficulty).toBe('SUPREME');
 
     const roundTripped = parseCareerRecord(serializeCareerRecord(rec));

@@ -13,12 +13,16 @@ interface ArchetypeSelectProps {
   roster: RosterData;
   careerRecord?: CareerRecord;
   savedRunLabel?: string | null;
+  act2Unlocked?: boolean;
+  canUseAccessCode?: boolean;
+  onOpenAccessCode?: () => void;
   muted?: boolean;
   onToggleMute?: () => void;
   onBack?: () => void;
   onResumeRun?: () => void;
   onDiscardSave?: () => void;
   onSelectArchetype: (archetype: Archetype, difficulty: RunDifficulty) => void;
+  onSkipToAct2?: (archetype: Archetype, difficulty: RunDifficulty) => void;
   onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'error_buzz') => void;
 }
 
@@ -91,12 +95,16 @@ export function ArchetypeSelect({
   roster,
   careerRecord,
   savedRunLabel,
+  act2Unlocked = true,
+  canUseAccessCode = false,
+  onOpenAccessCode,
   muted = false,
   onToggleMute,
   onBack,
   onResumeRun,
   onDiscardSave,
   onSelectArchetype,
+  onSkipToAct2,
   onPlaySfx,
 }: ArchetypeSelectProps) {
   const isMobile = useIsMobile(640);
@@ -110,9 +118,11 @@ export function ArchetypeSelect({
     difficulty: RunDifficulty;
   } | null>(null);
 
+  const act1Only = !act2Unlocked;
   const selectedInfo = ARCHETYPE_INFO[selectedArch];
   const canPlaySupremeSelected =
-    careerRecord !== undefined && isSupremeUnlocked(careerRecord, selectedArch);
+    careerRecord !== undefined &&
+    isSupremeUnlocked(careerRecord, selectedArch, { act1Only });
   const effectiveDifficulty: RunDifficulty =
     difficulty === 'SUPREME' && canPlaySupremeSelected ? 'SUPREME' : 'STANDARD';
   const deckSummaries = useMemo(() => {
@@ -133,7 +143,7 @@ export function ArchetypeSelect({
 
   function handleCardClick(arch: Archetype) {
     const archSupreme =
-      careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
+      careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch, { act1Only });
     if (isMobile) {
       if (arch === selectedArch) {
         if (difficulty === 'SUPREME' && !archSupreme) {
@@ -323,7 +333,7 @@ export function ArchetypeSelect({
               const archStats = careerRecord?.byArchetype[arch];
               const hasRecord = archStats !== undefined && archStats.runs > 0;
               const archSupremeUnlocked =
-                careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch);
+                careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch, { act1Only });
               const archSupremeWins = archStats?.supremeWins ?? 0;
               const supremeLockedHere = difficulty === 'SUPREME' && !archSupremeUnlocked;
 
@@ -406,6 +416,32 @@ export function ArchetypeSelect({
               );
             })}
           </div>
+          {act2Unlocked && onSkipToAct2 ? (
+            <div className="act2-skip-row">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => onSkipToAct2(selectedArch, effectiveDifficulty)}
+              >
+                Practice: Skip to Act II (Federal Appeals) →
+              </button>
+            </div>
+          ) : !act2Unlocked ? (
+            <div className="act2-skip-row act2-skip-row--teaser">
+              <span className="act2-locked-pill">
+                Act II: Federal Appeals · Coming on Mobile
+              </span>
+              {canUseAccessCode && onOpenAccessCode && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={onOpenAccessCode}
+                >
+                  Have a preview code?
+                </button>
+              )}
+            </div>
+          ) : null}
         </main>
 
         {/* Mobile-only Sticky Action Bar */}

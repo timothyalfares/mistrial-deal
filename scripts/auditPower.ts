@@ -85,9 +85,22 @@ function scoreCard(card: CardDefinition): CardAuditResult {
   if (fx.cashOutDrama) add('CO', -1.0);
   if (fx.bonusAtTotalCircus) add('CJ', fx.bonusAtTotalCircus * 0.5);
   if (fx.refundEnergyAtTotalCircus) add('CE', fx.refundEnergyAtTotalCircus * 3.25);
+  if (fx.clearRedactions) add('Unred', 3.0);
+  if (fx.installPrecedent) {
+    // 3E Precedent valuations calibrated over ~4 remaining turns in Act II
+    const { id, amount, secondaryAmount } = fx.installPrecedent;
+    if (id === 'prec_stare_decisis') add('Prec(Ev/t)', amount * 2.0 * 4.2);
+    else if (id === 'prec_play_to_cameras') {
+      add('Prec(Dr)', amount * 1.0 * 6 + (secondaryAmount ?? 0) * 0.15 * 6 + 6);
+    } else if (id === 'prec_standing_objection') {
+      add('Prec(B/t)', amount * 1.3 * 4 + (secondaryAmount ?? 0) * 1.3);
+    } else if (id === 'prec_contempt_as_art') {
+      add('Prec(S)', (6.5 + amount) * 2 + 8);
+    }
+  }
 
   const rarity = card.rarity ?? 'COMMON';
-  const costAdj = card.cost === 0 ? -5 : card.cost === 2 ? 8 : 0;
+  const costAdj = card.cost === 0 ? -5 : card.cost === 2 ? 8 : card.cost === 3 ? 16 : 0;
   const archAdj = card.archetype === 'NEUTRAL' ? -NEUTRAL_PENALTY : 0;
   const target = RARITY_BUDGET[rarity] + costAdj + archAdj;
   const roundedScore = Number(score.toFixed(1));
@@ -102,7 +115,7 @@ function scoreCard(card: CardDefinition): CardAuditResult {
 }
 
 const results = roster.cards.map(scoreCard);
-console.log('Mistrial Deal — Card Power Budget Audit (Model A: Archetype 10/14/18, Neutral 8/12/16; 0E:-5, 2E:+8)');
+console.log('Mistrial Deal — Card Power Budget Audit (Model A: Archetype 10/14/18, Neutral 8/12/16; 0E:-5, 2E:+8, 3E:+16)');
 console.log('-----------------------------------------------------------------------------------------------');
 for (const r of results) {
   const c = r.card;

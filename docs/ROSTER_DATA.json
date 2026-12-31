@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Mistrial Deal",
-    "version": "1.1.0",
-    "cardCount": 48,
-    "relicCount": 20,
-    "trialCount": 3
+    "version": "2.0.0",
+    "cardCount": 58,
+    "relicCount": 29,
+    "trialCount": 6
   },
   "archetypes": [
     "INVESTIGATOR",
@@ -17,9 +17,13 @@
       "startingRelicId": "rel_01",
       "randomNeutralCommons": 1,
       "cardIds": [
-        "inv_01", "inv_01",
-        "inv_03", "inv_03", "inv_03",
-        "inv_05", "inv_05",
+        "inv_01",
+        "inv_01",
+        "inv_03",
+        "inv_03",
+        "inv_03",
+        "inv_05",
+        "inv_05",
         "inv_02",
         "inv_06"
       ]
@@ -28,8 +32,12 @@
       "startingRelicId": "rel_10",
       "randomNeutralCommons": 1,
       "cardIds": [
-        "sho_01", "sho_01", "sho_01",
-        "sho_06", "sho_06", "sho_06",
+        "sho_01",
+        "sho_01",
+        "sho_01",
+        "sho_06",
+        "sho_06",
+        "sho_06",
         "sho_04",
         "sho_05",
         "sho_07"
@@ -39,9 +47,13 @@
       "startingRelicId": "rel_12",
       "randomNeutralCommons": 1,
       "cardIds": [
-        "sto_01", "sto_01",
-        "sto_02", "sto_02",
-        "sto_04", "sto_04", "sto_04",
+        "sto_01",
+        "sto_01",
+        "sto_02",
+        "sto_02",
+        "sto_04",
+        "sto_04",
+        "sto_04",
         "sto_03",
         "sto_09"
       ]
@@ -50,67 +62,1100 @@
       "startingRelicId": "rel_09",
       "randomNeutralCommons": 1,
       "cardIds": [
-        "cha_02", "cha_02", "cha_02",
-        "cha_07", "cha_07",
-        "cha_06", "cha_06",
+        "cha_02",
+        "cha_02",
+        "cha_02",
+        "cha_07",
+        "cha_07",
+        "cha_06",
+        "cha_06",
         "cha_03",
         "cha_08"
       ]
     }
   },
   "cards": [
-    { "id": "inv_01", "name": "Exhibit A", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "evidence": 2, "jury": 6 }, "upgrade": { "effects": { "evidence": 3, "jury": 7 } } },
-    { "id": "inv_02", "name": "Paper Trail", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 1, "jury": 3, "draw": 2 }, "upgrade": { "effects": { "evidence": 2, "jury": 4 } } },
-    { "id": "inv_03", "name": "Time-Stamped Alibi", "archetype": "INVESTIGATOR", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 6, "jury": 2, "evidence": 1 } },
-    { "id": "inv_04", "name": "Cross-Reference", "archetype": "INVESTIGATOR", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 1, "jury": 2, "draw": 1 }, "upgrade": { "effects": { "draw": 2 } } },
-    { "id": "inv_05", "name": "Lead the Witness", "archetype": "INVESTIGATOR", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "evidence": 1, "witness": -7, "jury": 3, "contempt": 4 }, "upgrade": { "effects": { "witness": -10, "jury": 4 } } },
-    { "id": "inv_06", "name": "GOTCHA: Contradiction", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "jury": 11, "witness": -7, "block": 4 } },
-    { "id": "inv_07", "name": "GOTCHA: Smoking Gun", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "isGotchaPayoff": true, "effects": { "jury": 12, "witness": -8, "block": 3 }, "upgrade": { "effects": { "jury": 15, "witness": -10, "block": 5 } } },
-    { "id": "inv_08", "name": "Deposition Dig", "archetype": "INVESTIGATOR", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "evidence": 2, "jury": 6, "witness": -5, "sweat": 1, "contempt": 8 }, "upgrade": { "effects": { "sweat": 0 } } },
-    { "id": "inv_09", "name": "Subpoena Surprise", "archetype": "INVESTIGATOR", "cost": 2, "type": "PAYOFF", "rarity": "UNCOMMON", "isGotchaPayoff": true, "effects": { "evidence": 1, "jury": 8, "drawOnGotcha": 2 }, "upgrade": { "cost": 1 } },
-
-    { "id": "sho_01", "name": "Grandstanding", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 10, "drama": 20 } },
-    { "id": "sho_02", "name": "Dramatic Pause", "archetype": "SHOWMAN", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "drama": 20, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "drama": 25, "draw": 2 } } },
-    { "id": "sho_03", "name": "Tearful Monologue", "archetype": "SHOWMAN", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 12, "drama": 30, "block": 4, "sweat": -2 }, "upgrade": { "cost": 1 } },
-    { "id": "sho_04", "name": "Play to the Gallery", "archetype": "SHOWMAN", "cost": 2, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 10, "drama": 28 }, "upgrade": { "effects": { "block": 13, "drama": 34 } } },
-    { "id": "sho_05", "name": "Gaslight the Jury", "archetype": "SHOWMAN", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "drama": 25, "contempt": 22 } },
-    { "id": "sho_06", "name": "Take a Bow", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "blockFromDramaRatio": 0.1, "cashOutDrama": true }, "upgrade": { "effects": { "block": 3, "blockFromDramaRatio": 0.12 } } },
-    { "id": "sho_07", "name": "Closing Fireworks", "archetype": "SHOWMAN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 10, "juryFromDramaRatio": 0.16, "cashOutDrama": true }, "upgrade": { "effects": { "jury": 14, "juryFromDramaRatio": 0.2 } } },
-    { "id": "sho_08", "name": "Commercial Break", "archetype": "SHOWMAN", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweatCoolFromDramaRatio": 0.07, "draw": 1, "cashOutDrama": true }, "upgrade": { "effects": { "sweatCoolFromDramaRatio": 0.1, "draw": 2 } } },
-    { "id": "sho_09", "name": "Encore!", "archetype": "SHOWMAN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "jury": 5, "bonusAtTotalCircus": 10, "refundEnergyAtTotalCircus": 1 }, "upgrade": { "effects": { "jury": 8, "bonusAtTotalCircus": 14 } } },
-
-    { "id": "sto_01", "name": "Objection!", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 4, "jury": 2, "juryIfHasBlock": 3 }, "upgrade": { "effects": { "block": 7, "jury": 3, "juryIfHasBlock": 4 } } },
-    { "id": "sto_02", "name": "Request Sidebar", "archetype": "STONEWALL", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "block": 3, "contempt": -8, "retainBlockCap": 4 }, "upgrade": { "effects": { "block": 5, "contempt": -10, "retainBlockCap": 6 } } },
-    { "id": "sto_03", "name": "Motion to Delay", "archetype": "STONEWALL", "cost": 2, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "block": 6, "drama": -20, "retainAllBlock": true }, "upgrade": { "effects": { "block": 9, "drama": -25, "draw": 1 } } },
-    { "id": "sto_04", "name": "Asked and Answered", "archetype": "STONEWALL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "block": 2, "jury": 4, "witness": -5, "witnessIfHasBlock": -4 }, "upgrade": { "effects": { "block": 4, "jury": 5, "witness": -7, "witnessIfHasBlock": -5 } } },
-    { "id": "sto_05", "name": "Hearsay!", "archetype": "STONEWALL", "cost": 0, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "block": 2, "witness": -5, "blockThreshold": 6, "juryIfBlockAtLeast": 4 }, "upgrade": { "effects": { "block": 3, "witness": -7, "juryIfBlockAtLeast": 6 } } },
-    { "id": "sto_06", "name": "Recess Coffee", "archetype": "STONEWALL", "cost": 1, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "sweat": -3, "block": 4, "contempt": -8, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "sweat": -5, "block": 6, "contempt": -10 } } },
-    { "id": "sto_07", "name": "Bury in Paperwork", "archetype": "STONEWALL", "cost": 2, "type": "SETUP", "rarity": "RARE", "effects": { "block": 3, "multiplyBlock": 2, "draw": 1, "exhaust": true }, "upgrade": { "cost": 1 } },
-    { "id": "sto_08", "name": "Procedural Trap", "archetype": "STONEWALL", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "block": 4, "jury": 3, "witnessFromBlockRatio": 1.2, "cashOutBlock": true }, "upgrade": { "effects": { "block": 6, "jury": 4, "witnessFromBlockRatio": 1.4 } } },
-    { "id": "sto_09", "name": "Stonewall Stare", "archetype": "STONEWALL", "cost": 1, "type": "PAYOFF", "rarity": "RARE", "effects": { "block": 3, "juryFromBlockRatio": 1.05 }, "upgrade": { "effects": { "block": 5, "juryFromBlockRatio": 1.3 } } },
-
-    { "id": "cha_01", "name": "Eat the Evidence", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "witness": -8, "contempt": 30, "block": 2 } },
-    { "id": "cha_02", "name": "Insult the Bailiff", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "contempt": 35, "jury": 7 } },
-    { "id": "cha_03", "name": "Weaponize Sanction", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 2, "witness": -3, "juryPerSanction": 4, "witnessPerSanction": -4 }, "upgrade": { "effects": { "jury": 3, "witness": -4, "juryPerSanction": 5, "witnessPerSanction": -5 } } },
-    { "id": "cha_04", "name": "Unplug the Mic", "archetype": "CHAOS_GREMLIN", "cost": 0, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 6, "contempt": 25 } },
-    { "id": "cha_05", "name": "Sovereign Citizen Rant", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "contempt": 45, "jury": 16 } },
-    { "id": "cha_06", "name": "Cite Bird Law", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "SETUP", "rarity": "COMMON", "effects": { "contempt": 20, "draw": 2 } },
-    { "id": "cha_07", "name": "Fake Fainting", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "block": 5, "contempt": 18, "sweat": -2 } },
-    { "id": "cha_08", "name": "Badge of Dishonor", "archetype": "CHAOS_GREMLIN", "cost": 1, "type": "PAYOFF", "rarity": "UNCOMMON", "effects": { "block": 2, "blockPerSanction": 4 }, "upgrade": { "effects": { "block": 4, "blockPerSanction": 5 } } },
-    { "id": "cha_09", "name": "Burn the Docket", "archetype": "CHAOS_GREMLIN", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 12, "contempt": 50, "refundEnergyIfSanctioned": 1 }, "upgrade": { "effects": { "jury": 14, "contempt": 65, "draw": 1 } } },
-
-    { "id": "neu_01", "name": "Cold Water", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "sweat": -3, "block": 3 }, "upgrade": { "effects": { "sweat": -5, "block": 4 } } },
-    { "id": "neu_02", "name": "Polite Bow", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "COMMON", "effects": { "contempt": -18, "block": 3 }, "upgrade": { "effects": { "contempt": -24, "block": 5 } } },
-    { "id": "neu_03", "name": "Sharp Question", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "witness": -8, "jury": 2 }, "upgrade": { "effects": { "witness": -11, "jury": 4 } } },
-    { "id": "neu_04", "name": "Cheap Shot", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "COMMON", "effects": { "jury": 8, "contempt": 22 }, "upgrade": { "effects": { "jury": 11, "contempt": 18 } } },
-    { "id": "neu_05", "name": "Midnight Oil", "archetype": "NEUTRAL", "cost": 1, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "draw": 2, "block": 2, "sweat": 0, "exhaust": true }, "upgrade": { "effects": { "draw": 3 } } },
-    { "id": "neu_06", "name": "Bench Appeal", "archetype": "NEUTRAL", "cost": 1, "type": "ATTACK", "rarity": "UNCOMMON", "effects": { "jury": 9, "witness": -5, "contempt": 24 }, "upgrade": { "effects": { "jury": 12, "witness": -7 } } },
-    { "id": "neu_07", "name": "Emergency Sidebar", "archetype": "NEUTRAL", "cost": 2, "type": "DEFENSE", "rarity": "UNCOMMON", "effects": { "block": 11, "sweat": -3, "contempt": -12 }, "upgrade": { "effects": { "block": 14, "sweat": -4, "contempt": -16 } } },
-    { "id": "neu_08", "name": "Borrow Time", "archetype": "NEUTRAL", "cost": 0, "type": "SETUP", "rarity": "UNCOMMON", "effects": { "energy": 1, "nextTurnEnergyPenalty": 1, "exhaust": true }, "upgrade": { "effects": { "draw": 1 } } },
-    { "id": "neu_09", "name": "Perry Mason Moment", "archetype": "NEUTRAL", "cost": 2, "type": "ATTACK", "rarity": "RARE", "effects": { "jury": 18, "witness": -12, "exhaust": true }, "upgrade": { "effects": { "jury": 22, "witness": -16 } } },
-    { "id": "neu_10", "name": "Pro Bono Miracle", "archetype": "NEUTRAL", "cost": 1, "type": "DEFENSE", "rarity": "RARE", "effects": { "sweat": -7, "contempt": -22, "block": 5, "exhaust": true }, "upgrade": { "effects": { "sweat": -10, "block": 7 } } },
-    { "id": "neu_11", "name": "Closing Stunt", "archetype": "NEUTRAL", "cost": 2, "type": "PAYOFF", "rarity": "RARE", "effects": { "jury": 18, "drama": 16, "contempt": 18, "draw": 1, "exhaust": true }, "upgrade": { "effects": { "jury": 22, "drama": 20 } } },
-    { "id": "neu_12", "name": "Double Down Brief", "archetype": "NEUTRAL", "cost": 0, "type": "SETUP", "rarity": "RARE", "effects": { "draw": 2, "energy": 1, "nextTurnEnergyPenalty": 1, "contempt": 28, "exhaust": true }, "upgrade": { "effects": { "draw": 3, "contempt": 22 } } }
+    {
+      "id": "inv_01",
+      "name": "Exhibit A",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "COMMON",
+      "effects": {
+        "evidence": 2,
+        "jury": 6
+      },
+      "upgrade": {
+        "effects": {
+          "evidence": 3,
+          "jury": 7
+        }
+      }
+    },
+    {
+      "id": "inv_02",
+      "name": "Paper Trail",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "evidence": 2,
+        "jury": 4,
+        "block": 2,
+        "draw": 1
+      },
+      "upgrade": {
+        "effects": {
+          "evidence": 2,
+          "jury": 5,
+          "block": 4
+        }
+      }
+    },
+    {
+      "id": "inv_03",
+      "name": "Time-Stamped Alibi",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 6,
+        "jury": 2,
+        "evidence": 1
+      }
+    },
+    {
+      "id": "inv_04",
+      "name": "Cross-Reference",
+      "archetype": "INVESTIGATOR",
+      "cost": 0,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "evidence": 1,
+        "jury": 2,
+        "draw": 1
+      },
+      "upgrade": {
+        "effects": {
+          "draw": 2
+        }
+      }
+    },
+    {
+      "id": "inv_05",
+      "name": "Lead the Witness",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "evidence": 1,
+        "witness": -7,
+        "jury": 3,
+        "contempt": 4
+      },
+      "upgrade": {
+        "effects": {
+          "witness": -10,
+          "jury": 4
+        }
+      }
+    },
+    {
+      "id": "inv_06",
+      "name": "GOTCHA: Contradiction",
+      "archetype": "INVESTIGATOR",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "isGotchaPayoff": true,
+      "effects": {
+        "jury": 11,
+        "witness": -7,
+        "block": 4
+      }
+    },
+    {
+      "id": "inv_07",
+      "name": "GOTCHA: Smoking Gun",
+      "archetype": "INVESTIGATOR",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "isGotchaPayoff": true,
+      "effects": {
+        "jury": 12,
+        "witness": -8,
+        "block": 3
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 15,
+          "witness": -10,
+          "block": 5
+        }
+      }
+    },
+    {
+      "id": "inv_08",
+      "name": "Deposition Dig",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "evidence": 2,
+        "jury": 6,
+        "witness": -5,
+        "sweat": 1,
+        "contempt": 8
+      },
+      "upgrade": {
+        "effects": {
+          "sweat": 0
+        }
+      }
+    },
+    {
+      "id": "inv_09",
+      "name": "Subpoena Surprise",
+      "archetype": "INVESTIGATOR",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "isGotchaPayoff": true,
+      "effects": {
+        "evidence": 1,
+        "jury": 8,
+        "drawOnGotcha": 2
+      },
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "sho_01",
+      "name": "Grandstanding",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "jury": 10,
+        "drama": 20
+      }
+    },
+    {
+      "id": "sho_02",
+      "name": "Dramatic Pause",
+      "archetype": "SHOWMAN",
+      "cost": 0,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "drama": 20,
+        "draw": 1,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "drama": 25,
+          "draw": 2
+        }
+      }
+    },
+    {
+      "id": "sho_03",
+      "name": "Tearful Monologue",
+      "archetype": "SHOWMAN",
+      "cost": 2,
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 12,
+        "drama": 30,
+        "block": 4,
+        "sweat": -2
+      },
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "sho_04",
+      "name": "Play to the Gallery",
+      "archetype": "SHOWMAN",
+      "cost": 2,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 10,
+        "drama": 28
+      },
+      "upgrade": {
+        "effects": {
+          "block": 13,
+          "drama": 34
+        }
+      }
+    },
+    {
+      "id": "sho_05",
+      "name": "Gaslight the Jury",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "jury": 9,
+        "drama": 25,
+        "contempt": 22
+      }
+    },
+    {
+      "id": "sho_06",
+      "name": "Take a Bow",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "blockFromDramaRatio": 0.1,
+        "cashOutDrama": true
+      },
+      "upgrade": {
+        "effects": {
+          "block": 3,
+          "blockFromDramaRatio": 0.12
+        }
+      }
+    },
+    {
+      "id": "sho_07",
+      "name": "Closing Fireworks",
+      "archetype": "SHOWMAN",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 10,
+        "juryFromDramaRatio": 0.16,
+        "cashOutDrama": true
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 14,
+          "juryFromDramaRatio": 0.2
+        }
+      }
+    },
+    {
+      "id": "sho_08",
+      "name": "Commercial Break",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "sweatCoolFromDramaRatio": 0.07,
+        "draw": 1,
+        "cashOutDrama": true
+      },
+      "upgrade": {
+        "effects": {
+          "sweatCoolFromDramaRatio": 0.1,
+          "draw": 2
+        }
+      }
+    },
+    {
+      "id": "sho_09",
+      "name": "Encore!",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "jury": 5,
+        "bonusAtTotalCircus": 10,
+        "refundEnergyAtTotalCircus": 1
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 8,
+          "bonusAtTotalCircus": 14
+        }
+      }
+    },
+    {
+      "id": "sto_01",
+      "name": "Objection!",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 4,
+        "jury": 2,
+        "juryIfHasBlock": 3
+      },
+      "upgrade": {
+        "effects": {
+          "block": 7,
+          "jury": 3,
+          "juryIfHasBlock": 4
+        }
+      }
+    },
+    {
+      "id": "sto_02",
+      "name": "Request Sidebar",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 3,
+        "contempt": -8,
+        "retainBlockCap": 4
+      },
+      "upgrade": {
+        "effects": {
+          "block": 5,
+          "contempt": -10,
+          "retainBlockCap": 6
+        }
+      }
+    },
+    {
+      "id": "sto_03",
+      "name": "Motion to Delay",
+      "archetype": "STONEWALL",
+      "cost": 2,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 6,
+        "drama": -20,
+        "retainAllBlock": true
+      },
+      "upgrade": {
+        "effects": {
+          "block": 9,
+          "drama": -25,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "sto_04",
+      "name": "Asked and Answered",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 2,
+        "jury": 4,
+        "witness": -5,
+        "witnessIfHasBlock": -4
+      },
+      "upgrade": {
+        "effects": {
+          "block": 4,
+          "jury": 5,
+          "witness": -7,
+          "witnessIfHasBlock": -5
+        }
+      }
+    },
+    {
+      "id": "sto_05",
+      "name": "Hearsay!",
+      "archetype": "STONEWALL",
+      "cost": 0,
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 2,
+        "witness": -5,
+        "blockThreshold": 6,
+        "juryIfBlockAtLeast": 4
+      },
+      "upgrade": {
+        "effects": {
+          "block": 3,
+          "witness": -7,
+          "juryIfBlockAtLeast": 6
+        }
+      }
+    },
+    {
+      "id": "sto_06",
+      "name": "Recess Coffee",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "sweat": -3,
+        "block": 4,
+        "contempt": -8,
+        "draw": 1,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "sweat": -5,
+          "block": 6,
+          "contempt": -10
+        }
+      }
+    },
+    {
+      "id": "sto_07",
+      "name": "Bury in Paperwork",
+      "archetype": "STONEWALL",
+      "cost": 2,
+      "type": "SETUP",
+      "rarity": "RARE",
+      "effects": {
+        "block": 3,
+        "multiplyBlock": 2,
+        "draw": 1,
+        "exhaust": true
+      },
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "sto_08",
+      "name": "Procedural Trap",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 4,
+        "jury": 3,
+        "witnessFromBlockRatio": 1.2,
+        "cashOutBlock": true
+      },
+      "upgrade": {
+        "effects": {
+          "block": 6,
+          "jury": 4,
+          "witnessFromBlockRatio": 1.4
+        }
+      }
+    },
+    {
+      "id": "sto_09",
+      "name": "Stonewall Stare",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "effects": {
+        "block": 3,
+        "juryFromBlockRatio": 1.05
+      },
+      "upgrade": {
+        "effects": {
+          "block": 5,
+          "juryFromBlockRatio": 1.3
+        }
+      }
+    },
+    {
+      "id": "cha_01",
+      "name": "Eat the Evidence",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 0,
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "witness": -8,
+        "contempt": 30,
+        "block": 2
+      }
+    },
+    {
+      "id": "cha_02",
+      "name": "Insult the Bailiff",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "contempt": 35,
+        "jury": 7
+      }
+    },
+    {
+      "id": "cha_03",
+      "name": "Weaponize Sanction",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 2,
+        "witness": -3,
+        "juryPerSanction": 4,
+        "witnessPerSanction": -4
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 3,
+          "witness": -4,
+          "juryPerSanction": 5,
+          "witnessPerSanction": -5
+        }
+      }
+    },
+    {
+      "id": "cha_04",
+      "name": "Unplug the Mic",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 0,
+      "type": "DEFENSE",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 6,
+        "contempt": 25
+      }
+    },
+    {
+      "id": "cha_05",
+      "name": "Sovereign Citizen Rant",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 2,
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "contempt": 45,
+        "jury": 16
+      }
+    },
+    {
+      "id": "cha_06",
+      "name": "Cite Bird Law",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "COMMON",
+      "effects": {
+        "contempt": 20,
+        "draw": 2
+      }
+    },
+    {
+      "id": "cha_07",
+      "name": "Fake Fainting",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "block": 5,
+        "contempt": 18,
+        "sweat": -2
+      }
+    },
+    {
+      "id": "cha_08",
+      "name": "Badge of Dishonor",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 2,
+        "blockPerSanction": 4
+      },
+      "upgrade": {
+        "effects": {
+          "block": 4,
+          "blockPerSanction": 5
+        }
+      }
+    },
+    {
+      "id": "cha_09",
+      "name": "Burn the Docket",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 12,
+        "contempt": 50,
+        "refundEnergyIfSanctioned": 1
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 14,
+          "contempt": 65,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "neu_01",
+      "name": "Cold Water",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "sweat": -3,
+        "block": 3
+      },
+      "upgrade": {
+        "effects": {
+          "sweat": -5,
+          "block": 4
+        }
+      }
+    },
+    {
+      "id": "neu_02",
+      "name": "Polite Bow",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "COMMON",
+      "effects": {
+        "contempt": -18,
+        "block": 3
+      },
+      "upgrade": {
+        "effects": {
+          "contempt": -24,
+          "block": 5
+        }
+      }
+    },
+    {
+      "id": "neu_03",
+      "name": "Sharp Question",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "witness": -8,
+        "jury": 2
+      },
+      "upgrade": {
+        "effects": {
+          "witness": -11,
+          "jury": 4
+        }
+      }
+    },
+    {
+      "id": "neu_04",
+      "name": "Cheap Shot",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "effects": {
+        "jury": 8,
+        "contempt": 22
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 11,
+          "contempt": 18
+        }
+      }
+    },
+    {
+      "id": "neu_05",
+      "name": "Midnight Oil",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "draw": 2,
+        "block": 2,
+        "sweat": 0,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "draw": 3
+        }
+      }
+    },
+    {
+      "id": "neu_06",
+      "name": "Bench Appeal",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "jury": 9,
+        "witness": -5,
+        "contempt": 24
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 12,
+          "witness": -7
+        }
+      }
+    },
+    {
+      "id": "neu_07",
+      "name": "Emergency Sidebar",
+      "archetype": "NEUTRAL",
+      "cost": 2,
+      "type": "DEFENSE",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "block": 11,
+        "sweat": -3,
+        "contempt": -12
+      },
+      "upgrade": {
+        "effects": {
+          "block": 14,
+          "sweat": -4,
+          "contempt": -16
+        }
+      }
+    },
+    {
+      "id": "neu_08",
+      "name": "Borrow Time",
+      "archetype": "NEUTRAL",
+      "cost": 0,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "effects": {
+        "energy": 1,
+        "nextTurnEnergyPenalty": 1,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "neu_09",
+      "name": "Perry Mason Moment",
+      "archetype": "NEUTRAL",
+      "cost": 2,
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 18,
+        "witness": -12,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 22,
+          "witness": -16
+        }
+      }
+    },
+    {
+      "id": "neu_10",
+      "name": "Pro Bono Miracle",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "RARE",
+      "effects": {
+        "sweat": -7,
+        "contempt": -22,
+        "block": 5,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "sweat": -10,
+          "block": 7
+        }
+      }
+    },
+    {
+      "id": "neu_11",
+      "name": "Closing Stunt",
+      "archetype": "NEUTRAL",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "effects": {
+        "jury": 18,
+        "drama": 16,
+        "contempt": 18,
+        "draw": 1,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 22,
+          "drama": 20
+        }
+      }
+    },
+    {
+      "id": "neu_12",
+      "name": "Double Down Brief",
+      "archetype": "NEUTRAL",
+      "cost": 0,
+      "type": "SETUP",
+      "rarity": "RARE",
+      "effects": {
+        "draw": 2,
+        "energy": 1,
+        "nextTurnEnergyPenalty": 1,
+        "contempt": 28,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "draw": 3,
+          "contempt": 22
+        }
+      }
+    },
+    {
+      "id": "inv_10",
+      "name": "Stare Decisis",
+      "archetype": "INVESTIGATOR",
+      "cost": 3,
+      "type": "PRECEDENT",
+      "rarity": "RARE",
+      "minAct": 2,
+      "effects": {
+        "installPrecedent": {
+          "id": "prec_stare_decisis",
+          "amount": 3
+        }
+      },
+      "upgrade": {
+        "effects": {
+          "installPrecedent": {
+            "id": "prec_stare_decisis",
+            "amount": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "inv_11",
+      "name": "Freedom of Info",
+      "archetype": "INVESTIGATOR",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "minAct": 2,
+      "effects": {
+        "evidence": 2,
+        "jury": 2,
+        "draw": 1,
+        "clearRedactions": true
+      },
+      "upgrade": {
+        "effects": {
+          "evidence": 2,
+          "jury": 5
+        }
+      }
+    },
+    {
+      "id": "sho_10",
+      "name": "Play to the Cameras",
+      "archetype": "SHOWMAN",
+      "cost": 3,
+      "type": "PRECEDENT",
+      "rarity": "RARE",
+      "minAct": 2,
+      "effects": {
+        "installPrecedent": {
+          "id": "prec_play_to_cameras",
+          "amount": 3,
+          "secondaryAmount": 8
+        }
+      },
+      "upgrade": {
+        "effects": {
+          "installPrecedent": {
+            "id": "prec_play_to_cameras",
+            "amount": 4,
+            "secondaryAmount": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "sho_11",
+      "name": "Viral Meltdown",
+      "archetype": "SHOWMAN",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "minAct": 2,
+      "effects": {
+        "jury": 7,
+        "drama": 20,
+        "witness": -6
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 9,
+          "drama": 25,
+          "witness": -8
+        }
+      }
+    },
+    {
+      "id": "sto_10",
+      "name": "Standing Objection",
+      "archetype": "STONEWALL",
+      "cost": 3,
+      "type": "PRECEDENT",
+      "rarity": "RARE",
+      "minAct": 2,
+      "effects": {
+        "installPrecedent": {
+          "id": "prec_standing_objection",
+          "amount": 4,
+          "secondaryAmount": 10
+        }
+      },
+      "upgrade": {
+        "effects": {
+          "installPrecedent": {
+            "id": "prec_standing_objection",
+            "amount": 6,
+            "secondaryAmount": 14
+          }
+        }
+      }
+    },
+    {
+      "id": "sto_11",
+      "name": "Steel Briefcase",
+      "archetype": "STONEWALL",
+      "cost": 1,
+      "type": "DEFENSE",
+      "rarity": "UNCOMMON",
+      "minAct": 2,
+      "effects": {
+        "block": 7,
+        "contempt": -12,
+        "retainBlockCap": 6
+      },
+      "upgrade": {
+        "effects": {
+          "block": 9,
+          "contempt": -16,
+          "retainBlockCap": 8
+        }
+      }
+    },
+    {
+      "id": "cha_10",
+      "name": "Contempt as Art",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 3,
+      "type": "PRECEDENT",
+      "rarity": "RARE",
+      "minAct": 2,
+      "effects": {
+        "installPrecedent": {
+          "id": "prec_contempt_as_art",
+          "amount": 6
+        }
+      },
+      "upgrade": {
+        "effects": {
+          "installPrecedent": {
+            "id": "prec_contempt_as_art",
+            "amount": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "cha_11",
+      "name": "Leak to the Press",
+      "archetype": "CHAOS_GREMLIN",
+      "cost": 1,
+      "type": "PAYOFF",
+      "rarity": "UNCOMMON",
+      "minAct": 2,
+      "effects": {
+        "jury": 5,
+        "contempt": 24,
+        "juryPerSanction": 2,
+        "witnessPerSanction": -3
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 7,
+          "contempt": 28,
+          "juryPerSanction": 3
+        }
+      }
+    },
+    {
+      "id": "neu_13",
+      "name": "Motion to Unseal",
+      "archetype": "NEUTRAL",
+      "cost": 1,
+      "type": "SETUP",
+      "rarity": "UNCOMMON",
+      "minAct": 2,
+      "effects": {
+        "block": 4,
+        "draw": 1,
+        "clearRedactions": true
+      },
+      "upgrade": {
+        "effects": {
+          "block": 6,
+          "jury": 2
+        }
+      }
+    },
+    {
+      "id": "neu_14",
+      "name": "Federal Appeal Brief",
+      "archetype": "NEUTRAL",
+      "cost": 2,
+      "type": "PAYOFF",
+      "rarity": "RARE",
+      "minAct": 2,
+      "effects": {
+        "jury": 19,
+        "witness": -10,
+        "exhaust": true
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 24,
+          "witness": -12
+        }
+      }
+    }
   ],
   "sanctionCards": [
     {
@@ -118,30 +1163,193 @@
       "name": "Contempt Fine",
       "cost": 1,
       "type": "SANCTION",
-      "effects": { "exhaust": true, "sweat": 2, "unplayedEndOfTurnSweat": 3 }
+      "effects": {
+        "exhaust": true,
+        "sweat": 2,
+        "unplayedEndOfTurnSweat": 3
+      }
+    },
+    {
+      "id": "snc_02",
+      "name": "Gag Notice",
+      "cost": 1,
+      "type": "SANCTION",
+      "effects": {
+        "drama": -10,
+        "exhaust": true,
+        "unplayedEndOfTurnContempt": 10,
+        "unplayedNextTurnDrawPenalty": 1
+      }
     }
   ],
   "relics": [
-    { "id": "rel_01", "name": "Coffee-Stained Briefcase", "effect": "Start each trial with +2 Evidence.", "archetype": "INVESTIGATOR" },
-    { "id": "rel_02", "name": "Cheap Polyester Suit", "effect": "Defense cards grant +2 Jury if you already have Block." },
-    { "id": "rel_03", "name": "Squeaky Gavel", "effect": "First time Contempt hits 50+ each trial, gain +1 Energy." },
-    { "id": "rel_04", "name": "Yellow Highlighter", "effect": "GOTCHA! combos grant +4 bonus Jury score.", "archetype": "INVESTIGATOR" },
-    { "id": "rel_05", "name": "Stress Ball", "effect": "Clear 5 Sweat at the start of Turn 4 and Turn 7." },
-    { "id": "rel_06", "name": "Pocket Statute Book", "effect": "Draw +1 card on Turn 1." },
-    { "id": "rel_07", "name": "Megaphone", "effect": "Showman cards grant +5 extra Drama.", "archetype": "SHOWMAN" },
-    { "id": "rel_08", "name": "Duct-Taped Glasses", "effect": "First Evidence setup each turn adds +1 extra Evidence.", "archetype": "INVESTIGATOR" },
-    { "id": "rel_09", "name": "Shredded Receipt", "effect": "Whenever a Sanction triggers, gain +4 Jury score.", "archetype": "CHAOS_GREMLIN" },
-    { "id": "rel_10", "name": "Courtroom Sketch", "effect": "Start each trial with +25 Drama.", "archetype": "SHOWMAN" },
-    { "id": "rel_11", "name": "Energy Drink", "effect": "At TOTAL CIRCUS, gain +1 Energy once per turn.", "archetype": "SHOWMAN" },
-    { "id": "rel_12", "name": "Lucky Tie Pin", "effect": "Start each trial with +2 Block. Gain +2 Block on Crack." },
-    { "id": "rel_13", "name": "Broken Watch", "effect": "Your first 2-cost card each turn costs 1 less Energy." },
-    { "id": "rel_14", "name": "Red Marker", "effect": "Cross-examine hits deal +2 extra Witness damage." },
-    { "id": "rel_15", "name": "Bailiff's Donut", "effect": "First Contempt Fine each trial costs 0 Energy and grants +8 Jury." },
-    { "id": "rel_16", "name": "Folded Note", "effect": "Keep 50% of unused Block between turns (max 6)." },
-    { "id": "rel_17", "name": "Tape Recorder", "effect": "Gain +1 Evidence whenever you trigger TOTAL CIRCUS.", "archetype": "SHOWMAN" },
-    { "id": "rel_18", "name": "Burner Phone", "effect": "Chaos Gremlin cards deal +3 bonus Jury score.", "archetype": "CHAOS_GREMLIN" },
-    { "id": "rel_19", "name": "Judge's Cold Coffee", "effect": "Each Sanction grants +1 Evidence and heals 2 Sweat.", "archetype": "CHAOS_GREMLIN" },
-    { "id": "rel_20", "name": "Public Defender Badge", "effect": "Start each trial with +5 Max Sweat capacity." }
+    {
+      "id": "rel_01",
+      "name": "Coffee-Stained Briefcase",
+      "effect": "Start each trial with +2 Evidence.",
+      "archetype": "INVESTIGATOR"
+    },
+    {
+      "id": "rel_02",
+      "name": "Cheap Polyester Suit",
+      "effect": "Defense cards grant +2 Jury if you already have Block."
+    },
+    {
+      "id": "rel_03",
+      "name": "Squeaky Gavel",
+      "effect": "First time Contempt hits 50+ each trial, gain +1 Energy."
+    },
+    {
+      "id": "rel_04",
+      "name": "Yellow Highlighter",
+      "effect": "GOTCHA! combos grant +4 bonus Jury score.",
+      "archetype": "INVESTIGATOR"
+    },
+    {
+      "id": "rel_05",
+      "name": "Stress Ball",
+      "effect": "Clear 5 Sweat at the start of Turn 4 and Turn 7."
+    },
+    {
+      "id": "rel_06",
+      "name": "Pocket Statute Book",
+      "effect": "Draw +1 card on Turn 1."
+    },
+    {
+      "id": "rel_07",
+      "name": "Megaphone",
+      "effect": "Showman cards grant +5 extra Drama.",
+      "archetype": "SHOWMAN"
+    },
+    {
+      "id": "rel_08",
+      "name": "Duct-Taped Glasses",
+      "effect": "First Evidence setup each turn adds +1 extra Evidence.",
+      "archetype": "INVESTIGATOR"
+    },
+    {
+      "id": "rel_09",
+      "name": "Shredded Receipt",
+      "effect": "Whenever a Sanction triggers, gain +4 Jury score.",
+      "archetype": "CHAOS_GREMLIN"
+    },
+    {
+      "id": "rel_10",
+      "name": "Courtroom Sketch",
+      "effect": "Start each trial with +25 Drama.",
+      "archetype": "SHOWMAN"
+    },
+    {
+      "id": "rel_11",
+      "name": "Energy Drink",
+      "effect": "At TOTAL CIRCUS, gain +1 Energy once per turn.",
+      "archetype": "SHOWMAN"
+    },
+    {
+      "id": "rel_12",
+      "name": "Lucky Tie Pin",
+      "effect": "Start each trial with +2 Block. Gain +2 Block on Crack."
+    },
+    {
+      "id": "rel_13",
+      "name": "Broken Watch",
+      "effect": "Your first 2-cost card each turn costs 1 less Energy."
+    },
+    {
+      "id": "rel_14",
+      "name": "Red Marker",
+      "effect": "Cross-examine hits deal +2 extra Witness damage."
+    },
+    {
+      "id": "rel_15",
+      "name": "Bailiff's Donut",
+      "effect": "First Contempt Fine each trial costs 0 Energy and grants +8 Jury."
+    },
+    {
+      "id": "rel_16",
+      "name": "Folded Note",
+      "effect": "Keep 50% of unused Block between turns (max 6)."
+    },
+    {
+      "id": "rel_17",
+      "name": "Tape Recorder",
+      "effect": "Gain +1 Evidence whenever you trigger TOTAL CIRCUS.",
+      "archetype": "SHOWMAN"
+    },
+    {
+      "id": "rel_18",
+      "name": "Burner Phone",
+      "effect": "Chaos Gremlin cards deal +3 bonus Jury score.",
+      "archetype": "CHAOS_GREMLIN"
+    },
+    {
+      "id": "rel_19",
+      "name": "Judge's Cold Coffee",
+      "effect": "Each Sanction grants +1 Evidence and heals 2 Sweat.",
+      "archetype": "CHAOS_GREMLIN"
+    },
+    {
+      "id": "rel_20",
+      "name": "Public Defender Badge",
+      "effect": "Start each trial with +5 Max Sweat capacity."
+    },
+    {
+      "id": "rel_21",
+      "name": "Heavy Law Book",
+      "effect": "Start each trial with +5 Block.",
+      "archetype": "STONEWALL",
+      "tier": "STANDARD"
+    },
+    {
+      "id": "rel_22",
+      "name": "Brass Paperweight",
+      "effect": "Whenever you retain Block across turns, gain +2 bonus Jury.",
+      "archetype": "STONEWALL",
+      "tier": "STANDARD"
+    },
+    {
+      "id": "rel_23",
+      "name": "Tweed Elbow Patch",
+      "effect": "First DEFENSE card each turn at 8+ Block deals -3 Witness Credibility.",
+      "archetype": "STONEWALL",
+      "tier": "STANDARD"
+    },
+    {
+      "id": "rel_24",
+      "name": "Leather Briefcase",
+      "effect": "+1 Item Slot (2 to 3) and gain 1 random Item on pickup.",
+      "tier": "STANDARD"
+    },
+    {
+      "id": "rel_boss_01",
+      "name": "Black Espresso Thermos",
+      "effect": "+1 Max Energy every turn. Catch: start every trial at +15 Contempt.",
+      "tier": "BOSS"
+    },
+    {
+      "id": "rel_boss_02",
+      "name": "Federal Bar Pin",
+      "effect": "+1 Card Draw every turn. Catch: enemies deal +1 unblocked Sweat.",
+      "tier": "BOSS"
+    },
+    {
+      "id": "rel_boss_03",
+      "name": "Gavel of Precedent",
+      "effect": "First PRECEDENT each trial costs -1 Energy & grants +5 Jury. Catch: -5 Max Sweat.",
+      "tier": "BOSS"
+    },
+    {
+      "id": "rel_boss_04",
+      "name": "Shady Retainer",
+      "effect": "Start every trial with +10 Jury & heal 4 Sweat. Catch: no TOTAL CIRCUS bonuses on Turn 1.",
+      "tier": "BOSS"
+    },
+    {
+      "id": "rel_boss_05",
+      "name": "Sealed Affidavit",
+      "effect": "Immune to Redaction & gain +2 Block when a Curse is added. Catch: +12 Target Jury.",
+      "tier": "BOSS"
+    }
   ],
   "judges": [
     {
@@ -173,6 +1381,24 @@
       "name": "Judge Velvet",
       "ruleId": "NO_COOLING",
       "ruleSummary": "Drama never cools down at the end of enemy turns."
+    },
+    {
+      "id": "judge_redact",
+      "name": "Judge Blackout",
+      "ruleId": "SEALED_RECORD",
+      "ruleSummary": "First card drawn on Turn 3 and Turn 5 is Redacted (+1 Energy)."
+    },
+    {
+      "id": "judge_precedent",
+      "name": "Justice Marshall",
+      "ruleId": "PRECEDENT_COURT",
+      "ruleSummary": "First PRECEDENT played each trial grants +1 Energy & +5 Jury."
+    },
+    {
+      "id": "judge_burden",
+      "name": "Judge Stern",
+      "ruleId": "BURDEN_SHIFT",
+      "ruleSummary": "Cracking a witness grants +5 extra Jury, but enemy Sweat is +2 until first Crack."
     }
   ],
   "juryProfiles": [
@@ -289,9 +1515,20 @@
       "caseTitle": "The Parking Ticket Felony",
       "prosecutorName": "ADA Chad Vance",
       "intents": [
-        { "name": "Time-Stamped Ticket", "sweat": 13 },
-        { "name": "Pedantic Testimony", "sweat": 11, "contempt": 12 },
-        { "name": "Dramatic Sigh", "sweat": 15, "drama": 10 }
+        {
+          "name": "Time-Stamped Ticket",
+          "sweat": 13
+        },
+        {
+          "name": "Pedantic Testimony",
+          "sweat": 11,
+          "contempt": 12
+        },
+        {
+          "name": "Dramatic Sigh",
+          "sweat": 15,
+          "drama": 10
+        }
       ]
     },
     {
@@ -303,9 +1540,20 @@
       "caseTitle": "The Illegal Lawn Flamingo",
       "prosecutorName": "ADA Chad Vance",
       "intents": [
-        { "name": "Ruler Inspection", "sweat": 12, "contempt": 10 },
-        { "name": "Bylaw Citation", "sweat": 14 },
-        { "name": "Passive-Aggressive Note", "sweat": 11, "drama": 15 }
+        {
+          "name": "Ruler Inspection",
+          "sweat": 12,
+          "contempt": 10
+        },
+        {
+          "name": "Bylaw Citation",
+          "sweat": 14
+        },
+        {
+          "name": "Passive-Aggressive Note",
+          "sweat": 11,
+          "drama": 15
+        }
       ]
     },
     {
@@ -317,10 +1565,24 @@
       "caseTitle": "The Embezzled Alpaca",
       "prosecutorName": "Prosecutor Evelyn Cross",
       "intents": [
-        { "name": "Forensic Audit Slam", "sweat": 15 },
-        { "name": "Hostile Redirect", "sweat": 13, "contempt": 18 },
-        { "name": "Tabloid Leak", "sweat": 11, "drama": 20 },
-        { "name": "Closing Jab", "sweat": 17 }
+        {
+          "name": "Forensic Audit Slam",
+          "sweat": 15
+        },
+        {
+          "name": "Hostile Redirect",
+          "sweat": 13,
+          "contempt": 18
+        },
+        {
+          "name": "Tabloid Leak",
+          "sweat": 11,
+          "drama": 20
+        },
+        {
+          "name": "Closing Jab",
+          "sweat": 17
+        }
       ]
     },
     {
@@ -332,10 +1594,25 @@
       "caseTitle": "The Rug-Pulled Yacht",
       "prosecutorName": "Prosecutor Evelyn Cross",
       "intents": [
-        { "name": "Whitepaper Bluff", "sweat": 12, "drama": 11 },
-        { "name": "Hype Tweet", "sweat": 14, "drama": 10 },
-        { "name": "Terms of Service Wall", "sweat": 16, "contempt": 14 },
-        { "name": "Liquidation Panic", "sweat": 16 }
+        {
+          "name": "Whitepaper Bluff",
+          "sweat": 12,
+          "drama": 11
+        },
+        {
+          "name": "Hype Tweet",
+          "sweat": 14,
+          "drama": 10
+        },
+        {
+          "name": "Terms of Service Wall",
+          "sweat": 16,
+          "contempt": 14
+        },
+        {
+          "name": "Liquidation Panic",
+          "sweat": 16
+        }
       ]
     },
     {
@@ -347,10 +1624,25 @@
       "caseTitle": "The Supreme Showdown",
       "prosecutorName": "DA Victoria Sterling",
       "intents": [
-        { "name": "Ironclad Indictment", "sweat": 15, "contempt": 15 },
-        { "name": "Media Frenzy", "sweat": 12, "drama": 25 },
-        { "name": "Contempt Motion", "sweat": 13, "contempt": 35 },
-        { "name": "Hammer of Justice", "sweat": 19 }
+        {
+          "name": "Ironclad Indictment",
+          "sweat": 15,
+          "contempt": 15
+        },
+        {
+          "name": "Media Frenzy",
+          "sweat": 12,
+          "drama": 25
+        },
+        {
+          "name": "Contempt Motion",
+          "sweat": 13,
+          "contempt": 35
+        },
+        {
+          "name": "Hammer of Justice",
+          "sweat": 19
+        }
       ]
     },
     {
@@ -362,10 +1654,24 @@
       "caseTitle": "The DNA Mix-Up Trial",
       "prosecutorName": "DA Victoria Sterling",
       "intents": [
-        { "name": "Microscope Stare", "sweat": 16 },
-        { "name": "Celebrity Press Blitz", "sweat": 12, "drama": 22 },
-        { "name": "Peer-Reviewed Burn", "sweat": 14, "contempt": 22 },
-        { "name": "Expert Verdict", "sweat": 18 }
+        {
+          "name": "Microscope Stare",
+          "sweat": 16
+        },
+        {
+          "name": "Celebrity Press Blitz",
+          "sweat": 12,
+          "drama": 22
+        },
+        {
+          "name": "Peer-Reviewed Burn",
+          "sweat": 14,
+          "contempt": 22
+        },
+        {
+          "name": "Expert Verdict",
+          "sweat": 18
+        }
       ]
     },
     {
@@ -377,9 +1683,20 @@
       "caseTitle": "The Oat-Milk Assault",
       "prosecutorName": "ADA Chad Vance",
       "intents": [
-        { "name": "Scalding Glare", "sweat": 12 },
-        { "name": "Tip-Jar Shaming", "sweat": 10, "drama": 16 },
-        { "name": "Name Misspelling", "sweat": 14, "contempt": 10 }
+        {
+          "name": "Scalding Glare",
+          "sweat": 12
+        },
+        {
+          "name": "Tip-Jar Shaming",
+          "sweat": 10,
+          "drama": 16
+        },
+        {
+          "name": "Name Misspelling",
+          "sweat": 14,
+          "contempt": 10
+        }
       ]
     },
     {
@@ -391,9 +1708,20 @@
       "caseTitle": "The Trespassing Ferret",
       "prosecutorName": "ADA Chad Vance",
       "intents": [
-        { "name": "Tearful Pet Photo", "sweat": 11, "drama": 18 },
-        { "name": "Hiss Reenactment", "sweat": 13, "contempt": 12 },
-        { "name": "Bite-Mark Chart", "sweat": 14 }
+        {
+          "name": "Tearful Pet Photo",
+          "sweat": 11,
+          "drama": 18
+        },
+        {
+          "name": "Hiss Reenactment",
+          "sweat": 13,
+          "contempt": 12
+        },
+        {
+          "name": "Bite-Mark Chart",
+          "sweat": 14
+        }
       ]
     },
     {
@@ -405,10 +1733,25 @@
       "caseTitle": "The Crystal Cure Fraud",
       "prosecutorName": "Prosecutor Evelyn Cross",
       "intents": [
-        { "name": "Live-Stream Sob Story", "sweat": 11, "drama": 22 },
-        { "name": "Sponsor Read Pivot", "sweat": 15, "drama": 12 },
-        { "name": "Aura Deflection", "sweat": 16 },
-        { "name": "Cancel-Mob Threat", "sweat": 13, "contempt": 18 }
+        {
+          "name": "Live-Stream Sob Story",
+          "sweat": 11,
+          "drama": 22
+        },
+        {
+          "name": "Sponsor Read Pivot",
+          "sweat": 15,
+          "drama": 12
+        },
+        {
+          "name": "Aura Deflection",
+          "sweat": 16
+        },
+        {
+          "name": "Cancel-Mob Threat",
+          "sweat": 13,
+          "contempt": 18
+        }
       ]
     },
     {
@@ -420,10 +1763,24 @@
       "caseTitle": "The Impound-Lot Cartel",
       "prosecutorName": "Prosecutor Evelyn Cross",
       "intents": [
-        { "name": "Boot & Tow Fee", "sweat": 16 },
-        { "name": "Lost-Receipt Shrug", "sweat": 13, "contempt": 18 },
-        { "name": "Yard Dog Bark", "sweat": 15, "drama": 12 },
-        { "name": "Cash-Only Lien", "sweat": 18 }
+        {
+          "name": "Boot & Tow Fee",
+          "sweat": 16
+        },
+        {
+          "name": "Lost-Receipt Shrug",
+          "sweat": 13,
+          "contempt": 18
+        },
+        {
+          "name": "Yard Dog Bark",
+          "sweat": 15,
+          "drama": 12
+        },
+        {
+          "name": "Cash-Only Lien",
+          "sweat": 18
+        }
       ]
     },
     {
@@ -435,10 +1792,264 @@
       "caseTitle": "The Yacht-Tax Immunity",
       "prosecutorName": "DA Victoria Sterling",
       "intents": [
-        { "name": "Executive Immunity", "sweat": 16, "contempt": 20 },
-        { "name": "Press-Corps Spin", "sweat": 12, "drama": 26 },
-        { "name": "Donor Phone Call", "sweat": 14, "contempt": 30 },
-        { "name": "Filibuster Slam", "sweat": 19 }
+        {
+          "name": "Executive Immunity",
+          "sweat": 16,
+          "contempt": 20
+        },
+        {
+          "name": "Press-Corps Spin",
+          "sweat": 12,
+          "drama": 26
+        },
+        {
+          "name": "Donor Phone Call",
+          "sweat": 14,
+          "contempt": 30
+        },
+        {
+          "name": "Filibuster Slam",
+          "sweat": 19
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_1",
+      "name": "TSA Supervisor Herb",
+      "tier": "FEDERAL_1",
+      "portraitPath": "/assets/witness_fed_1.jpg",
+      "idleQuote": "“Step aside, counselor. Random check.”",
+      "caseTitle": "The Confiscated Snowglobe Appeal",
+      "prosecutorName": "AUSA Clara Finch",
+      "intents": [
+        {
+          "name": "Secondary Screening",
+          "sweat": 12,
+          "contempt": 12
+        },
+        {
+          "name": "Rulebook Lecture",
+          "sweat": 10,
+          "contempt": 18
+        },
+        {
+          "name": "Lost Luggage Stance",
+          "sweat": 14
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_2",
+      "name": "HOA Attorney Miranda",
+      "tier": "FEDERAL_1",
+      "portraitPath": "/assets/witness_fed_2.jpg",
+      "idleQuote": "“That mailbox violated federal aesthetics.”",
+      "caseTitle": "The Beige Fence Federal Case",
+      "prosecutorName": "AUSA Marcus Reed",
+      "intents": [
+        {
+          "name": "Cease & Desist",
+          "sweat": 11,
+          "addCurseId": "snc_02"
+        },
+        {
+          "name": "Bylaw Citation",
+          "sweat": 13,
+          "contempt": 10
+        },
+        {
+          "name": "Passive-Aggressive Email",
+          "sweat": 10,
+          "drama": 18
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_3",
+      "name": "IRS Auditor Kenji",
+      "tier": "FEDERAL_1",
+      "portraitPath": "/assets/witness_fed_3.jpg",
+      "idleQuote": "“I found a receipt from 2014.”",
+      "caseTitle": "The Missing Lunch Deduction",
+      "prosecutorName": "AUSA Clara Finch",
+      "intents": [
+        {
+          "name": "Line-Item Audit",
+          "sweat": 13
+        },
+        {
+          "name": "Reconcile Ledgers",
+          "sweat": 9,
+          "healWitness": 8
+        },
+        {
+          "name": "Compound Penalty",
+          "sweat": 15,
+          "contempt": 10
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_4",
+      "name": "PR Fixer Celeste",
+      "tier": "FEDERAL_2",
+      "portraitPath": "/assets/witness_fed_4.jpg",
+      "idleQuote": "“We call it strategic transparency.”",
+      "caseTitle": "The Leak-Proof NDAs",
+      "prosecutorName": "AUSA Marcus Reed",
+      "intents": [
+        {
+          "name": "Blacked-Out Memo",
+          "sweat": 13,
+          "redactCards": 1
+        },
+        {
+          "name": "Spin Cycle",
+          "sweat": 11,
+          "drama": 28
+        },
+        {
+          "name": "Crisis Statement",
+          "sweat": 16,
+          "contempt": 14
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_5",
+      "name": "Tech Lobbyist Brad",
+      "tier": "FEDERAL_2",
+      "portraitPath": "/assets/witness_fed_5.jpg",
+      "idleQuote": "“Disruption isn’t technically illegal.”",
+      "caseTitle": "United States v. HoverScooter",
+      "prosecutorName": "Solicitor Aide Priya Nair",
+      "intents": [
+        {
+          "name": "Arbitration Clause",
+          "sweat": 14,
+          "stripBlock": 5
+        },
+        {
+          "name": "VC Backing",
+          "sweat": 10,
+          "healWitness": 10
+        },
+        {
+          "name": "Aggressive Pivot",
+          "sweat": 17,
+          "drama": 15
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_6",
+      "name": "Forensic Influencer Zoe",
+      "tier": "FEDERAL_2",
+      "portraitPath": "/assets/witness_fed_6.jpg",
+      "idleQuote": "“Like, subscribe, and convict!”",
+      "caseTitle": "The Ring-Light Testimony",
+      "prosecutorName": "Solicitor Aide Priya Nair",
+      "intents": [
+        {
+          "name": "Edited Clip",
+          "sweat": 12,
+          "redactCards": 1
+        },
+        {
+          "name": "Sponsorship Plug",
+          "sweat": 11,
+          "drama": 30
+        },
+        {
+          "name": "Deep-Dive Thread",
+          "sweat": 15,
+          "drainEvidence": 1
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_b1",
+      "name": "Solicitor General Vance Sr.",
+      "tier": "FEDERAL_BOSS",
+      "portraitPath": "/assets/witness_fed_b1.jpg",
+      "idleQuote": "“My son tells me you’re annoying.”",
+      "caseTitle": "The Vance Legacy Appeal",
+      "prosecutorName": "Solicitor General Vance Sr.",
+      "intents": [
+        {
+          "name": "Federal Indictment",
+          "sweat": 15,
+          "contempt": 18
+        },
+        {
+          "name": "Sealed Exhibit",
+          "sweat": 12,
+          "redactCards": 1
+        },
+        {
+          "name": "Gag Filing",
+          "sweat": 13,
+          "addCurseId": "snc_02"
+        }
+      ],
+      "phase2Intents": [
+        {
+          "name": "Relentless Rebuttal",
+          "sweat": 18,
+          "drainEvidence": 2
+        },
+        {
+          "name": "Double Redaction",
+          "sweat": 14,
+          "redactCards": 2
+        },
+        {
+          "name": "Legacy Verdict",
+          "sweat": 20,
+          "contempt": 20
+        }
+      ]
+    },
+    {
+      "id": "wit_fed_b2",
+      "name": "Chief Magistrate Hale",
+      "tier": "FEDERAL_BOSS",
+      "portraitPath": "/assets/witness_fed_b2.jpg",
+      "idleQuote": "“Order in my federal court.”",
+      "caseTitle": "En Banc Showdown",
+      "prosecutorName": "Deputy SG Elena Cho",
+      "intents": [
+        {
+          "name": "Judicial Scrutiny",
+          "sweat": 15,
+          "stripBlock": 6
+        },
+        {
+          "name": "Order to Show Cause",
+          "sweat": 14,
+          "contempt": 22
+        },
+        {
+          "name": "Bench Lecture",
+          "sweat": 17
+        }
+      ],
+      "phase2Intents": [
+        {
+          "name": "En Banc Hammer",
+          "sweat": 19,
+          "stripBlock": 6
+        },
+        {
+          "name": "Contempt Barrage",
+          "sweat": 15,
+          "addCurseId": "snc_02"
+        },
+        {
+          "name": "Final Decree",
+          "sweat": 21,
+          "contempt": 20
+        }
       ]
     }
   ],
@@ -477,6 +2088,26 @@
       "id": "twist_emergency_recess",
       "name": "Emergency Recess!",
       "summary": "Witness recovers 15 Nerve, Contempt resets to 0, and you gain +6 Block."
+    },
+    {
+      "id": "twist_injunction",
+      "name": "Injunction!",
+      "summary": "Redact 2 cards in your next hand, but +1 Energy to fight back."
+    },
+    {
+      "id": "twist_gag_notice",
+      "name": "Courtroom Gag!",
+      "summary": "Add 1 Gag Notice curse to discard and cool Drama by -25."
+    },
+    {
+      "id": "twist_en_banc",
+      "name": "En Banc Override!",
+      "summary": "Witness regains 20 Credibility (+10 Max) and strips 6 Block."
+    },
+    {
+      "id": "twist_record_sealed",
+      "name": "Record Sealed!",
+      "summary": "Drain all Evidence back to 0."
     }
   ],
   "mediaHeadlines": [
@@ -550,6 +2181,49 @@
       "statTag": "+10% TARGET · +1 JURY/TURN",
       "targetJuryMultiplier": 1.1,
       "firstCardBonusJury": 1
+    },
+    {
+      "id": "news_scotus_watch",
+      "headlines": [
+        "SCOTUS Clerk Tweets From Gallery!",
+        "Justices Live-React to Your Brief!"
+      ],
+      "summary": "Start at +6 Jury.",
+      "statTag": "+6 JURY",
+      "startingJury": 6
+    },
+    {
+      "id": "news_cspan_surge",
+      "headlines": [
+        "C-SPAN Ratings Beat the Super Bowl!",
+        "Cable News Cuts to Your Trial!"
+      ],
+      "summary": "Start at +30 Drama, +1 Jury on first card each turn.",
+      "statTag": "+30 DRAMA",
+      "startingDrama": 30,
+      "firstCardBonusJury": 1
+    },
+    {
+      "id": "news_leak_scandal",
+      "headlines": [
+        "Briefcase Found in Courthouse Fountain!",
+        "Clerk Drops Confidential Folder!"
+      ],
+      "summary": "Start with +10 Contempt and +1 Evidence.",
+      "statTag": "+10 CONTEMPT",
+      "startingContempt": 10,
+      "startingEvidence": 1
+    },
+    {
+      "id": "news_appeal_mania",
+      "headlines": [
+        "Livestream Hits 4M Viewers!",
+        "Federal Appeal Trends Worldwide!"
+      ],
+      "summary": "Target Jury +10%, Turn 1 grants +1 Energy.",
+      "statTag": "+1E TURN 1",
+      "targetJuryMultiplier": 1.1,
+      "turn1BonusEnergy": 1
     }
   ],
   "courthouseEvents": [
@@ -779,6 +2453,159 @@
           "isWalkAway": true
         }
       ]
+    },
+    {
+      "id": "evt_law_library",
+      "title": "Federal Law Library",
+      "flavor": "Rows of dusty leather reporters. A bored librarian whispers she can pull one favor.",
+      "options": [
+        {
+          "id": "notarize_one",
+          "label": "Research Precedent",
+          "description": "Notarize (+) 1 random card in your deck.",
+          "outcome": {
+            "title": "CITATION FOUND",
+            "summary": "A crisp footnote sharpens your brief.",
+            "tone": "GOOD",
+            "notarizeRandomCard": true
+          }
+        },
+        {
+          "id": "nap_stacks",
+          "label": "Nap in the Stacks",
+          "description": "Clear 12 Sweat (or +4 Max Sweat if rested).",
+          "outcome": {
+            "title": "QUIET HOUR",
+            "summary": "Zero gavels. Bliss.",
+            "tone": "GOOD",
+            "sweatDelta": -12,
+            "fallbackMaxSweatIfRested": 4
+          }
+        },
+        {
+          "id": "walk_away",
+          "label": "Keep Walking",
+          "description": "Head back to the docket.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_clerks_whisper",
+      "title": "The Clerk’s Whisper",
+      "flavor": "An appellate clerk slips a sticky note under your door: ‘Don’t ask where I got this.’",
+      "options": [
+        {
+          "id": "take_item",
+          "label": "Pocket the Gift",
+          "description": "Gain 1 random briefcase Item.",
+          "outcome": {
+            "title": "HANDY CONTRABAND",
+            "summary": "Tucked safely beside your spare pen.",
+            "tone": "GOOD",
+            "grantRandomItem": true
+          }
+        },
+        {
+          "id": "risk_stash",
+          "label": "Ask for More",
+          "description": "50/50: random Stash item or +10 Sweat.",
+          "gamble": {
+            "winChance": 0.5,
+            "win": {
+              "title": "JACKPOT!",
+              "summary": "She slides you a confiscated stash item.",
+              "tone": "GOOD",
+              "grantRandomRelic": true
+            },
+            "lose": {
+              "title": "OVERHEARD!",
+              "summary": "Security glares you down the hall (+10 Sweat).",
+              "tone": "BAD",
+              "sweatDelta": 10
+            }
+          }
+        },
+        {
+          "id": "walk_away",
+          "label": "Shred the Note",
+          "description": "Play it strictly by the book.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_security_checkpoint",
+      "title": "Security Checkpoint",
+      "flavor": "The magnetometer beeps at literally everything in your suit.",
+      "options": [
+        {
+          "id": "ditch_card",
+          "label": "Dump Dead Weight",
+          "description": "Permanently purge 1 card from your deck.",
+          "outcome": {
+            "title": "LIGHTER BRIEFCASE",
+            "summary": "Pick one card to leave in the plastic bin.",
+            "tone": "NEUTRAL",
+            "opensPurge": true
+          }
+        },
+        {
+          "id": "steady_breaths",
+          "label": "Deep Breaths",
+          "description": "+6 Max Sweat capacity.",
+          "outcome": {
+            "title": "COMPOSED",
+            "summary": "You pass the wand without flinching.",
+            "tone": "GOOD",
+            "maxSweatDelta": 6
+          }
+        },
+        {
+          "id": "walk_away",
+          "label": "Run Through",
+          "description": "Skip the stop.",
+          "isWalkAway": true
+        }
+      ]
+    },
+    {
+      "id": "evt_lobbyist_cart",
+      "title": "Lobbyist’s Coffee Cart",
+      "flavor": "Free espresso, suspiciously nice napkins, and a guy smiling way too hard.",
+      "options": [
+        {
+          "id": "free_espresso",
+          "label": "Take the Fancy Latte",
+          "description": "Clear all Sweat, gain +1 random Item.",
+          "outcome": {
+            "title": "SUSPICIOUSLY DELICIOUS",
+            "summary": "Fully refreshed and caffeinated.",
+            "tone": "GOOD",
+            "clearSweat": true,
+            "grantRandomItem": true,
+            "fallbackMaxSweatIfRested": 4
+          }
+        },
+        {
+          "id": "rare_brief",
+          "label": "Accept the Tip",
+          "description": "Gain 1 random Rare card, +6 Sweat.",
+          "outcome": {
+            "title": "GOLDEN BRIEF",
+            "summary": "Powerful precedent, slightly guilty stomach (+6 Sweat).",
+            "tone": "NEUTRAL",
+            "grantRandomRareCard": true,
+            "sweatDelta": 6
+          }
+        },
+        {
+          "id": "walk_away",
+          "label": "Decline Politely",
+          "description": "Stay unbought.",
+          "isWalkAway": true
+        }
+      ]
     }
   ],
   "trials": [
@@ -794,9 +2621,20 @@
       "targetJuryScore": 104,
       "maxWitnessCredibility": 32,
       "intents": [
-        { "name": "Time-Stamped Ticket", "sweat": 13 },
-        { "name": "Pedantic Testimony", "sweat": 11, "contempt": 12 },
-        { "name": "Dramatic Sigh", "sweat": 15, "drama": 10 }
+        {
+          "name": "Time-Stamped Ticket",
+          "sweat": 13
+        },
+        {
+          "name": "Pedantic Testimony",
+          "sweat": 11,
+          "contempt": 12
+        },
+        {
+          "name": "Dramatic Sigh",
+          "sweat": 15,
+          "drama": 10
+        }
       ]
     },
     {
@@ -811,10 +2649,24 @@
       "targetJuryScore": 114,
       "maxWitnessCredibility": 45,
       "intents": [
-        { "name": "Forensic Audit Slam", "sweat": 15 },
-        { "name": "Hostile Redirect", "sweat": 13, "contempt": 18 },
-        { "name": "Tabloid Leak", "sweat": 11, "drama": 20 },
-        { "name": "Closing Jab", "sweat": 17 }
+        {
+          "name": "Forensic Audit Slam",
+          "sweat": 15
+        },
+        {
+          "name": "Hostile Redirect",
+          "sweat": 13,
+          "contempt": 18
+        },
+        {
+          "name": "Tabloid Leak",
+          "sweat": 11,
+          "drama": 20
+        },
+        {
+          "name": "Closing Jab",
+          "sweat": 17
+        }
       ]
     },
     {
@@ -829,11 +2681,171 @@
       "targetJuryScore": 134,
       "maxWitnessCredibility": 55,
       "intents": [
-        { "name": "Ironclad Indictment", "sweat": 15, "contempt": 15 },
-        { "name": "Media Frenzy", "sweat": 12, "drama": 25 },
-        { "name": "Contempt Motion", "sweat": 13, "contempt": 35 },
-        { "name": "Hammer of Justice", "sweat": 19 }
+        {
+          "name": "Ironclad Indictment",
+          "sweat": 15,
+          "contempt": 15
+        },
+        {
+          "name": "Media Frenzy",
+          "sweat": 12,
+          "drama": 25
+        },
+        {
+          "name": "Contempt Motion",
+          "sweat": 13,
+          "contempt": 35
+        },
+        {
+          "name": "Hammer of Justice",
+          "sweat": 19
+        }
       ]
+    },
+    {
+      "id": "trial_04",
+      "name": "Federal Arraignment",
+      "tier": "FEDERAL_1",
+      "prosecutorName": "AUSA Clara Finch",
+      "witnessName": "TSA Supervisor Herb",
+      "targetJuryScore": 132,
+      "maxWitnessCredibility": 48,
+      "intents": [
+        {
+          "name": "Secondary Screening",
+          "sweat": 12,
+          "contempt": 12
+        },
+        {
+          "name": "Rulebook Lecture",
+          "sweat": 10,
+          "contempt": 18
+        },
+        {
+          "name": "Lost Luggage Stance",
+          "sweat": 14
+        }
+      ]
+    },
+    {
+      "id": "trial_05",
+      "name": "Federal Circuit Hearing",
+      "tier": "FEDERAL_2",
+      "prosecutorName": "AUSA Marcus Reed",
+      "witnessName": "PR Fixer Celeste",
+      "targetJuryScore": 148,
+      "maxWitnessCredibility": 56,
+      "intents": [
+        {
+          "name": "Blacked-Out Memo",
+          "sweat": 13,
+          "redactCards": 1
+        },
+        {
+          "name": "Spin Cycle",
+          "sweat": 11,
+          "drama": 28
+        },
+        {
+          "name": "Crisis Statement",
+          "sweat": 16,
+          "contempt": 14
+        }
+      ]
+    },
+    {
+      "id": "trial_06",
+      "name": "En Banc Tribunal",
+      "tier": "FEDERAL_BOSS",
+      "prosecutorName": "Solicitor General Vance Sr.",
+      "witnessName": "Chief Magistrate Hale",
+      "targetJuryScore": 174,
+      "maxWitnessCredibility": 68,
+      "intents": [
+        {
+          "name": "Federal Indictment",
+          "sweat": 15,
+          "contempt": 18
+        },
+        {
+          "name": "Sealed Exhibit",
+          "sweat": 12,
+          "redactCards": 1
+        },
+        {
+          "name": "Gag Filing",
+          "sweat": 13,
+          "addCurseId": "snc_02"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "itm_espresso",
+      "name": "Double Espresso",
+      "description": "+2 Energy this turn, +2 Sweat.",
+      "effects": {
+        "energy": 2,
+        "sweat": 2
+      }
+    },
+    {
+      "id": "itm_tissues",
+      "name": "Emergency Tissues",
+      "description": "Heal 6 Sweat.",
+      "effects": {
+        "sweat": -6
+      }
+    },
+    {
+      "id": "itm_binder",
+      "name": "Thick Binder",
+      "description": "Gain +7 Block.",
+      "effects": {
+        "block": 7
+      }
+    },
+    {
+      "id": "itm_sticky_note",
+      "name": "Cheat-Sheet Sticky",
+      "description": "Draw 2 cards.",
+      "effects": {
+        "draw": 2
+      }
+    },
+    {
+      "id": "itm_subpoena",
+      "name": "Pocket Subpoena",
+      "description": "Deal -12 Witness Credibility.",
+      "effects": {
+        "witness": -12
+      }
+    },
+    {
+      "id": "itm_breath_mint",
+      "name": "Strong Breath Mint",
+      "description": "-20 Contempt & +4 Block.",
+      "effects": {
+        "contempt": -20,
+        "block": 4
+      }
+    },
+    {
+      "id": "itm_bagel",
+      "name": "Bribe Bagel",
+      "description": "Gain +9 Jury.",
+      "effects": {
+        "jury": 9
+      }
+    },
+    {
+      "id": "itm_dropped_folder",
+      "name": "Dropped Folder",
+      "description": "Discard your hand and draw 4 fresh cards.",
+      "effects": {
+        "discardHandAndDraw": 4
+      }
     }
   ]
 }

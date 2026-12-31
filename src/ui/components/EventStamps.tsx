@@ -30,6 +30,38 @@ export function extractStampsFromEvents(
           tone: 'gotcha',
         });
         break;
+      case 'BOSS_PHASE_SHIFTED':
+        stamps.push({
+          id,
+          label: 'CLOSING REBUTTAL!',
+          detail: `Phase ${event.phase} — Intents Escalated`,
+          tone: 'sanction',
+        });
+        break;
+      case 'PRECEDENT_ESTABLISHED':
+        stamps.push({
+          id,
+          label: 'RULING ENTERED',
+          detail: 'Permanent for this trial',
+          tone: 'relic',
+        });
+        break;
+      case 'CARDS_REDACTED':
+        stamps.push({
+          id,
+          label: 'REDACTED!',
+          detail: `${event.count} card${event.count === 1 ? '' : 's'} +1E this turn`,
+          tone: 'sting',
+        });
+        break;
+      case 'CURSE_ADDED':
+        stamps.push({
+          id,
+          label: event.cardId === 'snc_02' ? 'GAG NOTICE!' : 'CURSE ADDED!',
+          detail: 'Added to discard pile',
+          tone: 'sanction',
+        });
+        break;
       case 'TOTAL_CIRCUS_TRIGGERED':
         stamps.push({
           id,

@@ -39,10 +39,16 @@ export function assertCombatInvariants(state: CombatState, initialDeckSize: numb
     ...state.discardPile,
     ...state.exhaustPile,
   ];
-  const expectedTotal = initialDeckSize + state.sanctionsCount;
+  const expectedTotal =
+    initialDeckSize + state.sanctionsCount + (state.addedCursesCount ?? 0);
   if (allCards.length !== expectedTotal) {
     failures.push(
-      `card conservation violated: got ${allCards.length} cards, expected ${expectedTotal} (${initialDeckSize} + ${state.sanctionsCount} sanctions)`,
+      `card conservation violated: got ${allCards.length} cards, expected ${expectedTotal} (${initialDeckSize} + ${state.sanctionsCount} sanctions + ${state.addedCursesCount ?? 0} curses)`,
+    );
+  }
+  if ((state.itemSlots?.length ?? 0) > (state.maxItemSlots ?? 2)) {
+    failures.push(
+      `itemSlots exceeded maxItemSlots: ${state.itemSlots.length} > ${state.maxItemSlots}`,
     );
   }
 

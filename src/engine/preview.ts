@@ -1,3 +1,4 @@
+import type { CardInstance } from '../types/cards';
 import type { AnyCardDefinition, RosterData } from './dataLoader';
 import {
   computeBaseEnemySweat,
@@ -40,9 +41,13 @@ export interface CardPreview {
   willCrackWitness: boolean;
 }
 
-export function previewCardOutcome(state: CombatState, card: AnyCardDefinition): CardPreview {
+export function previewCardOutcome(
+  state: CombatState,
+  card: AnyCardDefinition,
+  instance?: Pick<CardInstance, 'redacted'>,
+): CardPreview {
   const fx = card.effects;
-  const cost = getEffectiveCardCost(state, card);
+  const cost = getEffectiveCardCost(state, card, instance);
 
   const rawContempt = fx.contempt ?? 0;
   const baseContempt = rawContempt;
@@ -150,8 +155,19 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     fx.juryFromDramaRatio !== undefined
       ? Math.floor(Math.max(state.drama, nextDrama) * fx.juryFromDramaRatio)
       : 0;
+  const isFirstPrecedent = card.type === 'PRECEDENT' && !state.precedentPlayedThisTrial;
+  const precedentBonus =
+    (isFirstPrecedent && hasRelic(state, 'rel_boss_03') ? 5 : 0) +
+    (isFirstPrecedent && state.judgeRuleId === 'PRECEDENT_COURT' ? 5 : 0);
+  const playToCameras = state.activePrecedents.find((p) => p.id === 'prec_play_to_cameras');
+  const precedentDramaJury =
+    preWitnessDramaDelta > 0 && playToCameras ? playToCameras.amount : 0;
+
+  const totalCircusAllowed = !(state.turn === 1 && hasRelic(state, 'rel_boss_04'));
   const totalCircusCardBonus =
-    nextDrama === 100 && fx.bonusAtTotalCircus !== undefined ? fx.bonusAtTotalCircus : 0;
+    totalCircusAllowed && nextDrama === 100 && fx.bonusAtTotalCircus !== undefined
+      ? fx.bonusAtTotalCircus
+      : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);
   const defenseRelicJuryBonus =
     state.block > 0 ? getRelicDefenseJuryBonus(state, card) : 0;
@@ -182,9 +198,11 @@ export function previewCardOutcome(state: CombatState, card: AnyCardDefinition):
     chaosRelicBonus +
     defenseRelicJuryBonus +
     donutJuryBonus +
-    chaosFineJuryBonus;
+    chaosFineJuryBonus +
+    precedentBonus +
+    precedentDramaJury;
   let finalJury =
-    rawJury > 0 && nextDrama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
+    rawJury > 0 && totalCircusAllowed && nextDrama === 100 ? Math.floor(rawJury * 1.5) : rawJury;
   if (finalJury > 0 && state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0) {
     finalJury = Math.floor(finalJury * 1.25);
   }
@@ -230,12 +248,16 @@ export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): Int
   if (state.witnessBroken) {
     incoming = Math.floor(incoming * 0.5);
   }
-  const amplifiedByCircus = state.drama === 100 && incoming > 0;
-  if (state.drama === 100) {
+  const totalCircusAllowed = !(state.turn === 1 && hasRelic(state, 'rel_boss_04'));
+  const amplifiedByCircus = totalCircusAllowed && state.drama === 100 && incoming > 0;
+  if (amplifiedByCircus) {
     incoming = Math.ceil(incoming * 1.5);
   }
   const blocked = Math.min(state.block, incoming);
   let unblocked = incoming - blocked;
+  if (unblocked > 0 && hasRelic(state, 'rel_boss_02')) {
+    unblocked += 1;
+  }
   unblocked = applyRelicEndOfTurnSweatReduction(state, unblocked);
 
   return {

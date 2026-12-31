@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createEmptyCareerRecord,
   parseCareerRecord,
@@ -10,7 +10,12 @@ import {
 import { loadRosterData } from '../engine/dataLoader';
 import { parseRunEnvelope, serializeRunEnvelope } from '../engine/saveValidation';
 import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
-import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
+import {
+  createRunState,
+  createSkipToAct2RunState,
+  dispatchRun,
+  getTotalTrialCount,
+} from '../engine/run';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { WebPlatformService } from '../services/WebPlatformService';
 import type { Archetype } from '../types/cards';
@@ -20,8 +25,10 @@ import { CombatScreen } from './CombatScreen';
 import { DocketMapView } from './DocketMapView';
 import { DraftView } from './DraftView';
 import { EventView } from './EventView';
+import { InterActView } from './InterActView';
 import { RunSummaryView } from './RunSummaryView';
 import { TitleScreen } from './TitleScreen';
+import { Act2AccessModal } from './components/Act2AccessModal';
 import { QuickGuideModal } from './components/QuickGuideModal';
 import { TrialVictoryOverlay } from './components/TrialVictoryOverlay';
 
@@ -177,6 +184,21 @@ function playFeedbackSfx(
   }
   if (combatEvents.some((e) => e.type === 'JUDGE_RULE_TRIGGERED')) {
     push({ id: 'gavel', priority: 66, volumeScale: 0.55, pitchScale: 1.12, delaySec: 0.09, haptic: 'light' });
+  }
+  if (combatEvents.some((e) => e.type === 'BOSS_PHASE_SHIFTED')) {
+    push({ id: 'gavel', priority: 92, volumeScale: 1.1, pitchScale: 0.82, haptic: 'heavy' });
+  }
+  if (combatEvents.some((e) => e.type === 'PRECEDENT_ESTABLISHED')) {
+    push({ id: 'gavel', priority: 86, volumeScale: 0.95, pitchScale: 0.92, haptic: 'medium' });
+  }
+  if (combatEvents.some((e) => e.type === 'ITEM_USED')) {
+    push({ id: 'relic_proc', priority: 75, pitchScale: 1.12, haptic: 'light' });
+  }
+  if (combatEvents.some((e) => e.type === 'CARDS_REDACTED')) {
+    push({ id: 'sanction', priority: 69, volumeScale: 0.72, pitchScale: 0.88, haptic: 'light' });
+  }
+  if (combatEvents.some((e) => e.type === 'CURSE_ADDED')) {
+    push({ id: 'fine_sting', priority: 76, pan: 0.18, haptic: 'medium' });
   }
   if (combatEvents.some((e) => e.type === 'WITNESS_RECOVERED')) {
     push({ id: 'witness_recover', priority: 52, pan: 0.12, delaySec: 0.16 });
@@ -372,6 +394,26 @@ export function App() {
   const saveTimerRef = useRef<number | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
   const [guideOpen, setGuideOpen] = useState(false);
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [entitlementTick, setEntitlementTick] = useState(0);
+
+  const act2Entitlement = useMemo(
+    () =>
+      platform.getAct2Entitlement?.() ?? {
+        unlocked: true,
+        mode: 'included' as const,
+      },
+    [entitlementTick],
+  );
+  const act2Unlocked = act2Entitlement.unlocked;
+  const canUseAccessCode = act2Entitlement.canUseAccessCode === true;
+
+  function handleAct2CodeUnlocked() {
+    platform.setAct2AccessCodeUnlock?.(true);
+    platform.playSfx('victory');
+    setAccessModalOpen(false);
+    setEntitlementTick((t) => t + 1);
+  }
 
   const openGuide = () => {
     platform.playSfx('modal_open');
@@ -478,7 +520,12 @@ export function App() {
   function startNewRun(archetype: Archetype, difficulty: RunDifficulty = 'STANDARD') {
     const seed = nextSeed;
     setNextSeed((s) => s + 1);
-    const created = createRunState(roster, { seed, archetype, difficulty });
+    const created = createRunState(roster, {
+      seed,
+      archetype,
+      difficulty,
+      act1Only: !act2Unlocked,
+    });
     const nextSession: RunSession = {
       runState: created.state,
       lastCombatEvents: created.combatEvents,
@@ -490,6 +537,24 @@ export function App() {
     recordedRunKeyRef.current = null;
     setSession(nextSession);
     platform.playSfx('gavel');
+  }
+
+  function startSkipToAct2(archetype: Archetype, difficulty: RunDifficulty = 'STANDARD') {
+    if (!act2Unlocked) return;
+    const seed = nextSeed;
+    setNextSeed((s) => s + 1);
+    const created = createSkipToAct2RunState(roster, { seed, archetype, difficulty });
+    const nextSession: RunSession = {
+      runState: created.state,
+      lastCombatEvents: created.combatEvents,
+      actionSeq: 0,
+    };
+    setSavedSession(null);
+    setPendingVictory(null);
+    setLastRecordedMeta(null);
+    recordedRunKeyRef.current = null;
+    setSession(nextSession);
+    platform.playSfx('gavel', { pitchScale: 0.84 });
   }
 
   function resumeSavedRun() {
@@ -598,6 +663,7 @@ export function App() {
         <TitleScreen
           savedRunLabel={savedLabel}
           careerRecord={careerRecord}
+          act2Unlocked={act2Unlocked}
           muted={muted}
           onToggleMute={toggleMute}
           onStartSelect={openDefenderSelect}
@@ -611,12 +677,19 @@ export function App() {
           roster={roster}
           careerRecord={careerRecord}
           savedRunLabel={savedLabel}
+          act2Unlocked={act2Unlocked}
+          canUseAccessCode={canUseAccessCode}
+          onOpenAccessCode={() => {
+            platform.playSfx('modal_open');
+            setAccessModalOpen(true);
+          }}
           muted={muted}
           onToggleMute={toggleMute}
           onBack={returnToTitle}
           onResumeRun={resumeSavedRun}
           onDiscardSave={discardSave}
           onSelectArchetype={startNewRun}
+          {...(act2Unlocked ? { onSkipToAct2: startSkipToAct2 } : {})}
           onPlaySfx={handlePlaySfx}
         />
       );
@@ -637,7 +710,8 @@ export function App() {
               state: combatState,
               events: combatEvents,
               actionSeq: combatSeq,
-              runLabel: `${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${trialNum}/${getTotalTrialCount(runState)}`,
+              runLabel: `${runState.act === 2 ? 'ACT II · ' : ''}${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${trialNum}/${getTotalTrialCount(runState)}`,
+              act: runState.act,
               muted,
               onToggleMute: toggleMute,
               ...(pendingVictory ? {} : { onOpenGuide: openGuide }),
@@ -647,6 +721,10 @@ export function App() {
                 ? noop
                 : (handIndex) =>
                     applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'PLAY_CARD', handIndex } }),
+              onUseItem: pendingVictory
+                ? noop
+                : (slotIndex) =>
+                    applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'USE_ITEM', slotIndex } }),
               onCutMistrialDeal: pendingVictory
                 ? noop
                 : () => applyRunAction({ type: 'COMBAT_ACTION', action: { type: 'CUT_MISTRIAL_DEAL' } }),
@@ -695,6 +773,13 @@ export function App() {
             muted={muted}
             onToggleMute={toggleMute}
             onClaimRelic={() => applyRunAction({ type: 'CLAIM_DRAFT_RELIC' })}
+            onClaimItem={(replaceSlotIndex) =>
+              applyRunAction({
+                type: 'CLAIM_DRAFT_ITEM',
+                ...(replaceSlotIndex !== undefined ? { replaceSlotIndex } : {}),
+              })
+            }
+            onSkipItem={() => applyRunAction({ type: 'SKIP_DRAFT_ITEM' })}
             onPickCard={(cardId) => applyRunAction({ type: 'PICK_DRAFT_CARD', cardId })}
             onSkip={() => applyRunAction({ type: 'SKIP_DRAFT' })}
             onPlaySfx={handlePlaySfx}
@@ -719,6 +804,19 @@ export function App() {
         );
         break;
 
+      case 'INTER_ACT':
+        content = (
+          <InterActView
+            runState={runState}
+            roster={roster}
+            muted={muted}
+            onToggleMute={toggleMute}
+            onPickBossRelic={(relicId) => applyRunAction({ type: 'PICK_BOSS_RELIC', relicId })}
+            onSkip={() => applyRunAction({ type: 'SKIP_BOSS_RELIC' })}
+          />
+        );
+        break;
+
       case 'RUN_VICTORY':
       case 'RUN_DEFEAT':
         content = (
@@ -726,6 +824,11 @@ export function App() {
             runState={runState}
             careerRecord={careerRecord}
             recordedMeta={lastRecordedMeta}
+            canUseAccessCode={canUseAccessCode}
+            onOpenAccessCode={() => {
+              platform.playSfx('modal_open');
+              setAccessModalOpen(true);
+            }}
             onNewRun={startAnotherRun}
           />
         );
@@ -734,7 +837,7 @@ export function App() {
   }
 
   return (
-    <>
+    <div data-act={session?.runState.act ?? 1}>
       {content}
       {guideOpen && (
         <QuickGuideModal
@@ -743,6 +846,15 @@ export function App() {
           onStepChange={() => platform.playSfx('page_turn')}
         />
       )}
-    </>
+      {accessModalOpen && (
+        <Act2AccessModal
+          onClose={() => {
+            platform.playSfx('ui_click');
+            setAccessModalOpen(false);
+          }}
+          onUnlocked={handleAct2CodeUnlocked}
+        />
+      )}
+    </div>
   );
 }

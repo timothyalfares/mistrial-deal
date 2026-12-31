@@ -20,17 +20,18 @@ describe('ROSTER_DATA.json validation', () => {
     expect(roster.meta.cardCount).toBe(roster.cards.length);
     expect(roster.meta.relicCount).toBe(roster.relics.length);
     expect(roster.meta.trialCount).toBe(roster.trials.length);
-    expect(roster.cards).toHaveLength(48);
-    expect(roster.sanctionCards).toHaveLength(1);
-    expect(roster.relics).toHaveLength(20);
-    expect(roster.judges).toHaveLength(5);
+    expect(roster.cards).toHaveLength(58);
+    expect(roster.sanctionCards).toHaveLength(2);
+    expect(roster.relics).toHaveLength(29);
+    expect(roster.items).toHaveLength(8);
+    expect(roster.judges).toHaveLength(8);
     expect(roster.juryProfiles).toHaveLength(5);
     expect(roster.jurorTypes).toHaveLength(6);
     expect(roster.witnessTraits).toHaveLength(6);
-    expect(roster.witnesses).toHaveLength(11);
-    expect(roster.bossTwists).toHaveLength(7);
-    expect(roster.mediaHeadlines).toHaveLength(6);
-    expect(roster.trials).toHaveLength(3);
+    expect(roster.witnesses).toHaveLength(19);
+    expect(roster.bossTwists).toHaveLength(11);
+    expect(roster.mediaHeadlines).toHaveLength(10);
+    expect(roster.trials).toHaveLength(6);
     expect(roster.archetypes).toEqual([
       'INVESTIGATOR',
       'SHOWMAN',

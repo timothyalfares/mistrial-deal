@@ -1,22 +1,36 @@
+import type { CardInstance } from '../types/cards';
 import type { AnyCardDefinition } from './dataLoader';
 import type { CombatState } from './state';
 import { hasRelic } from './state';
 
-export function getEffectiveCardCost(state: CombatState, card: AnyCardDefinition): number {
+export function getEffectiveCardCost(
+  state: CombatState,
+  card: AnyCardDefinition,
+  instance?: Pick<CardInstance, 'redacted'>,
+): number {
   let cost = card.cost;
   if (
     card.id === 'snc_01' &&
     hasRelic(state, 'rel_15') &&
     !state.triggeredRelicsThisTrial.includes('rel_15')
   ) {
-    return 0;
-  }
-  if (
+    cost = 0;
+  } else if (
     card.cost === 2 &&
     hasRelic(state, 'rel_13') &&
     !state.triggeredRelicsThisTurn.includes('rel_13')
   ) {
     cost = Math.max(0, cost - 1);
+  }
+  if (
+    card.type === 'PRECEDENT' &&
+    !state.precedentPlayedThisTrial &&
+    hasRelic(state, 'rel_boss_03')
+  ) {
+    cost = Math.max(0, cost - 1);
+  }
+  if (instance?.redacted) {
+    cost += 1;
   }
   return cost;
 }

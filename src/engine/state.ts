@@ -1,4 +1,4 @@
-import type { Archetype, CardInstance } from '../types/cards';
+import type { Archetype, CardInstance, PrecedentId } from '../types/cards';
 import type { RelicId } from '../types/relics';
 import {
   JUROR_SEAT_THRESHOLDS,
@@ -18,6 +18,13 @@ import { shuffle } from './rng';
 export type DramaTier = 'ORDERLY' | 'HEATED' | 'UNHINGED' | 'EXPLOSIVE' | 'TOTAL_CIRCUS';
 
 export type CombatPhase = 'PLAYER_TURN' | 'ENEMY_TURN' | 'VICTORY' | 'DEFEAT';
+
+export interface ActivePrecedent {
+  id: PrecedentId;
+  cardId: string;
+  amount: number;
+  secondaryAmount?: number;
+}
 
 export interface CombatState {
   seed: number;
@@ -39,6 +46,16 @@ export interface CombatState {
   drama: number;
   contempt: number;
   sanctionsCount: number;
+  addedCursesCount: number;
+  nextTurnDrawPenalty: number;
+  pendingRedactions: number;
+  activePrecedents: ActivePrecedent[];
+  itemSlots: string[];
+  maxItemSlots: number;
+  bossPhase: 1 | 2;
+  phase2Intents: EnemyIntent[];
+  witnessCrackedThisTrial: boolean;
+  precedentPlayedThisTrial: boolean;
 
   juryScore: number;
   targetJuryScore: number;
@@ -119,6 +136,12 @@ export type CombatEvent =
   | { type: 'JURY_TIPPING_POINT'; sweatHealed: number }
   | { type: 'WITNESS_TRAIT_TRIGGERED'; traitId: WitnessTraitId; detail: string }
   | { type: 'BOSS_TWIST_TRIGGERED'; twistId: BossTwistId; name: string; detail: string }
+  | { type: 'BOSS_PHASE_SHIFTED'; phase: 2; label: string }
+  | { type: 'PRECEDENT_ESTABLISHED'; precedentId: PrecedentId; cardId: string; amount: number }
+  | { type: 'PRECEDENT_TRIGGERED'; precedentId: PrecedentId; detail: string }
+  | { type: 'ITEM_USED'; itemId: string; slotIndex: number; detail: string }
+  | { type: 'CARDS_REDACTED'; count: number }
+  | { type: 'CURSE_ADDED'; cardId: string; instanceId: string }
   | {
       type: 'MEDIA_HEADLINE_ACTIVE';
       headlineId: MediaHeadlineId;
@@ -131,6 +154,7 @@ export type CombatEvent =
 
 export type CombatAction =
   | { type: 'PLAY_CARD'; handIndex: number }
+  | { type: 'USE_ITEM'; slotIndex: number }
   | { type: 'CUT_MISTRIAL_DEAL' }
   | { type: 'END_TURN' };
 
@@ -189,6 +213,8 @@ export interface CreateCombatOptions {
   deckCardIds?: string[];
   upgradedDeckIndices?: number[];
   relicIds?: string[];
+  itemSlots?: string[];
+  maxItemSlots?: number;
   maxSweat?: number;
   startingSweat?: number;
   maxEnergy?: number;
@@ -294,10 +320,14 @@ export function createCombatState(
   const activeLog: string[] = [];
 
   let maxSweat = options.maxSweat ?? 50;
-  const maxEnergy = options.maxEnergy ?? 3;
+  let maxEnergy = options.maxEnergy ?? 3;
   let evidenceStacks = 0;
   let drama = 0;
   let block = 0;
+  let startingContempt = 0;
+  let startingJury = 0;
+  let initialSweat = Math.max(0, Math.min(maxSweat - 1, options.startingSweat ?? 0));
+  let maxItemSlots = options.maxItemSlots ?? 2;
   const triggeredRelicsThisTrial: string[] = [];
   const triggeredRelicsThisTurn: string[] = [];
 
@@ -305,6 +335,35 @@ export function createCombatState(
   if (relicIds.includes('rel_20')) {
     maxSweat += 5;
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_20', detail: '+5 Max Sweat capacity' });
+  }
+  if (relicIds.includes('rel_21')) {
+    block += 5;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_21', detail: '+5 starting Block' });
+  }
+  if (relicIds.includes('rel_24')) {
+    maxItemSlots = Math.max(maxItemSlots, 3);
+  }
+  if (relicIds.includes('rel_boss_01')) {
+    maxEnergy += 1;
+    startingContempt = Math.min(99, startingContempt + 15);
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_boss_01',
+      detail: '+1 Max Energy, +15 starting Contempt',
+    });
+  }
+  if (relicIds.includes('rel_boss_03')) {
+    maxSweat = Math.max(15, maxSweat - 5);
+    initialSweat = Math.min(initialSweat, maxSweat - 1);
+  }
+  if (relicIds.includes('rel_boss_04')) {
+    startingJury += 10;
+    initialSweat = Math.max(0, initialSweat - 4);
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_boss_04',
+      detail: '+10 starting Jury, healed 4 Sweat',
+    });
   }
   if (relicIds.includes('rel_01')) {
     evidenceStacks += 2;
@@ -350,8 +409,6 @@ export function createCombatState(
   const mediaFirstCardBonusJury = mediaHeadlineDef?.firstCardBonusJury ?? 0;
 
   let startingEnergy = maxEnergy;
-  let startingContempt = 0;
-  let startingJury = 0;
   if (mediaHeadlineDef) {
     if (mediaHeadlineDef.startingDrama) {
       drama = Math.min(100, drama + mediaHeadlineDef.startingDrama);
@@ -385,7 +442,9 @@ export function createCombatState(
   const targetMultiplier =
     (options.juryTargetMultiplier ?? juryProfileDef?.targetJuryMultiplier ?? 1) *
     (mediaHeadlineDef?.targetJuryMultiplier ?? 1);
-  const targetJuryScore = Math.round(trial.targetJuryScore * targetMultiplier);
+  const targetJuryScore =
+    Math.round(trial.targetJuryScore * targetMultiplier) +
+    (relicIds.includes('rel_boss_05') ? 12 : 0);
 
   const jurorSeats: JurorSeatState[] = [];
   if (options.jurorSeatIds && options.jurorSeatIds.length > 0) {
@@ -449,6 +508,7 @@ export function createCombatState(
   const caseTitle = witnessDef?.caseTitle ?? trial.name;
   const prosecutorName = witnessDef?.prosecutorName ?? trial.prosecutorName;
   const witnessIntents = witnessDef?.intents ?? [];
+  const phase2Intents = witnessDef?.phase2Intents ?? [];
 
   const bossTwistDef =
     options.bossTwistId !== undefined && options.bossTwistId !== null
@@ -475,12 +535,16 @@ export function createCombatState(
   }));
 
   const shuffled = shuffle(instances, seedCursor);
-  const initialDrawCount = 4 + (relicIds.includes('rel_06') ? 1 : 0);
+  const initialDrawCount =
+    4 + (relicIds.includes('rel_06') ? 1 : 0) + (relicIds.includes('rel_boss_02') ? 1 : 0);
   if (relicIds.includes('rel_06')) {
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_06', detail: 'Draw +1 card on Turn 1' });
   }
+  if (relicIds.includes('rel_boss_02')) {
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_boss_02', detail: 'Draw +1 card' });
+  }
 
-  const initialSweat = Math.max(0, Math.min(maxSweat - 1, options.startingSweat ?? 0));
+  initialSweat = Math.max(0, Math.min(maxSweat - 1, initialSweat));
 
   let state: CombatState = {
     seed: options.seed >>> 0,
@@ -501,6 +565,16 @@ export function createCombatState(
     drama,
     contempt: startingContempt,
     sanctionsCount: 0,
+    addedCursesCount: 0,
+    nextTurnDrawPenalty: 0,
+    pendingRedactions: 0,
+    activePrecedents: [],
+    itemSlots: [...(options.itemSlots ?? [])].slice(0, maxItemSlots),
+    maxItemSlots,
+    bossPhase: 1,
+    phase2Intents,
+    witnessCrackedThisTrial: false,
+    precedentPlayedThisTrial: false,
     juryScore: startingJury,
     targetJuryScore,
     witnessCredibility: maxWitnessCredibility,

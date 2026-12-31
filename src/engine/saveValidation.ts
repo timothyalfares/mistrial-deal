@@ -3,7 +3,7 @@ import type { RosterData } from './dataLoader';
 import type { RunDifficulty, RunState } from './run';
 import type { CombatEvent, CombatState } from './state';
 
-export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
+export const RUN_SAVE_SCHEMA_VERSION = 2 as const;
 
 export interface SavedRunEnvelope {
   version: typeof RUN_SAVE_SCHEMA_VERSION;
@@ -12,7 +12,7 @@ export interface SavedRunEnvelope {
   actionSeq: number;
 }
 
-const ACTIVE_PHASES = new Set<string>(['MAP', 'COMBAT', 'DRAFT', 'EVENT']);
+const ACTIVE_PHASES = new Set<string>(['MAP', 'COMBAT', 'DRAFT', 'EVENT', 'INTER_ACT']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -118,6 +118,36 @@ function sanitizeCombatState(
         : null,
     bossTwist2Triggered:
       typeof raw['bossTwist2Triggered'] === 'boolean' ? raw['bossTwist2Triggered'] : false,
+    addedCursesCount: isFiniteNonNeg(raw['addedCursesCount'])
+      ? Math.floor(raw['addedCursesCount'] as number)
+      : 0,
+    nextTurnDrawPenalty: isFiniteNonNeg(raw['nextTurnDrawPenalty'])
+      ? Math.floor(raw['nextTurnDrawPenalty'] as number)
+      : 0,
+    pendingRedactions: isFiniteNonNeg(raw['pendingRedactions'])
+      ? Math.floor(raw['pendingRedactions'] as number)
+      : 0,
+    activePrecedents: Array.isArray(raw['activePrecedents'])
+      ? (raw['activePrecedents'] as CombatState['activePrecedents'])
+      : [],
+    itemSlots: Array.isArray(raw['itemSlots'])
+      ? (raw['itemSlots'] as unknown[]).filter((id): id is string => typeof id === 'string')
+      : [],
+    maxItemSlots: isFiniteNonNeg(raw['maxItemSlots'])
+      ? Math.max(2, Math.floor(raw['maxItemSlots'] as number))
+      : 2,
+    bossPhase: raw['bossPhase'] === 2 ? 2 : 1,
+    phase2Intents: Array.isArray(raw['phase2Intents'])
+      ? (raw['phase2Intents'] as CombatState['phase2Intents'])
+      : [],
+    witnessCrackedThisTrial:
+      typeof raw['witnessCrackedThisTrial'] === 'boolean'
+        ? raw['witnessCrackedThisTrial']
+        : false,
+    precedentPlayedThisTrial:
+      typeof raw['precedentPlayedThisTrial'] === 'boolean'
+        ? raw['precedentPlayedThisTrial']
+        : false,
   } as CombatState;
 }
 
@@ -208,8 +238,44 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
       )
     : [];
 
+  const act: 1 | 2 = raw['act'] === 2 ? 2 : 1;
+  const maxItemSlots = isFiniteNonNeg(raw['maxItemSlots'])
+    ? Math.max(2, Math.floor(raw['maxItemSlots'] as number))
+    : 2;
+  const validItemIds = new Set<string>(roster.items.map((i) => i.id));
+  const itemSlots = Array.isArray(raw['itemSlots'])
+    ? raw['itemSlots']
+        .filter((id): id is string => typeof id === 'string' && validItemIds.has(id))
+        .slice(0, maxItemSlots)
+    : [];
+  const act2BossRelicOffer = Array.isArray(raw['act2BossRelicOffer'])
+    ? raw['act2BossRelicOffer'].filter(
+        (id): id is string => typeof id === 'string' && validRelicIds.has(id),
+      )
+    : [];
+  const draftItemOffer =
+    typeof raw['draftItemOffer'] === 'string' && validItemIds.has(raw['draftItemOffer'])
+      ? raw['draftItemOffer']
+      : null;
+
+  const act1MapNodes = Array.isArray(raw['act1MapNodes'])
+    ? (raw['act1MapNodes'] as RunState['mapNodes'])
+    : undefined;
+  const act1CompletedNodeIds = Array.isArray(raw['act1CompletedNodeIds'])
+    ? (raw['act1CompletedNodeIds'] as unknown[]).filter((id): id is string => typeof id === 'string')
+    : undefined;
+
   return {
     ...(raw as unknown as RunState),
+    act,
+    act2BossRelicOffer,
+    itemSlots,
+    maxItemSlots,
+    draftItemOffer,
+    isPractice: raw['isPractice'] === true,
+    ...(raw['act1Only'] === true ? { act1Only: true } : {}),
+    ...(act1MapNodes !== undefined ? { act1MapNodes } : {}),
+    ...(act1CompletedNodeIds !== undefined ? { act1CompletedNodeIds } : {}),
     difficulty,
     caseHeat,
     upgradedDeckIndices,
@@ -255,8 +321,12 @@ export function parseRunEnvelope(
     if (!isRecord(parsed)) return null;
 
     const rawVersion = parsed['version'];
-    // Support v0 (legacy unversioned saves) and v1; reject unknown versions.
-    if (rawVersion !== undefined && rawVersion !== RUN_SAVE_SCHEMA_VERSION) {
+    // Support v0 (unversioned), v1, and v2; migrate older saves forward to v2.
+    if (
+      rawVersion !== undefined &&
+      rawVersion !== 1 &&
+      rawVersion !== RUN_SAVE_SCHEMA_VERSION
+    ) {
       return null;
     }
 

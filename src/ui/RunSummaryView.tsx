@@ -6,6 +6,8 @@ interface RunSummaryViewProps {
   runState: RunState;
   careerRecord?: CareerRecord;
   recordedMeta?: RecordedRunMeta | null;
+  canUseAccessCode?: boolean;
+  onOpenAccessCode?: () => void;
   onNewRun: () => void;
 }
 
@@ -13,10 +15,15 @@ export function RunSummaryView({
   runState,
   careerRecord,
   recordedMeta,
+  canUseAccessCode = false,
+  onOpenAccessCode,
   onNewRun,
 }: RunSummaryViewProps) {
   const won = runState.phase === 'RUN_VICTORY';
   const isSupreme = runState.difficulty === 'SUPREME';
+  const isAct2 = runState.act === 2;
+  const isAct1DemoWin = won && !isAct2 && runState.act1Only === true;
+  const isPractice = runState.isPractice === true;
   const calloutParts: string[] = [];
   if (recordedMeta?.isNewBestTurns) calloutParts.push('New Fastest Win!');
   if (recordedMeta?.isNewBestStreak && careerRecord && careerRecord.bestStreak >= 2) {
@@ -31,23 +38,31 @@ export function RunSummaryView({
   }
 
   return (
-    <div className="run-screen">
+    <div className="run-screen" data-act={isAct2 ? '2' : '1'}>
       <div className="run-container run-container--narrow">
         <main className="run-main verdict-sheet">
           <div className={`verdict-stamp ${won ? 'verdict-stamp--won' : 'verdict-stamp--lost'}`}>
             <GavelIcon size={18} />
             <span>
               {won
-                ? isSupreme
-                  ? 'SUPREME APPEAL OVERTURNED'
-                  : 'SUPREME ACQUITTAL'
-                : 'DISBARRED'}
+                ? isAct1DemoWin
+                  ? isSupreme
+                    ? 'SUPREME ACT I CLEARED'
+                    : 'CASE WON · ACT I'
+                  : isSupreme
+                    ? 'SUPREME FEDERAL OVERTURN'
+                    : 'FEDERAL APPEAL OVERTURNED'
+                : isAct2
+                  ? 'APPEAL DENIED'
+                  : 'DISBARRED'}
             </span>
           </div>
 
           <h1 className="verdict-title">{won ? 'Case Closed!' : 'Run Over'}</h1>
           <p className="verdict-sub">
+            {isPractice ? 'PRACTICE · ' : ''}
             {isSupreme ? 'SUPREME APPEALS · ' : ''}
+            {isAct2 ? 'ACT II · ' : 'ACT I · '}
             {runState.archetype.replace('_', ' ')} · Case #{runState.seed}
           </p>
 
@@ -80,12 +95,33 @@ export function RunSummaryView({
 
           {won && (
             <div className="verdict-teaser" role="note">
-              <span className="verdict-teaser__kicker">Act II · Coming Soon</span>
+              <span className="verdict-teaser__kicker">
+                {isPractice
+                  ? 'Practice Run'
+                  : isAct1DemoWin
+                    ? 'Act II · Federal Appeals'
+                    : 'Federal Appeals Cleared'}
+              </span>
               <p className="verdict-teaser__text">
-                {isSupreme
-                  ? 'You overturned the Supreme Showdown at max heat. Federal Appeals is coming to the docket soon.'
-                  : 'The DA isn\u2019t done with you yet. Federal Appeals (Act II) is on the docket soon \u2014 try Supreme Appeals while you wait.'}
+                {isPractice
+                  ? 'Practice runs do not count toward career stats or Supreme Appeals unlocks.'
+                  : isAct1DemoWin
+                    ? isSupreme
+                      ? 'You cleared Act I at max heat! Act II: Federal Appeals (6 Federal trials, 2 multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
+                      : 'Supreme difficulty is now unlocked for this Public Defender! Act II: Federal Appeals (6 Federal trials, 2 multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
+                    : isSupreme
+                      ? 'You overturned the Federal En Banc Tribunal at max heat.'
+                      : 'Supreme Appeals is now unlocked for this Public Defender!'}
               </p>
+              {isAct1DemoWin && canUseAccessCode && onOpenAccessCode && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm verdict-teaser__code-btn"
+                  onClick={onOpenAccessCode}
+                >
+                  Have a preview code? Unlock Act II
+                </button>
+              )}
             </div>
           )}
 

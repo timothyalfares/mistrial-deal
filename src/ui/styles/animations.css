@@ -30,49 +30,6 @@
   z-index: 2;
 }
 
-.court-atmos__beam {
-  position: absolute;
-  top: -8%;
-  left: 50%;
-  width: 56%;
-  height: 112%;
-  transform-origin: top center;
-  background: conic-gradient(
-    from 164deg at 50% 0%,
-    transparent 0deg,
-    rgba(255, 224, 148, 0.14) 12deg,
-    rgba(255, 214, 118, 0.22) 16deg,
-    rgba(255, 224, 148, 0.14) 20deg,
-    transparent 32deg
-  );
-  will-change: transform, opacity;
-  animation: beamSway 7.5s ease-in-out infinite;
-}
-
-.court-atmos--circus .court-atmos__beam {
-  background: conic-gradient(
-    from 164deg at 50% 0%,
-    transparent 0deg,
-    rgba(255, 142, 64, 0.22) 12deg,
-    rgba(255, 198, 92, 0.3) 16deg,
-    rgba(255, 142, 64, 0.22) 20deg,
-    transparent 32deg
-  );
-  animation-duration: 3.4s;
-}
-
-@keyframes beamSway {
-  0%,
-  100% {
-    opacity: 0.72;
-    transform: translateX(-50%) rotate(-3deg) scaleX(0.96);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(-50%) rotate(3deg) scaleX(1.06);
-  }
-}
-
 .court-atmos__lamp-glow {
   position: absolute;
   left: 1%;
@@ -81,27 +38,21 @@
   height: 44%;
   background: radial-gradient(
     ellipse at 42% 46%,
-    rgba(56, 228, 142, 0.34) 0%,
-    rgba(232, 208, 102, 0.16) 36%,
+    rgba(56, 228, 142, 0.24) 0%,
+    rgba(232, 208, 102, 0.1) 36%,
     transparent 70%
   );
-  will-change: transform, opacity;
-  animation: lampGlowPulse 3.6s ease-in-out infinite;
+  will-change: opacity;
+  animation: lampGlowPulse 5.4s ease-in-out infinite;
 }
 
 @keyframes lampGlowPulse {
   0%,
   100% {
-    opacity: 0.45;
-    transform: scale(0.94);
+    opacity: 0.36;
   }
-  40% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  65% {
+  50% {
     opacity: 0.62;
-    transform: scale(0.98);
   }
 }
 
@@ -191,13 +142,6 @@
 
 /* Lighter compositor budget for mobile & short-landscape WebViews */
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
-  .court-atmos__beam,
-  .court-atmos__lamp-glow {
-    mix-blend-mode: normal;
-  }
-}
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
-  .court-atmos__beam,
   .court-atmos__lamp-glow {
     mix-blend-mode: normal;
   }

@@ -1,11 +1,20 @@
-export type TrialTier = 'MISDEMEANOR' | 'FELONY' | 'BOSS';
+export type TrialTier =
+  | 'MISDEMEANOR'
+  | 'FELONY'
+  | 'BOSS'
+  | 'FEDERAL_1'
+  | 'FEDERAL_2'
+  | 'FEDERAL_BOSS';
 
 export type JudgeRuleId =
   | 'WAKE_UP_JURY'
   | 'STRICT_PROCEDURE'
   | 'CIRCUS_BENCH'
   | 'FAST_DOCKET'
-  | 'NO_COOLING';
+  | 'NO_COOLING'
+  | 'SEALED_RECORD'
+  | 'PRECEDENT_COURT'
+  | 'BURDEN_SHIFT';
 
 export type JuryProfileId =
   | 'jury_true_crime'
@@ -37,7 +46,11 @@ export type BossTwistId =
   | 'twist_recount_motion'
   | 'twist_hostile_bench'
   | 'twist_jury_walkout'
-  | 'twist_emergency_recess';
+  | 'twist_emergency_recess'
+  | 'twist_injunction'
+  | 'twist_gag_notice'
+  | 'twist_en_banc'
+  | 'twist_record_sealed';
 
 export type MediaHeadlineId =
   | 'news_viral_clip'
@@ -45,14 +58,22 @@ export type MediaHeadlineId =
   | 'news_bad_review'
   | 'news_snack_scandal'
   | 'news_prosecutor_ex'
-  | 'news_vip_watching';
+  | 'news_vip_watching'
+  | 'news_scotus_watch'
+  | 'news_cspan_surge'
+  | 'news_leak_scandal'
+  | 'news_appeal_mania';
 
 export type CourthouseEventId =
   | 'evt_vending_machine'
   | 'evt_intern_coffee'
   | 'evt_elevator_pitch'
   | 'evt_mystery_briefcase'
-  | 'evt_shredder_jam';
+  | 'evt_shredder_jam'
+  | 'evt_law_library'
+  | 'evt_clerks_whisper'
+  | 'evt_security_checkpoint'
+  | 'evt_lobbyist_cart';
 
 export interface CourthouseEventOutcome {
   title: string;
@@ -63,6 +84,7 @@ export interface CourthouseEventOutcome {
   maxSweatDelta?: number;
   grantRandomRelic?: boolean;
   grantRandomRareCard?: boolean;
+  grantRandomItem?: boolean;
   notarizeRandomCard?: boolean;
   opensPurge?: boolean;
   fallbackMaxSweatIfRested?: number;
@@ -137,6 +159,7 @@ export interface WitnessDefinition {
   caseTitle: string;
   prosecutorName: string;
   intents: EnemyIntent[];
+  phase2Intents?: EnemyIntent[];
 }
 
 export interface BossTwistDefinition {
@@ -165,6 +188,11 @@ export interface EnemyIntent {
   sweat?: number;
   drama?: number;
   contempt?: number;
+  redactCards?: number;
+  addCurseId?: 'snc_01' | 'snc_02';
+  stripBlock?: number;
+  drainEvidence?: number;
+  healWitness?: number;
 }
 
 export interface TrialDefinition {

@@ -112,7 +112,7 @@ export function MobileCardHand({
   const handCards = useMemo(() => {
     return state.hand.map((instance) => {
       const card = getInstanceCardDef(roster, instance);
-      const effectiveCost = getEffectiveCardCost(state, card);
+      const effectiveCost = getEffectiveCardCost(state, card, instance);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
       const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
       const gotchaReady = isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD;
@@ -124,7 +124,7 @@ export function MobileCardHand({
               ? 'CASH OUT!'
               : null
           : null;
-      const preview = previewCardOutcome(state, card);
+      const preview = previewCardOutcome(state, card, instance);
       const targetsWitness =
         (card.effects.witness !== undefined && card.effects.witness < 0) ||
         (card.effects.witnessPerSanction !== undefined && card.effects.witnessPerSanction < 0);
@@ -608,6 +608,7 @@ export function MobileCardHand({
                     effectiveCost={effectiveCost}
                     playable={playable}
                     gotchaReady={gotchaReady}
+                    redacted={Boolean(instance.redacted)}
                     circusActionLabel={circusActionLabel}
                     mobileFan
                     focused={isFocused}

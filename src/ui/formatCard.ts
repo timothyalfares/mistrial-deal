@@ -249,7 +249,46 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       tone: 'danger',
     });
   }
-  if (fx.exhaust === true) {
+  if (fx.unplayedEndOfTurnContempt !== undefined && fx.unplayedEndOfTurnContempt > 0) {
+    items.push({
+      text: `Hold: +${fx.unplayedEndOfTurnContempt} Contempt`,
+      tone: 'danger',
+    });
+  }
+  if (fx.unplayedNextTurnDrawPenalty !== undefined && fx.unplayedNextTurnDrawPenalty > 0) {
+    items.push({
+      text: `Hold: −${fx.unplayedNextTurnDrawPenalty} Draw next`,
+      tone: 'danger',
+    });
+  }
+  if (fx.clearRedactions === true) {
+    items.push({
+      text: 'Clear Redactions',
+      tone: 'evidence',
+    });
+  }
+  if (fx.installPrecedent) {
+    const { id, amount, secondaryAmount } = fx.installPrecedent;
+    if (id === 'prec_stare_decisis') {
+      items.push({ text: `Ruling: +${amount} Ev / turn`, tone: 'evidence' });
+    } else if (id === 'prec_play_to_cameras') {
+      items.push({
+        text: `Ruling: Drama rise → +${amount} Jury & +${secondaryAmount ?? 0} Drama`,
+        tone: 'drama',
+      });
+    } else if (id === 'prec_standing_objection') {
+      items.push({
+        text: `Ruling: +${amount} Blk/t & keep ≤${secondaryAmount ?? 0}`,
+        tone: 'block',
+      });
+    } else if (id === 'prec_contempt_as_art') {
+      items.push({
+        text: `Ruling: Sanction → +1E & +${amount} Jury; Curse draws 1`,
+        tone: 'contempt',
+      });
+    }
+  }
+  if (fx.exhaust === true || card.type === 'PRECEDENT') {
     items.push({
       text: 'Exhaust',
       tone: 'neutral',

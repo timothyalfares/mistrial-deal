@@ -105,7 +105,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
         <div className="detail-section">
           <span className="detail-label">Active Stash ({state.relicIds.length})</span>
           {state.relicIds.length === 0 ? (
-            <span>No relics yet.</span>
+            <span>No stash items yet.</span>
           ) : (
             state.relicIds.map((id) => {
               const relic = relicById.get(id);

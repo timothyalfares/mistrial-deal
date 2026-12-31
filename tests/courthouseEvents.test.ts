@@ -41,8 +41,8 @@ function forceEventNode(
 }
 
 describe('Batch 2C — Courthouse Incident Events', () => {
-  it('loads all 5 courthouse events cleanly from ROSTER_DATA.json', () => {
-    expect(roster.courthouseEvents).toHaveLength(5);
+  it('loads all 9 courthouse events cleanly from ROSTER_DATA.json', () => {
+    expect(roster.courthouseEvents).toHaveLength(9);
     expect(getCourthouseEventById(roster, 'evt_vending_machine').title).toBe(
       'The Haunted Vending Machine',
     );

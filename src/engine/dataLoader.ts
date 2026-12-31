@@ -8,10 +8,13 @@ import type {
   CardRarity,
   CardType,
   CardUpgradeOverride,
+  PrecedentId,
+  PrecedentInstallEffect,
   SanctionCardDefinition,
   StarterDeckDefinition,
 } from '../types/cards';
-import type { RelicDefinition } from '../types/relics';
+import type { ItemDefinition, ItemEffects } from '../types/items';
+import type { RelicDefinition, RelicTier } from '../types/relics';
 import type {
   BossTwistDefinition,
   BossTwistId,
@@ -47,7 +50,15 @@ const VALID_CARD_TYPES: ReadonlySet<string> = new Set<CardType>([
   'ATTACK',
   'DEFENSE',
   'PAYOFF',
+  'PRECEDENT',
   'SANCTION',
+]);
+
+const VALID_PRECEDENT_IDS: ReadonlySet<string> = new Set<PrecedentId>([
+  'prec_stare_decisis',
+  'prec_play_to_cameras',
+  'prec_standing_objection',
+  'prec_contempt_as_art',
 ]);
 
 const VALID_CARD_RARITIES: ReadonlySet<string> = new Set<CardRarity>([
@@ -56,10 +67,15 @@ const VALID_CARD_RARITIES: ReadonlySet<string> = new Set<CardRarity>([
   'RARE',
 ]);
 
+const VALID_RELIC_TIERS: ReadonlySet<string> = new Set<RelicTier>(['STANDARD', 'BOSS']);
+
 const VALID_TRIAL_TIERS: ReadonlySet<string> = new Set<TrialTier>([
   'MISDEMEANOR',
   'FELONY',
   'BOSS',
+  'FEDERAL_1',
+  'FEDERAL_2',
+  'FEDERAL_BOSS',
 ]);
 
 const VALID_JUDGE_RULES: ReadonlySet<string> = new Set<JudgeRuleId>([
@@ -68,6 +84,9 @@ const VALID_JUDGE_RULES: ReadonlySet<string> = new Set<JudgeRuleId>([
   'CIRCUS_BENCH',
   'FAST_DOCKET',
   'NO_COOLING',
+  'SEALED_RECORD',
+  'PRECEDENT_COURT',
+  'BURDEN_SHIFT',
 ]);
 
 const VALID_JURY_PROFILES: ReadonlySet<string> = new Set<JuryProfileId>([
@@ -104,6 +123,10 @@ const VALID_BOSS_TWISTS: ReadonlySet<string> = new Set<BossTwistId>([
   'twist_hostile_bench',
   'twist_jury_walkout',
   'twist_emergency_recess',
+  'twist_injunction',
+  'twist_gag_notice',
+  'twist_en_banc',
+  'twist_record_sealed',
 ]);
 
 const VALID_MEDIA_HEADLINES: ReadonlySet<string> = new Set<MediaHeadlineId>([
@@ -113,6 +136,10 @@ const VALID_MEDIA_HEADLINES: ReadonlySet<string> = new Set<MediaHeadlineId>([
   'news_snack_scandal',
   'news_prosecutor_ex',
   'news_vip_watching',
+  'news_scotus_watch',
+  'news_cspan_surge',
+  'news_leak_scandal',
+  'news_appeal_mania',
 ]);
 
 const VALID_COURTHOUSE_EVENTS: ReadonlySet<string> = new Set<CourthouseEventId>([
@@ -121,6 +148,10 @@ const VALID_COURTHOUSE_EVENTS: ReadonlySet<string> = new Set<CourthouseEventId>(
   'evt_elevator_pitch',
   'evt_mystery_briefcase',
   'evt_shredder_jam',
+  'evt_law_library',
+  'evt_clerks_whisper',
+  'evt_security_checkpoint',
+  'evt_lobbyist_cart',
 ]);
 
 const VALID_EVENT_TONES: ReadonlySet<string> = new Set(['GOOD', 'BAD', 'NEUTRAL']);
@@ -160,6 +191,21 @@ const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'blockThreshold',
   'juryIfBlockAtLeast',
   'unplayedEndOfTurnSweat',
+  'unplayedEndOfTurnContempt',
+  'unplayedNextTurnDrawPenalty',
+  'clearRedactions',
+  'installPrecedent',
+]);
+
+const VALID_ITEM_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof ItemEffects>([
+  'energy',
+  'sweat',
+  'block',
+  'contempt',
+  'witness',
+  'jury',
+  'draw',
+  'discardHandAndDraw',
 ]);
 
 export interface RosterMeta {
@@ -177,6 +223,7 @@ export interface RosterData {
   cards: CardDefinition[];
   sanctionCards: SanctionCardDefinition[];
   relics: RelicDefinition[];
+  items: ItemDefinition[];
   judges: JudgeDefinition[];
   juryProfiles: JuryProfileDefinition[];
   jurorTypes: JurorTypeDefinition[];
@@ -221,16 +268,50 @@ function validateEffects(value: unknown, label: string): CardEffects {
       key === 'exhaust' ||
       key === 'cashOutDrama' ||
       key === 'cashOutBlock' ||
-      key === 'retainAllBlock'
+      key === 'retainAllBlock' ||
+      key === 'clearRedactions'
     ) {
       if (typeof entry !== 'boolean') {
         throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
       }
       effects[key] = entry;
+    } else if (key === 'installPrecedent') {
+      if (!isRecord(entry)) {
+        throw new Error(`Invalid roster data: expected object for ${label}.installPrecedent`);
+      }
+      const precId = assertString(entry['id'], `${label}.installPrecedent.id`);
+      if (!VALID_PRECEDENT_IDS.has(precId)) {
+        throw new Error(`Invalid roster data: unknown precedent id "${precId}" in ${label}`);
+      }
+      const prec: PrecedentInstallEffect = {
+        id: precId as PrecedentId,
+        amount: assertNumber(entry['amount'], `${label}.installPrecedent.amount`),
+      };
+      if (entry['secondaryAmount'] !== undefined) {
+        prec.secondaryAmount = assertNumber(
+          entry['secondaryAmount'],
+          `${label}.installPrecedent.secondaryAmount`,
+        );
+      }
+      effects.installPrecedent = prec;
     } else {
       const num = assertNumber(entry, `${label}.${key}`);
       (effects as Record<string, number | boolean>)[key] = num;
     }
+  }
+  return effects;
+}
+
+function validateItemEffects(value: unknown, label: string): ItemEffects {
+  if (!isRecord(value)) {
+    throw new Error(`Invalid roster data: expected object for ${label}`);
+  }
+  const effects: ItemEffects = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!VALID_ITEM_EFFECT_KEYS.has(key)) {
+      throw new Error(`Invalid roster data: unknown item effect key "${key}" in ${label}`);
+    }
+    (effects as Record<string, number>)[key] = assertNumber(entry, `${label}.${key}`);
   }
   return effects;
 }
@@ -246,6 +327,25 @@ function validateIntent(value: unknown, label: string): EnemyIntent {
   if (value['drama'] !== undefined) intent.drama = assertNumber(value['drama'], `${label}.drama`);
   if (value['contempt'] !== undefined) {
     intent.contempt = assertNumber(value['contempt'], `${label}.contempt`);
+  }
+  if (value['redactCards'] !== undefined) {
+    intent.redactCards = assertNumber(value['redactCards'], `${label}.redactCards`);
+  }
+  if (value['stripBlock'] !== undefined) {
+    intent.stripBlock = assertNumber(value['stripBlock'], `${label}.stripBlock`);
+  }
+  if (value['drainEvidence'] !== undefined) {
+    intent.drainEvidence = assertNumber(value['drainEvidence'], `${label}.drainEvidence`);
+  }
+  if (value['healWitness'] !== undefined) {
+    intent.healWitness = assertNumber(value['healWitness'], `${label}.healWitness`);
+  }
+  if (value['addCurseId'] !== undefined) {
+    const cid = assertString(value['addCurseId'], `${label}.addCurseId`);
+    if (cid !== 'snc_01' && cid !== 'snc_02') {
+      throw new Error(`Invalid roster data: invalid addCurseId "${cid}" in ${label}`);
+    }
+    intent.addCurseId = cid;
   }
   return intent;
 }
@@ -324,6 +424,12 @@ export function validateRosterData(raw: unknown): RosterData {
       }
       card.rarity = rarity as CardRarity;
     }
+    if (entry['minAct'] !== undefined) {
+      if (entry['minAct'] !== 1 && entry['minAct'] !== 2) {
+        throw new Error(`Invalid roster data: minAct must be 1 or 2 in ${label}`);
+      }
+      card.minAct = entry['minAct'];
+    }
     if (entry['upgrade'] !== undefined) {
       const rawUpgrade = entry['upgrade'];
       if (!isRecord(rawUpgrade)) {
@@ -394,13 +500,48 @@ export function validateRosterData(raw: unknown): RosterData {
       }
       archetype = rawArch as Archetype;
     }
+    const rawTier = entry['tier'];
+    let tier: RelicTier | undefined;
+    if (rawTier !== undefined) {
+      if (typeof rawTier !== 'string' || !VALID_RELIC_TIERS.has(rawTier)) {
+        throw new Error(`Invalid roster data: invalid tier "${String(rawTier)}" in ${label}.tier`);
+      }
+      tier = rawTier as RelicTier;
+    }
     return {
       id,
       name: assertString(entry['name'], `${label}.name`),
       effect: assertString(entry['effect'], `${label}.effect`),
       ...(archetype !== undefined ? { archetype } : {}),
+      ...(tier !== undefined ? { tier } : {}),
     };
   });
+
+  const itemsRaw = raw['items'];
+  const itemIds = new Set<string>();
+  const items: ItemDefinition[] = [];
+  if (itemsRaw !== undefined) {
+    if (!Array.isArray(itemsRaw)) {
+      throw new Error('Invalid roster data: items must be an array');
+    }
+    itemsRaw.forEach((entry, idx) => {
+      const label = `items[${idx}]`;
+      if (!isRecord(entry)) {
+        throw new Error(`Invalid roster data: expected object for ${label}`);
+      }
+      const id = assertString(entry['id'], `${label}.id`);
+      if (itemIds.has(id)) {
+        throw new Error(`Invalid roster data: duplicate item id "${id}"`);
+      }
+      itemIds.add(id);
+      items.push({
+        id,
+        name: assertString(entry['name'], `${label}.name`),
+        description: assertString(entry['description'], `${label}.description`),
+        effects: validateItemEffects(entry['effects'], `${label}.effects`),
+      });
+    });
+  }
 
   const judgesRaw = raw['judges'];
   if (!Array.isArray(judgesRaw) || judgesRaw.length === 0) {
@@ -547,6 +688,16 @@ export function validateRosterData(raw: unknown): RosterData {
     if (!Array.isArray(intentsRaw) || intentsRaw.length === 0) {
       throw new Error(`Invalid roster data: intents must be non-empty array in ${label}`);
     }
+    let phase2Intents: EnemyIntent[] | undefined;
+    if (entry['phase2Intents'] !== undefined) {
+      const p2Raw = entry['phase2Intents'];
+      if (!Array.isArray(p2Raw) || p2Raw.length === 0) {
+        throw new Error(`Invalid roster data: phase2Intents must be non-empty array in ${label}`);
+      }
+      phase2Intents = p2Raw.map((intent, intentIdx) =>
+        validateIntent(intent, `${label}.phase2Intents[${intentIdx}]`),
+      );
+    }
     return {
       id,
       name: assertString(entry['name'], `${label}.name`),
@@ -558,6 +709,7 @@ export function validateRosterData(raw: unknown): RosterData {
       intents: intentsRaw.map((intent, intentIdx) =>
         validateIntent(intent, `${label}.intents[${intentIdx}]`),
       ),
+      ...(phase2Intents !== undefined ? { phase2Intents } : {}),
     };
   });
 
@@ -654,6 +806,7 @@ function validateEventOutcome(value: unknown, label: string): CourthouseEventOut
     'clearSweat',
     'grantRandomRelic',
     'grantRandomRareCard',
+    'grantRandomItem',
     'notarizeRandomCard',
     'opensPurge',
   ] as const;
@@ -863,6 +1016,7 @@ function validateEventOutcome(value: unknown, label: string): CourthouseEventOut
     cards,
     sanctionCards,
     relics,
+    items,
     judges,
     juryProfiles,
     jurorTypes,
@@ -892,6 +1046,10 @@ function getRelicLookup(roster: RosterData): Map<string, RelicDefinition> {
 
 export function getRelicById(roster: RosterData, relicId: string): RelicDefinition | undefined {
   return getRelicLookup(roster).get(relicId);
+}
+
+export function getItemById(roster: RosterData, itemId: string): ItemDefinition | undefined {
+  return roster.items.find((i) => i.id === itemId);
 }
 
 function getUpgradedCardLookup(roster: RosterData): Map<string, AnyCardDefinition> {

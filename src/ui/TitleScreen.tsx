@@ -9,6 +9,7 @@ import { QuickGuideModal } from './components/QuickGuideModal';
 interface TitleScreenProps {
   savedRunLabel?: string | null;
   careerRecord?: CareerRecord;
+  act2Unlocked?: boolean;
   muted: boolean;
   onToggleMute: () => void;
   onStartSelect: () => void;
@@ -50,6 +51,7 @@ const TEASER_CARDS = [
 export function TitleScreen({
   savedRunLabel,
   careerRecord,
+  act2Unlocked = true,
   muted,
   onToggleMute,
   onStartSelect,
@@ -220,9 +222,15 @@ export function TitleScreen({
       <footer className="title-footer">
         <span>4 Public Defenders</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>48 Cards</span>
+        <span>{act2Unlocked ? '58 Cards' : '48 Cards'}</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>20 Stash Items</span>
+        <span>{act2Unlocked ? '29 Stash Items' : '20 Stash Items'}</span>
+        {act2Unlocked && (
+          <>
+            <span className="title-footer__dot" aria-hidden="true" />
+            <span>8 Briefcase Items</span>
+          </>
+        )}
       </footer>
 
       {showRules && (

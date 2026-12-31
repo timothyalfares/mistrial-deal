@@ -6,6 +6,7 @@ export interface RunHistoryEntry {
   seed: number;
   archetype: Archetype;
   difficulty?: RunDifficulty;
+  actReached?: 1 | 2;
   outcome: 'VICTORY' | 'DEFEAT';
   trialsWon: number;
   totalTrials: number;
@@ -20,12 +21,23 @@ export interface ArchetypeStats {
   runs: number;
   wins: number;
   bestTurns: number | null;
+  act1Clears?: number;
+  federalWins?: number;
+  bestFederalTurns?: number | null;
   supremeWins?: number;
   bestSupremeTurns?: number | null;
 }
 
-export function isSupremeUnlocked(record: CareerRecord, archetype: Archetype): boolean {
-  return record.byArchetype[archetype].wins > 0;
+export function isSupremeUnlocked(
+  record: CareerRecord,
+  archetype: Archetype,
+  options?: { act1Only?: boolean },
+): boolean {
+  const arch = record.byArchetype[archetype];
+  if (options?.act1Only) {
+    return (arch.act1Clears ?? 0) > 0;
+  }
+  return (arch.federalWins ?? 0) > 0;
 }
 
 export interface CareerRecord {
@@ -82,14 +94,22 @@ export function recordRunOutcome(
       meta: { isNewBestTurns: false, isNewBestStreak: false },
     };
   }
+  if (runState.isPractice) {
+    return {
+      record,
+      meta: { isNewBestTurns: false, isNewBestStreak: false },
+    };
+  }
 
   const won = runState.phase === 'RUN_VICTORY';
   const difficulty: RunDifficulty = runState.difficulty ?? 'STANDARD';
+  const actReached: 1 | 2 = runState.act === 2 ? 2 : 1;
   const entry: RunHistoryEntry = {
     id: `${runState.seed}_${playedAt}`,
     seed: runState.seed,
     archetype: runState.archetype,
     difficulty,
+    actReached,
     outcome: won ? 'VICTORY' : 'DEFEAT',
     trialsWon: runState.trialsWon,
     totalTrials: getTotalTrialCount(runState),
@@ -114,6 +134,16 @@ export function recordRunOutcome(
       ? runState.totalTurns
       : Math.min(prevArch.bestTurns, runState.totalTurns)
     : prevArch.bestTurns;
+  const prevAct1Clears = prevArch.act1Clears ?? 0;
+  const prevFederalWins = prevArch.federalWins ?? 0;
+  const prevBestFederalTurns = prevArch.bestFederalTurns ?? null;
+  const clearedAct1 = won || actReached === 2;
+  const isFederalWin = won && actReached === 2;
+  const nextBestFederalTurns = isFederalWin
+    ? prevBestFederalTurns === null
+      ? runState.totalTurns
+      : Math.min(prevBestFederalTurns, runState.totalTurns)
+    : prevBestFederalTurns;
   const prevSupremeWins = prevArch.supremeWins ?? 0;
   const prevBestSupremeTurns = prevArch.bestSupremeTurns ?? null;
   const isSupremeWin = won && difficulty === 'SUPREME';
@@ -137,6 +167,9 @@ export function recordRunOutcome(
         runs: prevArch.runs + 1,
         wins: prevArch.wins + (won ? 1 : 0),
         bestTurns: nextArchBestTurns,
+        act1Clears: prevAct1Clears + (clearedAct1 ? 1 : 0),
+        federalWins: prevFederalWins + (isFederalWin ? 1 : 0),
+        bestFederalTurns: nextBestFederalTurns,
         supremeWins: nextSupremeWins,
         bestSupremeTurns: nextBestSupremeTurns,
       },
@@ -181,6 +214,17 @@ export function parseCareerRecord(raw: string | null): CareerRecord {
             wins: isFiniteNonNeg(e['wins']) ? Math.floor(e['wins']) : 0,
             bestTurns: isFiniteNonNeg(e['bestTurns']) ? Math.floor(e['bestTurns']) : null,
           };
+          if (isFiniteNonNeg(e['act1Clears'])) {
+            parsedArch.act1Clears = Math.floor(e['act1Clears']);
+          }
+          if (isFiniteNonNeg(e['federalWins'])) {
+            parsedArch.federalWins = Math.floor(e['federalWins']);
+          }
+          if (isFiniteNonNeg(e['bestFederalTurns'])) {
+            parsedArch.bestFederalTurns = Math.floor(e['bestFederalTurns']);
+          } else if (e['bestFederalTurns'] === null) {
+            parsedArch.bestFederalTurns = null;
+          }
           if (isFiniteNonNeg(e['supremeWins'])) {
             parsedArch.supremeWins = Math.floor(e['supremeWins']);
           }
@@ -216,11 +260,14 @@ export function parseCareerRecord(raw: string | null): CareerRecord {
             r['difficulty'] === 'SUPREME' || r['difficulty'] === 'STANDARD'
               ? r['difficulty']
               : undefined;
+          const actReached: 1 | 2 | undefined =
+            r['actReached'] === 2 ? 2 : r['actReached'] === 1 ? 1 : undefined;
           recentRuns.push({
             id: r['id'],
             seed: Math.floor(r['seed']),
             archetype: r['archetype'],
             ...(difficulty !== undefined ? { difficulty } : {}),
+            ...(actReached !== undefined ? { actReached } : {}),
             outcome: r['outcome'],
             trialsWon: Math.floor(r['trialsWon']),
             totalTrials: Math.floor(r['totalTrials']),

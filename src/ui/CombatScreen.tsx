@@ -26,6 +26,8 @@ import { CombatInspectModals, type DesktopInspect } from './components/CombatIns
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
 import { EventStamps, extractStampsFromEvents } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
+import { ItemTray } from './components/ItemTray';
+import { PrecedentStrip } from './components/PrecedentStrip';
 import {
   clampPct,
   computeMistrialDealSweat,
@@ -73,7 +75,13 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
   const priorityTypes: CombatEvent['type'][] = [
     'TRIAL_WON',
     'TRIAL_LOST',
+    'BOSS_PHASE_SHIFTED',
     'BOSS_TWIST_TRIGGERED',
+    'PRECEDENT_ESTABLISHED',
+    'PRECEDENT_TRIGGERED',
+    'ITEM_USED',
+    'CARDS_REDACTED',
+    'CURSE_ADDED',
     'MISTRIAL_DEAL_CUT',
     'JUDGE_RULE_TRIGGERED',
     'JUROR_FLIPPED',
@@ -115,6 +123,18 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
         return match.detail;
       case 'BOSS_TWIST_TRIGGERED':
         return `BOMBSHELL — ${match.name} ${match.detail}`;
+      case 'BOSS_PHASE_SHIFTED':
+        return `PHASE ${match.phase} — ${match.label}!`;
+      case 'PRECEDENT_ESTABLISHED':
+        return `RULING ENTERED: ${match.cardId}`;
+      case 'PRECEDENT_TRIGGERED':
+        return match.detail;
+      case 'ITEM_USED':
+        return `Item used: ${match.detail}`;
+      case 'CARDS_REDACTED':
+        return `${match.count} card(s) Redacted (+1E this turn)`;
+      case 'CURSE_ADDED':
+        return `Curse added: ${match.cardId === 'snc_02' ? 'Gag Notice' : 'Contempt Fine'}`;
       case 'ENEMY_ACTION_RESOLVED':
         return `${match.intentName}: blocked ${match.sweatBlocked}, took ${match.sweatTaken} Sweat`;
       case 'CARD_PLAYED': {
@@ -138,12 +158,14 @@ export interface CombatScreenProps {
     events: CombatEvent[];
     actionSeq: number;
     runLabel: string;
+    act?: 1 | 2;
     muted?: boolean;
     onToggleMute?: () => void;
     onOpenGuide?: () => void;
     onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
     onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
     onPlayCard: (handIndex: number) => void;
+    onUseItem?: (slotIndex: number) => void;
     onCutMistrialDeal: () => void;
     onEndTurn: () => void;
     onAbandonRun: () => void;
@@ -258,10 +280,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     const mid = (count - 1) / 2;
     return state.hand.map((instance, handIndex) => {
       const card = getInstanceCardDef(roster, instance);
-      const effectiveCost = getEffectiveCardCost(state, card);
+      const effectiveCost = getEffectiveCardCost(state, card, instance);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
       const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-      const preview = isFinished ? undefined : previewCardOutcome(state, card);
+      const preview = isFinished ? undefined : previewCardOutcome(state, card, instance);
       const offset = handIndex - mid;
       const fanStyle = {
         '--card-rot': `${(offset * 1.9).toFixed(2)}deg`,
@@ -274,6 +296,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         card,
         effectiveCost,
         playable,
+        redacted: Boolean(instance.redacted),
         gotchaReady: isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD,
         circusActionLabel: (
           state.drama === 100
@@ -316,6 +339,18 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     }
     setLocalSnapshot((prev) => {
       const next = dispatch(prev.state, { type: 'PLAY_CARD', handIndex }, roster);
+      return { ...next, actionSeq: prev.actionSeq + 1 };
+    });
+  }
+
+  function handleUseItem(slotIndex: number) {
+    dismissGoalHint();
+    if (externalCombat?.onUseItem) {
+      externalCombat.onUseItem(slotIndex);
+      return;
+    }
+    setLocalSnapshot((prev) => {
+      const next = dispatch(prev.state, { type: 'USE_ITEM', slotIndex }, roster);
       return { ...next, actionSeq: prev.actionSeq + 1 };
     });
   }
@@ -382,7 +417,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       const inst = state.hand[idx];
       if (inst) {
         const card = getInstanceCardDef(roster, inst);
-        const cost = getEffectiveCardCost(state, card);
+        const cost = getEffectiveCardCost(state, card, inst);
         if (state.energy >= cost) {
           e.preventDefault();
           handlePlayCard(idx);
@@ -421,7 +456,14 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   const isSweatDanger = sweatPct >= 60;
   const intentHasSweat = intentPreview !== null && intentPreview.baseSweat > 0;
   const intentHasPressure =
-    intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
+    intentPreview !== null &&
+    (intentPreview.dramaDelta > 0 ||
+      intentPreview.contemptDelta > 0 ||
+      Boolean(nextIntent?.redactCards) ||
+      Boolean(nextIntent?.addCurseId) ||
+      Boolean(nextIntent?.stripBlock) ||
+      Boolean(nextIntent?.drainEvidence) ||
+      Boolean(nextIntent?.healWitness));
   const fineStingTotal = previewUnplayedFinesSweat(state, roster);
   const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
   const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
@@ -471,6 +513,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           {...(externalCombat?.onPlaySfx ? { onPlaySfx: externalCombat.onPlaySfx } : {})}
           {...(externalCombat?.onHaptic ? { onHaptic: externalCombat.onHaptic } : {})}
           onPlayCard={handlePlayCard}
+          onUseItem={handleUseItem}
           onCutMistrialDeal={handleCutMistrialDeal}
           onEndTurn={handleEndTurn}
           onOpenPile={(pile) => setOpenPile(pile)}
@@ -609,7 +652,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 type="button"
                 className="hud-icon-btn"
                 onClick={() => setInspect({ kind: 'CASE_STATE' })}
-                aria-label={`Menu. Stash: ${state.relicIds.length} relics`}
+                aria-label={`Menu. Stash: ${state.relicIds.length} stash items`}
               >
                 <SparkIcon size={15} />
                 {state.relicIds.length > 0 && (
@@ -622,8 +665,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   type="button"
                   className="btn btn--sm hud-state-btn"
                   onClick={() => setInspect({ kind: 'CASE_STATE' })}
-                  aria-label="Case state and relics"
-                  title="Case state, judge rule & relics"
+                  aria-label="Case state and stash"
+                  title="Case state, judge rule & stash"
                 >
                   <span className="hud-util-glyph" aria-hidden="true">
                     State{state.relicIds.length > 0 ? ` (${state.relicIds.length})` : ''}
@@ -700,6 +743,19 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         <FloatingPopups popups={juice.popups} slot="jury" />
       </StatusRibbon>
 
+      {(state.activePrecedents.length > 0 || state.itemSlots.length > 0 || externalCombat?.act === 2) && (
+        <div className="hud-aux-bar">
+          <PrecedentStrip precedents={state.activePrecedents} roster={roster} />
+          <ItemTray
+            itemSlots={state.itemSlots}
+            maxItemSlots={state.maxItemSlots}
+            roster={roster}
+            disabled={!isPlayerTurn}
+            onUseItem={handleUseItem}
+          />
+        </div>
+      )}
+
       {/* Open Center Courtroom Stage */}
       <main className="combat-arena">
         {/* Left Relic Rail */}
@@ -747,7 +803,19 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   juice.activeWitnessKind ? `witness-anim--${juice.activeWitnessKind}` : ''
                 }`}
               >
-                <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" />
+                <img
+                  src={witnessSrc}
+                  alt={witnessName}
+                  className="portrait-img"
+                  decoding="async"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset['fallback']) {
+                      img.dataset['fallback'] = '1';
+                      img.src = getWitnessArt('trial_03');
+                    }
+                  }}
+                />
                 {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
               </div>
 
@@ -756,6 +824,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   <IntentBadge
                     intentName={nextIntent.name}
                     intentPreview={intentPreview}
+                    intent={nextIntent}
                     compact={isLandscape}
                     lunge={juice.activeIntentLunge}
                     seqKey={`intent_${juice.enemyAttackSeq}`}
@@ -877,6 +946,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                     effectiveCost={entry.effectiveCost}
                     playable={entry.playable}
                     gotchaReady={entry.gotchaReady}
+                    redacted={entry.redacted}
                     circusActionLabel={entry.circusActionLabel}
                     compact
                     {...(entry.preview ? { preview: entry.preview } : {})}
@@ -1036,6 +1106,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                       effectiveCost={entry.effectiveCost}
                       playable={entry.playable}
                       gotchaReady={entry.gotchaReady}
+                      redacted={entry.redacted}
                       circusActionLabel={entry.circusActionLabel}
                       {...(entry.preview ? { preview: entry.preview } : {})}
                       {...(entry.handIndex < 9 ? { hotkey: String(entry.handIndex + 1) } : {})}

@@ -3,7 +3,19 @@ export type Archetype = 'INVESTIGATOR' | 'SHOWMAN' | 'STONEWALL' | 'CHAOS_GREMLI
 /** Card family identifier: either one of the 4 playable archetypes or draftable NEUTRAL cards. */
 export type CardArchetype = Archetype | 'NEUTRAL';
 
-export type CardType = 'SETUP' | 'ATTACK' | 'DEFENSE' | 'PAYOFF' | 'SANCTION';
+export type CardType = 'SETUP' | 'ATTACK' | 'DEFENSE' | 'PAYOFF' | 'PRECEDENT' | 'SANCTION';
+
+export type PrecedentId =
+  | 'prec_stare_decisis'
+  | 'prec_play_to_cameras'
+  | 'prec_standing_objection'
+  | 'prec_contempt_as_art';
+
+export interface PrecedentInstallEffect {
+  id: PrecedentId;
+  amount: number;
+  secondaryAmount?: number;
+}
 
 export type CardRarity = 'COMMON' | 'UNCOMMON' | 'RARE';
 
@@ -42,6 +54,10 @@ export interface CardEffects {
   blockThreshold?: number;
   juryIfBlockAtLeast?: number;
   unplayedEndOfTurnSweat?: number;
+  unplayedEndOfTurnContempt?: number;
+  unplayedNextTurnDrawPenalty?: number;
+  clearRedactions?: boolean;
+  installPrecedent?: PrecedentInstallEffect;
 }
 
 export interface CardUpgradeOverride {
@@ -57,6 +73,7 @@ export interface CardDefinition {
   type: CardType;
   rarity?: CardRarity;
   isGotchaPayoff?: boolean;
+  minAct?: 1 | 2;
   effects: CardEffects;
   upgrade?: CardUpgradeOverride;
 }
@@ -73,6 +90,7 @@ export interface CardInstance {
   instanceId: string;
   cardId: string;
   upgraded?: boolean;
+  redacted?: boolean;
 }
 
 export interface StarterDeckDefinition {

@@ -49,6 +49,13 @@ export interface PlaySfxOptions {
   pan?: number;
 }
 
+export interface Act2Entitlement {
+  unlocked: boolean;
+  mode: 'included' | 'demo_locked' | 'purchasable' | 'owned';
+  canUseAccessCode?: boolean;
+  priceLabel?: string;
+}
+
 export interface PlatformService {
   saveRun(serializedState: string): Promise<void>;
   loadRun(): Promise<string | null>;
@@ -59,4 +66,7 @@ export interface PlatformService {
   triggerHaptic(type: 'light' | 'medium' | 'heavy'): void;
   hasSeenGuide?(): boolean;
   markGuideSeen?(): void;
+  getAct2Entitlement?(): Act2Entitlement;
+  hasAct2AccessCodeUnlock?(): boolean;
+  setAct2AccessCodeUnlock?(unlocked: boolean): void;
 }

@@ -71,6 +71,18 @@ const CARD_ART_OVERRIDES: Partial<Record<string, string>> = {
   neu_02: 'assets/cards/neu_02.jpg',
   neu_03: 'assets/cards/neu_03.jpg',
   neu_04: 'assets/cards/neu_04.jpg',
+  // Wave 4 — Act II: Federal Appeals (58/58 + snc_02 complete!)
+  inv_10: 'assets/cards/inv_10.jpg',
+  inv_11: 'assets/cards/inv_11.jpg',
+  sho_10: 'assets/cards/sho_10.jpg',
+  sho_11: 'assets/cards/sho_11.jpg',
+  sto_10: 'assets/cards/sto_10.jpg',
+  sto_11: 'assets/cards/sto_11.jpg',
+  cha_10: 'assets/cards/cha_10.jpg',
+  cha_11: 'assets/cards/cha_11.jpg',
+  neu_13: 'assets/cards/neu_13.jpg',
+  neu_14: 'assets/cards/neu_14.jpg',
+  snc_02: 'assets/cards/snc_02.jpg',
 };
 
 export function getCardArtSrc(card: AnyCardDefinition): string {

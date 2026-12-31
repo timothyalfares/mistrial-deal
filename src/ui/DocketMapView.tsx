@@ -34,6 +34,7 @@ const NODE_KIND_LABEL: Record<DocketNode['kind'], string> = {
   PURGE: 'Purge',
   NOTARIZE: 'Upgrade',
   RECESS: 'Recess',
+  SUPPLY_DROP: 'Supply Closet',
   COURTHOUSE_EVENT: 'Incident',
 };
 
@@ -44,6 +45,7 @@ const NODE_SHORT_LABEL: Record<DocketNode['kind'], string> = {
   PURGE: 'Purge',
   NOTARIZE: 'Upgrade',
   RECESS: 'Recess',
+  SUPPLY_DROP: 'Supply',
   COURTHOUSE_EVENT: 'Incident',
 };
 
@@ -53,6 +55,7 @@ const STOP_SIMPLE_SUBTITLE: Partial<Record<DocketNode['kind'], string>> = {
   PURGE: 'Permanently shred 1 card from your deck.',
   NOTARIZE: 'Permanently upgrade (+) 1 card in your deck.',
   RECESS: 'Clear all Sweat, gain +10 Max Sweat, or upgrade a card.',
+  SUPPLY_DROP: 'Grab 1 free briefcase consumable item.',
   COURTHOUSE_EVENT: 'Unexpected hallway encounter with risk/reward choices.',
 };
 
@@ -69,6 +72,7 @@ const STOP_EMBLEM_URL: Partial<Record<DocketNode['kind'], string>> = {
   PLEA_BARGAIN: 'assets/stop_plea.png',
   PURGE: 'assets/stop_purge.png',
   NOTARIZE: 'assets/stop_upgrade.png',
+  SUPPLY_DROP: 'assets/stop_supply.png',
   COURTHOUSE_EVENT: 'assets/stop_incident.png',
 };
 
@@ -190,6 +194,7 @@ export function DocketMapView({
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
   const [inspectNodeId, setInspectNodeId] = useState<string | null>(null);
+  const [viewingAct, setViewingAct] = useState<1 | 2>(runState.act);
   const [boardWidth, setBoardWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.max(320, Math.min(720, window.innerWidth - 32)) : 620,
   );
@@ -211,12 +216,27 @@ export function DocketMapView({
   }, []);
 
   const isCompact = boardWidth < 500;
+  const hasAct1History =
+    runState.act === 2 && (runState.act1MapNodes?.length ?? 0) > 0;
+  const isViewingAct1 = hasAct1History && viewingAct === 1;
+  const displayedNodes = isViewingAct1
+    ? (runState.act1MapNodes ?? [])
+    : runState.mapNodes;
+  const displayedCompletedIds = isViewingAct1
+    ? (runState.act1CompletedNodeIds ?? [])
+    : runState.completedNodeIds;
 
-  const selectableIds = useMemo(() => new Set(getSelectableNodeIds(runState)), [runState]);
-  const completedSet = useMemo(() => new Set(runState.completedNodeIds), [runState.completedNodeIds]);
+  const selectableIds = useMemo(
+    () => (isViewingAct1 ? new Set<string>() : new Set(getSelectableNodeIds(runState))),
+    [runState, isViewingAct1],
+  );
+  const completedSet = useMemo(
+    () => new Set(displayedCompletedIds),
+    [displayedCompletedIds],
+  );
   const nodeById = useMemo(
-    () => new Map(runState.mapNodes.map((n) => [n.id, n])),
-    [runState.mapNodes],
+    () => new Map(displayedNodes.map((n) => [n.id, n])),
+    [displayedNodes],
   );
   const witnessById = useMemo(
     () => new Map(roster.witnesses.map((w) => [w.id, w])),
@@ -225,7 +245,7 @@ export function DocketMapView({
 
   // Top → Bottom vertical board coordinates (zero horizontal scroll!)
   const { posById, maxRow, boardH, bossLineY } = useMemo(() => {
-    const maxR = Math.max(0, ...runState.mapNodes.map((n) => n.row));
+    const maxR = Math.max(0, ...displayedNodes.map((n) => n.row));
     const padX = isCompact ? 48 : 88;
     const padTop = isCompact ? 76 : 84;
     const padBottom = isCompact ? 72 : 78;
@@ -234,7 +254,7 @@ export function DocketMapView({
     const colStep = (boardWidth - padX * 2) / 3;
 
     const grouped = new Map<number, DocketNode[]>();
-    for (const n of runState.mapNodes) {
+    for (const n of displayedNodes) {
       const list = grouped.get(n.row) ?? [];
       list.push(n);
       grouped.set(n.row, list);
@@ -264,14 +284,14 @@ export function DocketMapView({
     }
 
     const bossYPos = padTop + maxR * rowStep + bossExtraGap;
-    const refNode = bossNode ?? runState.mapNodes[0]!;
+    const refNode = bossNode ?? displayedNodes[0]!;
     return {
       posById: pos,
       maxRow: maxR,
       boardH: bossYPos + padBottom,
       bossLineY: bossYPos - getPinDimensions(refNode, isCompact).h / 2 - 22,
     };
-  }, [runState.mapNodes, boardWidth, isCompact]);
+  }, [displayedNodes, boardWidth, isCompact]);
 
   const reachableIds = useMemo(
     () => computeReachableSet(Array.from(selectableIds), nodeById),
@@ -327,7 +347,7 @@ export function DocketMapView({
       d: string;
       state: 'taken' | 'available' | 'future' | 'skipped';
     }> = [];
-    for (const a of runState.mapNodes) {
+    for (const a of displayedNodes) {
       const p1 = posById.get(a.id);
       if (!p1) continue;
       const d1 = getPinDimensions(a, isCompact);
@@ -349,9 +369,9 @@ export function DocketMapView({
         let state: 'taken' | 'available' | 'future' | 'skipped' = 'skipped';
         if (completedSet.has(a.id) && completedSet.has(b.id)) {
           state = 'taken';
-        } else if (a.id === runState.currentNodeId && selectableIds.has(b.id)) {
+        } else if (!isViewingAct1 && a.id === runState.currentNodeId && selectableIds.has(b.id)) {
           state = 'available';
-        } else if (reachableIds.has(a.id) && reachableIds.has(b.id)) {
+        } else if (!isViewingAct1 && reachableIds.has(a.id) && reachableIds.has(b.id)) {
           state = 'future';
         }
         list.push({ key: edgeKey, d, state });
@@ -359,7 +379,7 @@ export function DocketMapView({
     }
     const order = { skipped: 0, future: 1, taken: 2, available: 3 };
     return list.sort((x, y) => order[x.state] - order[y.state]);
-  }, [runState.mapNodes, runState.currentNodeId, posById, nodeById, completedSet, selectableIds, reachableIds, isCompact]);
+  }, [displayedNodes, isViewingAct1, runState.currentNodeId, posById, nodeById, completedSet, selectableIds, reachableIds, isCompact]);
 
   const handlePinClick = (node: DocketNode) => {
     onPlaySfx?.('modal_open');
@@ -372,18 +392,38 @@ export function DocketMapView({
     return <span className="wall-heat-chip">0</span>;
   };
 
+  const effectiveViewAct: 1 | 2 = isViewingAct1 ? 1 : runState.act;
+
   return (
-    <div className="run-screen run-screen--docket">
+    <div
+      className={`run-screen run-screen--docket ${effectiveViewAct === 2 ? 'run-screen--docket-act2' : 'run-screen--docket-act1'}`}
+      data-act={effectiveViewAct}
+    >
       <div className="run-container run-container--docket run-container--docket-vert">
         <header className="run-header docket-header">
           <div className="docket-hdr-top">
             <div className="brand-lockup">
-              <div className="brand-seal">
+              <div className={`brand-seal ${effectiveViewAct === 2 ? 'act2-seal' : ''}`}>
                 <GavelIcon size={18} />
               </div>
               <div>
-                <h1 className="brand-title">Court Docket</h1>
-                <p className="brand-sub">{runState.archetype.replace('_', ' ')}</p>
+                <div className="docket-title-row">
+                  <h1 className="brand-title">
+                    {effectiveViewAct === 2 ? 'Federal Appeals Docket' : 'Municipal Court Docket'}
+                  </h1>
+                  <span
+                    className={`docket-act-badge ${
+                      effectiveViewAct === 2 ? 'docket-act-badge--act2' : 'docket-act-badge--act1'
+                    }`}
+                  >
+                    {effectiveViewAct === 2 ? 'ACT II' : 'ACT I'}
+                  </span>
+                </div>
+                <p className="brand-sub">
+                  {runState.isPractice && effectiveViewAct === 2 ? 'PRACTICE · ' : ''}
+                  {runState.archetype.replace('_', ' ')}
+                  {isViewingAct1 ? ' · Completed Record' : ''}
+                </p>
               </div>
             </div>
 
@@ -461,12 +501,57 @@ export function DocketMapView({
         </header>
 
         <main className="run-main run-main--docket">
+          {runState.act === 2 && (
+            <div className="docket-act-switcher" role="tablist" aria-label="Select court act docket">
+              {hasAct1History ? (
+                <>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isViewingAct1}
+                    className={`docket-act-tab ${isViewingAct1 ? 'docket-act-tab--active-act1' : ''}`}
+                    onClick={() => {
+                      onPlaySfx?.('ui_click');
+                      setInspectNodeId(null);
+                      setViewingAct(1);
+                    }}
+                  >
+                    Act I · Municipal (Cleared)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isViewingAct1}
+                    className={`docket-act-tab ${!isViewingAct1 ? 'docket-act-tab--active-act2' : ''}`}
+                    onClick={() => {
+                      onPlaySfx?.('ui_click');
+                      setInspectNodeId(null);
+                      setViewingAct(2);
+                    }}
+                  >
+                    Act II · Federal Appeals
+                  </button>
+                </>
+              ) : (
+                <span className="docket-act-skipped">
+                  Act I skipped (Practice Run) — Viewing Act II · Federal Appeals
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="docket-intro">
             <p className="docket-prompt">
-              Stop {Math.min(currentRow + 1, totalStops)}/{totalStops} ·{' '}
-              {runState.currentNodeId === null
-                ? 'Tap your opening case file to begin.'
-                : 'Tap a pinned stop to inspect & enter.'}
+              {isViewingAct1 ? (
+                'Completed Municipal Court record (read-only). Switch back to Act II to continue.'
+              ) : (
+                <>
+                  Stop {Math.min(currentRow + 1, totalStops)}/{totalStops} ·{' '}
+                  {runState.currentNodeId === null
+                    ? 'Tap your opening case file to begin.'
+                    : 'Tap a pinned stop to inspect & enter.'}
+                </>
+              )}
             </p>
           </div>
 
@@ -521,12 +606,12 @@ export function DocketMapView({
                 </svg>
 
                 {/* Hand-pinned artifacts */}
-                {runState.mapNodes.map((node) => {
+                {displayedNodes.map((node) => {
                   const pt = posById.get(node.id);
                   if (!pt) return null;
                   const dims = getPinDimensions(node, isCompact);
                   const isDone = completedSet.has(node.id);
-                  const isCurrent = node.id === runState.currentNodeId;
+                  const isCurrent = !isViewingAct1 && node.id === runState.currentNodeId;
                   const isAvail = selectableIds.has(node.id);
                   const isBoss = node.nextIds.length === 0;
                   const isOpener = node.row === 0;
@@ -597,6 +682,13 @@ export function DocketMapView({
                               src={portraitUrl}
                               alt={node.witnessName ?? 'Witness'}
                               className="wall-polaroid__img"
+                              onError={(e) => {
+                                const img = e.currentTarget;
+                                if (!img.dataset['fallback']) {
+                                  img.dataset['fallback'] = '1';
+                                  img.src = getWitnessArt('trial_03');
+                                }
+                              }}
                               decoding="async"
                             />
                           </div>
@@ -645,6 +737,13 @@ export function DocketMapView({
                             src={portraitUrl}
                             alt={node.witnessName ?? 'Witness'}
                             className="wall-medallion__img"
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (!img.dataset['fallback']) {
+                                img.dataset['fallback'] = '1';
+                                img.src = getWitnessArt('trial_03');
+                              }
+                            }}
                             decoding="async"
                           />
                           {heat !== 0 && (
@@ -841,11 +940,23 @@ export function DocketMapView({
             inspectMasked
               ? 'Sealed Folder'
               : inspectIsBoss
-                ? 'Supreme Showdown'
+                ? inspectNode.trialId === 'trial_06'
+                  ? 'En Banc Tribunal'
+                  : 'Supreme Showdown'
                 : inspectNode.isElite
-                  ? 'Hostile Witness Hearing'
+                  ? inspectNode.trialId === 'trial_05'
+                    ? 'Federal Elite Hearing'
+                    : 'Hostile Witness Hearing'
                   : inspectNode.kind === 'TRIAL'
-                    ? `${inspectNode.trialId === 'trial_02' ? 'Felony' : 'Misdemeanor'} · Stop ${inspectNode.row + 1}/${totalStops}`
+                    ? `${
+                        inspectNode.trialId === 'trial_05'
+                          ? 'Appellate'
+                          : inspectNode.trialId === 'trial_04'
+                            ? 'Federal'
+                            : inspectNode.trialId === 'trial_02'
+                              ? 'Felony'
+                              : 'Misdemeanor'
+                      } · Stop ${inspectNode.row + 1}/${totalStops}`
                     : `Courtroom Stop · ${inspectNode.row + 1}/${totalStops}`
           }
           title={
@@ -880,6 +991,13 @@ export function DocketMapView({
                       src={inspectPortrait}
                       alt={inspectNode.witnessName ?? 'Witness'}
                       className="dossier-polaroid__img"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset['fallback']) {
+                          img.dataset['fallback'] = '1';
+                          img.src = getWitnessArt('trial_03');
+                        }
+                      }}
                     />
                     <span className="dossier-polaroid__name">
                       {shortSurname(inspectNode.witnessName)}
@@ -969,7 +1087,7 @@ export function DocketMapView({
             </div>
           )}
 
-          {inspectIsAvail ? (
+          {inspectIsAvail && !isViewingAct1 ? (
             <button
               type="button"
               className="dossier-enter-btn"
@@ -983,9 +1101,13 @@ export function DocketMapView({
             </button>
           ) : (
             <div className="dossier-locked-hint">
-              {inspectIsDone
-                ? 'Already cleared on this run.'
-                : 'Clear a connected pin to unlock this stop.'}
+              {isViewingAct1
+                ? inspectIsDone
+                  ? 'Cleared during Act I.'
+                  : 'Skipped during Act I.'
+                : inspectIsDone
+                  ? 'Already cleared on this run.'
+                  : 'Clear a connected pin to unlock this stop.'}
             </div>
           )}
         </DetailModal>

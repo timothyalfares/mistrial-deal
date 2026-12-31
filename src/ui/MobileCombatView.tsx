@@ -20,6 +20,8 @@ import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { DetailModal } from './components/DetailModal';
 import { EventStamps, type StampItem } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
+import { ItemTray } from './components/ItemTray';
+import { PrecedentStrip } from './components/PrecedentStrip';
 import {
   FileStackIcon,
   FlameIcon,
@@ -80,6 +82,7 @@ interface MobileCombatViewProps {
   onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
   onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
   onPlayCard: (handIndex: number) => void;
+  onUseItem?: (slotIndex: number) => void;
   onCutMistrialDeal: () => void;
   onEndTurn: () => void;
   onOpenPile: (pile: 'DRAW' | 'DISCARD' | 'EXHAUST') => void;
@@ -113,6 +116,7 @@ export function MobileCombatView({
   onPlaySfx,
   onHaptic,
   onPlayCard,
+  onUseItem,
   onCutMistrialDeal,
   onEndTurn,
   onOpenPile,
@@ -162,7 +166,14 @@ export function MobileCombatView({
   const isSweatDanger = sweatPct >= 60;
   const intentHasSweat = intentPreview !== null && intentPreview.baseSweat > 0;
   const intentHasPressure =
-    intentPreview !== null && (intentPreview.dramaDelta > 0 || intentPreview.contemptDelta > 0);
+    intentPreview !== null &&
+    (intentPreview.dramaDelta > 0 ||
+      intentPreview.contemptDelta > 0 ||
+      Boolean(nextIntent?.redactCards) ||
+      Boolean(nextIntent?.addCurseId) ||
+      Boolean(nextIntent?.stripBlock) ||
+      Boolean(nextIntent?.drainEvidence) ||
+      Boolean(nextIntent?.healWitness));
   const judgeActive = state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0;
   const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
   const crackBonus = getWitnessCrackBonus(state);
@@ -255,7 +266,7 @@ export function MobileCombatView({
             type="button"
             className="hud-icon-btn"
             onClick={() => setDetail('MENU')}
-            aria-label={`Menu. Stash: ${state.relicIds.length} relics`}
+            aria-label={`Menu. Stash: ${state.relicIds.length} stash items`}
           >
             <SparkIcon size={16} />
             {state.relicIds.length > 0 && (
@@ -266,6 +277,20 @@ export function MobileCombatView({
       >
         <FloatingPopups popups={juice.popups} slot="jury" />
       </StatusRibbon>
+
+      {(state.activePrecedents.length > 0 || state.itemSlots.length > 0 || state.maxItemSlots > 2) && (
+        <div className="hud-aux-bar hud-aux-bar--mobile">
+          <PrecedentStrip precedents={state.activePrecedents} roster={roster} />
+          <ItemTray
+            itemSlots={state.itemSlots}
+            maxItemSlots={state.maxItemSlots}
+            roster={roster}
+            compact
+            disabled={state.phase !== 'PLAYER_TURN'}
+            {...(onUseItem ? { onUseItem } : {})}
+          />
+        </div>
+      )}
 
       {/* ═══ ZONE 2: Atmospheric Courtroom Stage + Drop Halo ═══ */}
       <main className="m-stage" onClick={dismissFocus}>
@@ -341,7 +366,20 @@ export function MobileCombatView({
                   .filter(Boolean)
                   .join(' ')}
               >
-                <img src={witnessSrc} alt={witnessName} className="portrait-img" decoding="async" draggable={false} />
+                <img
+                  src={witnessSrc}
+                  alt={witnessName}
+                  className="portrait-img"
+                  decoding="async"
+                  draggable={false}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset['fallback']) {
+                      img.dataset['fallback'] = '1';
+                      img.src = getWitnessArt('trial_03');
+                    }
+                  }}
+                />
                 {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
               </div>
               {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
@@ -349,6 +387,7 @@ export function MobileCombatView({
                   <IntentBadge
                     intentName={nextIntent.name}
                     intentPreview={intentPreview}
+                    intent={nextIntent}
                     compact
                     lunge={juice.activeIntentLunge}
                     seqKey={`mi_${juice.enemyAttackSeq}`}
