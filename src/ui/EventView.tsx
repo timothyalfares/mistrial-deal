@@ -3,6 +3,8 @@ import type { RosterData } from '../engine/dataLoader';
 import { getCardById, getRelicById, upgradeCardDefinition } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
+import { resolveAssetUrl } from './assetUrl';
+import { BagModal } from './components/BagModal';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
@@ -39,6 +41,7 @@ export function EventView({
   const [browsingOptions, setBrowsingOptions] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
   const activeRelic = activeRelicId ? getRelicById(roster, activeRelicId) ?? null : null;
 
   const node = runState.mapNodes.find((n) => n.id === runState.currentNodeId);
@@ -323,6 +326,26 @@ export function EventView({
           ) : (
             <>
               <div className="relic-strip">
+                {!runState.act1Only && (
+                  <button
+                    type="button"
+                    className="tag bag-footer-btn"
+                    onClick={() => {
+                      onPlaySfx?.('modal_open');
+                      setBagOpen(true);
+                    }}
+                  >
+                    <img
+                      src={resolveAssetUrl('assets/stop_supply.png')}
+                      alt=""
+                      className="bag-footer-btn__icon"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Bag {runState.itemSlots.length}/{Math.max(runState.maxItemSlots, runState.itemSlots.length)}
+                    </span>
+                  </button>
+                )}
                 {runState.relicIds.map((id) => {
                   const relic = getRelicById(roster, id);
                   return (
@@ -372,6 +395,16 @@ export function EventView({
           upgradedDeckIndices={runState.upgradedDeckIndices}
           roster={roster}
           onClose={() => setDeckOpen(false)}
+        />
+      )}
+
+      {bagOpen && (
+        <BagModal
+          itemSlots={runState.itemSlots}
+          maxItemSlots={runState.maxItemSlots}
+          roster={roster}
+          act={runState.act}
+          onClose={() => setBagOpen(false)}
         />
       )}
 

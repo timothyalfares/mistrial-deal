@@ -345,11 +345,10 @@ export function createCombatState(
   }
   if (relicIds.includes('rel_boss_01')) {
     maxEnergy += 1;
-    startingContempt = Math.min(99, startingContempt + 15);
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_boss_01',
-      detail: '+1 Max Energy, +15 starting Contempt',
+      detail: '+1 Max Energy (2 direct Sweat/turn)',
     });
   }
   if (relicIds.includes('rel_boss_03')) {

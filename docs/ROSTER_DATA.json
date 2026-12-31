@@ -1323,7 +1323,7 @@
     {
       "id": "rel_boss_01",
       "name": "Black Espresso Thermos",
-      "effect": "+1 Max Energy every turn. Catch: start every trial at +15 Contempt.",
+      "effect": "+1 Max Energy every turn. Catch: take 2 direct Sweat at the end of every turn (ignores Block).",
       "tier": "BOSS"
     },
     {

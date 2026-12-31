@@ -3,6 +3,7 @@ import { getRelicById, type RosterData } from '../engine/dataLoader';
 import { resolveAssetUrl } from './assetUrl';
 import type { DocketNode, RunState, TrackMutatorId } from '../engine/run';
 import { getSelectableNodeIds } from '../engine/run';
+import { BagModal } from './components/BagModal';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import {
@@ -193,6 +194,7 @@ export function DocketMapView({
   const [heatOpen, setHeatOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
   const [inspectNodeId, setInspectNodeId] = useState<string | null>(null);
   const [viewingAct, setViewingAct] = useState<1 | 2>(runState.act);
   const [boardWidth, setBoardWidth] = useState<number>(() =>
@@ -819,6 +821,26 @@ export function DocketMapView({
 
         <footer className="run-footer docket-footer">
           <div className="relic-strip">
+            {!runState.act1Only && (
+              <button
+                type="button"
+                className="tag bag-footer-btn"
+                onClick={() => {
+                  onPlaySfx?.('modal_open');
+                  setBagOpen(true);
+                }}
+              >
+                <img
+                  src={resolveAssetUrl('assets/stop_supply.png')}
+                  alt=""
+                  className="bag-footer-btn__icon"
+                  aria-hidden="true"
+                />
+                <span>
+                  Bag {runState.itemSlots.length}/{Math.max(runState.maxItemSlots, runState.itemSlots.length)}
+                </span>
+              </button>
+            )}
             {runState.relicIds.map((id) => {
               const relic = getRelicById(roster, id);
               return (
@@ -918,6 +940,16 @@ export function DocketMapView({
             </button>
           </div>
         </DetailModal>
+      )}
+
+      {bagOpen && (
+        <BagModal
+          itemSlots={runState.itemSlots}
+          maxItemSlots={runState.maxItemSlots}
+          roster={roster}
+          act={effectiveViewAct}
+          onClose={() => setBagOpen(false)}
+        />
       )}
 
       {activeRelic && (

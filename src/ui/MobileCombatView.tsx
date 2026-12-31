@@ -15,16 +15,16 @@ import {
 import type { PlaySfxOptions, SfxId } from '../types/platform';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
+import { resolveAssetUrl } from './assetUrl';
+import { BagModal } from './components/BagModal';
 import { BossTwistBanner } from './components/BossTwistBanner';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
 import { DetailModal } from './components/DetailModal';
 import { EventStamps, type StampItem } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
-import { ItemTray } from './components/ItemTray';
 import { PrecedentStrip } from './components/PrecedentStrip';
 import {
   FileStackIcon,
-  FlameIcon,
   SparkIcon,
   TrashBinIcon,
   VolumeIcon,
@@ -59,6 +59,7 @@ export type MobileDetailKey =
   | 'DEAL'
   | 'RELICS'
   | 'MENU'
+  | 'BAG'
   | null;
 
 interface MobileCombatViewProps {
@@ -76,6 +77,8 @@ interface MobileCombatViewProps {
   dealReady: boolean;
   suppressInitialDeal?: boolean;
   runLabel?: string;
+  act?: 1 | 2;
+  showBag?: boolean;
   muted?: boolean;
   onToggleMute?: () => void;
   onOpenGuide?: () => void;
@@ -110,6 +113,8 @@ export function MobileCombatView({
   juice,
   dealReady,
   suppressInitialDeal = false,
+  act = 1,
+  showBag = true,
   muted,
   onToggleMute,
   onOpenGuide,
@@ -278,17 +283,9 @@ export function MobileCombatView({
         <FloatingPopups popups={juice.popups} slot="jury" />
       </StatusRibbon>
 
-      {(state.activePrecedents.length > 0 || state.itemSlots.length > 0 || state.maxItemSlots > 2) && (
+      {state.activePrecedents.length > 0 && (
         <div className="hud-aux-bar hud-aux-bar--mobile">
           <PrecedentStrip precedents={state.activePrecedents} roster={roster} />
-          <ItemTray
-            itemSlots={state.itemSlots}
-            maxItemSlots={state.maxItemSlots}
-            roster={roster}
-            compact
-            disabled={state.phase !== 'PLAYER_TURN'}
-            {...(onUseItem ? { onUseItem } : {})}
-          />
         </div>
       )}
 
@@ -526,32 +523,43 @@ export function MobileCombatView({
               <EnergySeal energy={state.energy} maxEnergy={state.maxEnergy} />
             </div>
             <PileButton
-              label="Draw"
-              count={state.drawPile.length}
+              label="Piles"
+              count={state.drawPile.length + state.discardPile.length}
               icon={<FileStackIcon size={18} />}
               onClick={() => {
                 onPlaySfx?.('modal_open');
                 onOpenPile('DRAW');
               }}
             />
-            <PileButton
-              label="Discard"
-              count={state.discardPile.length}
-              icon={<TrashBinIcon size={18} />}
-              onClick={() => {
-                onPlaySfx?.('modal_open');
-                onOpenPile('DISCARD');
-              }}
-            />
-            {state.exhaustPile.length > 0 && (
-              <PileButton
-                label="Exhaust"
-                count={state.exhaustPile.length}
-                icon={<FlameIcon size={18} />}
-                dim
+            {showBag ? (
+              <button
+                type="button"
+                className="pile-btn bag-dock-btn"
                 onClick={() => {
                   onPlaySfx?.('modal_open');
-                  onOpenPile('EXHAUST');
+                  setDetail('BAG');
+                }}
+                aria-label={`Briefcase bag: ${state.itemSlots.length} of ${Math.max(state.maxItemSlots, state.itemSlots.length)} items`}
+              >
+                <img
+                  src={resolveAssetUrl('assets/stop_supply.png')}
+                  alt=""
+                  className="bag-dock-btn__icon"
+                  aria-hidden="true"
+                />
+                <span className="pile-btn__count tnum">
+                  {state.itemSlots.length}/{Math.max(state.maxItemSlots, state.itemSlots.length)}
+                </span>
+                <span className="pile-btn__label">Bag</span>
+              </button>
+            ) : (
+              <PileButton
+                label="Discard"
+                count={state.discardPile.length}
+                icon={<TrashBinIcon size={18} />}
+                onClick={() => {
+                  onPlaySfx?.('modal_open');
+                  onOpenPile('DISCARD');
                 }}
               />
             )}
@@ -836,6 +844,18 @@ export function MobileCombatView({
             <span>Current Evidence: <strong>{state.evidenceStacks}</strong>. Playing a PAYOFF card spends ALL Evidence for +2 Jury per stack plus refunds/draw.</span>
           </div>
         </DetailModal>
+      )}
+
+      {detail === 'BAG' && (
+        <BagModal
+          itemSlots={state.itemSlots}
+          maxItemSlots={state.maxItemSlots}
+          roster={roster}
+          act={act}
+          disabled={state.phase !== 'PLAYER_TURN'}
+          {...(onUseItem ? { onUseItem } : {})}
+          onClose={() => setDetail(null)}
+        />
       )}
 
       {detail === 'RELICS' && (

@@ -90,7 +90,7 @@ function createAct2TestRoster(): RosterData {
       { id: 'rel_22', name: 'Brass Paperweight', effect: '+2 Jury on retained Block.', archetype: 'STONEWALL' },
       { id: 'rel_23', name: 'Tweed Elbow Patch', effect: '-3 Witness on Defense at 8+ Block.', archetype: 'STONEWALL' },
       { id: 'rel_24', name: 'Leather Briefcase', effect: '+1 Item Slot & 1 random Item.' },
-      { id: 'rel_boss_01', name: 'Black Espresso Thermos', effect: '+1E, +15 Contempt.', tier: 'BOSS' },
+      { id: 'rel_boss_01', name: 'Black Espresso Thermos', effect: '+1E, 2 direct Sweat/turn.', tier: 'BOSS' },
       { id: 'rel_boss_02', name: 'Federal Bar Pin', effect: '+1 Draw, +1 Sweat taken.', tier: 'BOSS' },
       { id: 'rel_boss_03', name: 'Gavel of Precedent', effect: '-1E & +5 Jury 1st Precedent.', tier: 'BOSS' },
       { id: 'rel_boss_04', name: 'Shady Retainer', effect: '+10 Jury & -4 Sweat start.', tier: 'BOSS' },
@@ -511,5 +511,30 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     const rec = recordRunOutcome(createEmptyCareerRecord(), res.state, 2000).record;
     expect(isSupremeUnlocked(rec, 'INVESTIGATOR', { act1Only: true })).toBe(true);
     expect(isSupremeUnlocked(rec, 'INVESTIGATOR')).toBe(false);
+  });
+
+  it('rebalances rel_boss_01 to +1 Max Energy and 2 direct end-of-turn Sweat ignoring Block', () => {
+    const start = createCombatState(roster, {
+      seed: 44,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      relicIds: ['rel_boss_01'],
+      deckCardIds: ['inv_01', 'inv_03', 'inv_05'],
+    }).state;
+    expect(start.maxEnergy).toBe(4);
+    expect(start.contempt).toBe(0);
+    const armed = {
+      ...start,
+      sweat: 10,
+      block: 20,
+      witnessIntents: [{ name: 'Poke', sweat: 5 }],
+      hand: [],
+    };
+    const res = dispatch(armed, { type: 'END_TURN' }, roster);
+    // 2 direct Sweat ignores Block; Witness hit of 5 is fully absorbed by 20 Block
+    expect(res.state.sweat).toBe(12);
+    expect(
+      res.events.some((e) => e.type === 'RELIC_TRIGGERED' && e.relicId === 'rel_boss_01'),
+    ).toBe(true);
   });
 });

@@ -22,7 +22,6 @@ interface ArchetypeSelectProps {
   onResumeRun?: () => void;
   onDiscardSave?: () => void;
   onSelectArchetype: (archetype: Archetype, difficulty: RunDifficulty) => void;
-  onSkipToAct2?: (archetype: Archetype, difficulty: RunDifficulty) => void;
   onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'error_buzz') => void;
 }
 
@@ -104,7 +103,6 @@ export function ArchetypeSelect({
   onResumeRun,
   onDiscardSave,
   onSelectArchetype,
-  onSkipToAct2,
   onPlaySfx,
 }: ArchetypeSelectProps) {
   const isMobile = useIsMobile(640);
@@ -416,17 +414,7 @@ export function ArchetypeSelect({
               );
             })}
           </div>
-          {act2Unlocked && onSkipToAct2 ? (
-            <div className="act2-skip-row">
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => onSkipToAct2(selectedArch, effectiveDifficulty)}
-              >
-                Practice: Skip to Act II (Federal Appeals) →
-              </button>
-            </div>
-          ) : !act2Unlocked ? (
+          {!act2Unlocked && (
             <div className="act2-skip-row act2-skip-row--teaser">
               <span className="act2-locked-pill">
                 Act II: Federal Appeals · Coming on Mobile
@@ -441,7 +429,7 @@ export function ArchetypeSelect({
                 </button>
               )}
             </div>
-          ) : null}
+          )}
         </main>
 
         {/* Mobile-only Sticky Action Bar */}

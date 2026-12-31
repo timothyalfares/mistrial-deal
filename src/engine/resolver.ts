@@ -1252,6 +1252,16 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     }
   }
 
+  // Black Espresso Thermos (rel_boss_01): 2 direct Sweat at end of every turn (ignores Block)
+  if (hasRelic(state, 'rel_boss_01')) {
+    sweat += 2;
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_boss_01',
+      detail: '+2 direct Sweat (Black Espresso Thermos)',
+    });
+  }
+
   // Step 2: Discard remaining hand (and clear turn-scoped redactions)
   state = {
     ...state,
@@ -1274,7 +1284,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
       state: {
         ...state,
         phase: 'DEFEAT',
-        activeLog: appendActiveLog(state.activeLog, 'Overwhelmed by unplayed Sanction fines!'),
+        activeLog: appendActiveLog(state.activeLog, 'Overwhelmed by end-of-turn Sweat!'),
       },
       events,
     };

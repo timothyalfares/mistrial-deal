@@ -159,6 +159,7 @@ export interface CombatScreenProps {
     actionSeq: number;
     runLabel: string;
     act?: 1 | 2;
+    act1Only?: boolean;
     muted?: boolean;
     onToggleMute?: () => void;
     onOpenGuide?: () => void;
@@ -507,6 +508,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           dealReady={dealReady}
           suppressInitialDeal={isLayoutFlip}
           {...(externalCombat ? { runLabel: externalCombat.runLabel } : {})}
+          act={externalCombat?.act ?? 1}
+          showBag={externalCombat?.act1Only !== true}
           {...(externalCombat?.muted !== undefined ? { muted: externalCombat.muted } : {})}
           {...(externalCombat?.onToggleMute ? { onToggleMute: externalCombat.onToggleMute } : {})}
           {...(externalCombat?.onOpenGuide ? { onOpenGuide: externalCombat.onOpenGuide } : {})}
@@ -520,14 +523,32 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           {...(externalCombat ? { onAbandonRun: externalCombat.onAbandonRun } : {})}
         />
 
-        {openPile === 'DRAW' && (
-          <PileModal title="Draw Pile" cards={state.drawPile} roster={roster} onClose={() => setOpenPile(null)} />
-        )}
-        {openPile === 'DISCARD' && (
-          <PileModal title="Discard Pile" cards={state.discardPile} roster={roster} onClose={() => setOpenPile(null)} />
-        )}
-        {openPile === 'EXHAUST' && (
-          <PileModal title="Exhaust Pile" cards={state.exhaustPile} roster={roster} onClose={() => setOpenPile(null)} />
+        {openPile !== null && (
+          <PileModal
+            title={
+              openPile === 'DRAW'
+                ? 'Draw Pile'
+                : openPile === 'DISCARD'
+                  ? 'Discard Pile'
+                  : 'Exhaust Pile'
+            }
+            cards={
+              openPile === 'DRAW'
+                ? state.drawPile
+                : openPile === 'DISCARD'
+                  ? state.discardPile
+                  : state.exhaustPile
+            }
+            roster={roster}
+            tabs={{
+              active: openPile,
+              drawCount: state.drawPile.length,
+              discardCount: state.discardPile.length,
+              exhaustCount: state.exhaustPile.length,
+              onSelect: (tab) => setOpenPile(tab),
+            }}
+            onClose={() => setOpenPile(null)}
+          />
         )}
         {!externalCombat && isFinished && (
           <VerdictModal

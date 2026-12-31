@@ -10,12 +10,7 @@ import {
 import { loadRosterData } from '../engine/dataLoader';
 import { parseRunEnvelope, serializeRunEnvelope } from '../engine/saveValidation';
 import type { RunAction, RunDifficulty, RunEvent, RunState } from '../engine/run';
-import {
-  createRunState,
-  createSkipToAct2RunState,
-  dispatchRun,
-  getTotalTrialCount,
-} from '../engine/run';
+import { createRunState, dispatchRun, getTotalTrialCount } from '../engine/run';
 import type { CombatEvent, CombatState } from '../engine/state';
 import { WebPlatformService } from '../services/WebPlatformService';
 import type { Archetype } from '../types/cards';
@@ -539,24 +534,6 @@ export function App() {
     platform.playSfx('gavel');
   }
 
-  function startSkipToAct2(archetype: Archetype, difficulty: RunDifficulty = 'STANDARD') {
-    if (!act2Unlocked) return;
-    const seed = nextSeed;
-    setNextSeed((s) => s + 1);
-    const created = createSkipToAct2RunState(roster, { seed, archetype, difficulty });
-    const nextSession: RunSession = {
-      runState: created.state,
-      lastCombatEvents: created.combatEvents,
-      actionSeq: 0,
-    };
-    setSavedSession(null);
-    setPendingVictory(null);
-    setLastRecordedMeta(null);
-    recordedRunKeyRef.current = null;
-    setSession(nextSession);
-    platform.playSfx('gavel', { pitchScale: 0.84 });
-  }
-
   function resumeSavedRun() {
     if (!savedSession) return;
     setSession(savedSession);
@@ -689,7 +666,6 @@ export function App() {
           onResumeRun={resumeSavedRun}
           onDiscardSave={discardSave}
           onSelectArchetype={startNewRun}
-          {...(act2Unlocked ? { onSkipToAct2: startSkipToAct2 } : {})}
           onPlaySfx={handlePlaySfx}
         />
       );
@@ -712,6 +688,7 @@ export function App() {
               actionSeq: combatSeq,
               runLabel: `${runState.act === 2 ? 'ACT II · ' : ''}${runState.difficulty === 'SUPREME' ? 'SUPREME · ' : ''}${runState.archetype.replace('_', ' ')} · Trial ${trialNum}/${getTotalTrialCount(runState)}`,
               act: runState.act,
+              act1Only: runState.act1Only === true,
               muted,
               onToggleMute: toggleMute,
               ...(pendingVictory ? {} : { onOpenGuide: openGuide }),
