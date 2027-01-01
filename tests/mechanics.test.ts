@@ -114,10 +114,10 @@ describe('Core combat mechanics', () => {
     const noEv = setupCombat({
       evidenceStacks: 0,
       energy: 2,
-      handIds: ['inv_06'], // cost 2, jury 11, witness -7, block 4
+      handIds: ['inv_06'], // cost 2, jury 7, witness -5, block 8
     });
     const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(resNoEv.state.juryScore).toBe(11);
+    expect(resNoEv.state.juryScore).toBe(7);
     expect(resNoEv.state.energy).toBe(0);
     expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
 
@@ -129,7 +129,7 @@ describe('Core combat mechanics', () => {
     });
     const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resWithEv.state.evidenceStacks).toBe(0);
-    expect(resWithEv.state.juryScore).toBe(17); // 11 + 3*2
+    expect(resWithEv.state.juryScore).toBe(13); // 7 + 3*2
     expect(resWithEv.state.energy).toBe(0); // 2 - 2
     expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
   });

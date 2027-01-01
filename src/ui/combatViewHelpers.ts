@@ -39,3 +39,46 @@ export function getMistrialDealTerms(state: Pick<CombatState, 'maxSweat' | 'targ
     penalty: Math.max(15, Math.round(state.targetJuryScore * 0.25)),
   };
 }
+
+export interface ActClearStats {
+  trialsWon: number;
+  totalTurns: number;
+  totalSanctions: number;
+  deckSize: number;
+  upgradedCards: number;
+  relicCount: number;
+  sweatCleared: number;
+  bossJury: number;
+  bossTargetJury: number;
+  bossTurns: number;
+}
+
+/** Act I recap shown in the hold screen between the Act I boss and the Federal Docket. */
+export function computeActClearStats(run: {
+  trialsWon: number;
+  totalTurns: number;
+  totalSanctions: number;
+  deckCardIds: string[];
+  upgradedDeckIndices: number[];
+  relicIds: string[];
+  activeCombat: CombatState | null;
+}): ActClearStats {
+  const boss = run.activeCombat;
+  return {
+    trialsWon: run.trialsWon,
+    totalTurns: run.totalTurns,
+    totalSanctions: run.totalSanctions,
+    deckSize: run.deckCardIds.length,
+    upgradedCards: run.upgradedDeckIndices.length,
+    relicCount: run.relicIds.length,
+    sweatCleared: boss?.sweat ?? 0,
+    bossJury: boss?.juryScore ?? 0,
+    bossTargetJury: boss?.targetJuryScore ?? 0,
+    bossTurns: boss?.turn ?? 0,
+  };
+}
+
+/** The Act I hold screen shows on every entry to INTER_ACT (including resume) until acknowledged. */
+export function shouldShowActClear(phase: string, acknowledged: boolean): boolean {
+  return phase === 'INTER_ACT' && !acknowledged;
+}

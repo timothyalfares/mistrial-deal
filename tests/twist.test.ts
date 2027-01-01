@@ -26,7 +26,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const preview = previewCardOutcome(state, card);
     const res = dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    expect(res.state.juryScore).toBe(Math.floor(11 * 1.25));
+    expect(res.state.juryScore).toBe(Math.floor(7 * 1.25));
     expect(preview.finalJury).toBe(res.state.juryScore);
     expect(res.events.some((e) => e.type === 'JUDGE_RULE_TRIGGERED' && e.ruleId === 'WAKE_UP_JURY')).toBe(true);
   });
@@ -263,15 +263,15 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
       bossTwistName: 'Tabloid Leak',
       bossTwistSummary: '+1 Sanction & +35 Drama.',
       bossTwistTriggered: false,
-      hand: [{ instanceId: 'l1', cardId: 'inv_06' }], // +12 Jury -> 57 >= 50% triggers twist
+      hand: [{ instanceId: 'l1', cardId: 'inv_06' }], // +7 Jury -> 52 >= 50% triggers twist
     };
     const res = dispatch(nearTwist, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.bossTwistTriggered).toBe(true);
     expect(res.state.sanctionsCount).toBe(1);
     // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    // 45 + 11 + rel_09 (+4) + jury_chaos_lovers (+4) = 64
-    expect(res.state.juryScore).toBe(64);
+    // 45 + 11 + rel_09 (+4) + jury_chaos_lovers (+4) = 60
+    expect(res.state.juryScore).toBe(60);
     expect(res.state.drama).toBe(35);
   });
 });

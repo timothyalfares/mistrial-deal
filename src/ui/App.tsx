@@ -26,6 +26,8 @@ import { TitleScreen } from './TitleScreen';
 import { Act2AccessModal } from './components/Act2AccessModal';
 import { QuickGuideModal } from './components/QuickGuideModal';
 import { TrialVictoryOverlay } from './components/TrialVictoryOverlay';
+import { ActClearOverlay } from './components/ActClearOverlay';
+import { computeActClearStats, shouldShowActClear } from './combatViewHelpers';
 
 const roster = loadRosterData();
 const platform = new WebPlatformService();
@@ -380,6 +382,7 @@ export function App() {
   const [session, setSession] = useState<RunSession | null>(null);
   const [savedSession, setSavedSession] = useState<RunSession | null>(null);
   const [pendingVictory, setPendingVictory] = useState<PendingVictory | null>(null);
+  const [actClearAcknowledged, setActClearAcknowledged] = useState(false);
   const [careerRecord, setCareerRecord] = useState<CareerRecord>(() => createEmptyCareerRecord());
   const careerRecordRef = useRef<CareerRecord>(careerRecord);
   careerRecordRef.current = careerRecord;
@@ -469,6 +472,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (session?.runState.phase !== 'INTER_ACT') setActClearAcknowledged(false);
+  }, [session?.runState.phase]);
+
+  useEffect(() => {
     if (!session) return;
     const { phase, seed, totalTurns } = session.runState;
     if (phase === 'RUN_VICTORY' || phase === 'RUN_DEFEAT') {
@@ -536,6 +543,7 @@ export function App() {
 
   function resumeSavedRun() {
     if (!savedSession) return;
+    setActClearAcknowledged(false);
     setSession(savedSession);
     setSavedSession(null);
     platform.playSfx('gavel');
@@ -782,7 +790,16 @@ export function App() {
         break;
 
       case 'INTER_ACT':
-        content = (
+        content = shouldShowActClear(runState.phase, actClearAcknowledged) ? (
+          <ActClearOverlay
+            stats={computeActClearStats(runState)}
+            act2Unlocked={act2Unlocked}
+            onContinue={() => {
+              platform.playSfx('ui_click');
+              setActClearAcknowledged(true);
+            }}
+          />
+        ) : (
           <InterActView
             runState={runState}
             roster={roster}

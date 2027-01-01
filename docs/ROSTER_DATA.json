@@ -174,9 +174,16 @@
       "rarity": "RARE",
       "isGotchaPayoff": true,
       "effects": {
-        "jury": 11,
-        "witness": -7,
-        "block": 4
+        "jury": 7,
+        "witness": -5,
+        "block": 8
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 9,
+          "witness": -7,
+          "block": 11
+        }
       }
     },
     {
@@ -188,15 +195,15 @@
       "rarity": "RARE",
       "isGotchaPayoff": true,
       "effects": {
-        "jury": 12,
-        "witness": -8,
-        "block": 3
+        "jury": 16,
+        "witness": -9,
+        "contempt": 5
       },
       "upgrade": {
         "effects": {
-          "jury": 15,
-          "witness": -10,
-          "block": 5
+          "jury": 19,
+          "witness": -12,
+          "contempt": 3
         }
       }
     },

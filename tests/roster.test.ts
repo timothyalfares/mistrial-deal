@@ -105,8 +105,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 11 + (1*2) + 4 = 17
-    expect(res.state.juryScore).toBe(17);
+    // base 7 + (1*2) + 4 = 13
+    expect(res.state.juryScore).toBe(13);
   });
 
   it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {
