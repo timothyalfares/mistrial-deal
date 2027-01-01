@@ -80,10 +80,7 @@ export function BagModal({
                     ·
                   </div>
                   <div className="bag-slot__meta">
-                    <strong className="bag-slot__name">Empty Slot {idx + 1}</strong>
-                    <span className="bag-slot__desc">
-                      Find items at a Supply Closet, Incident, or post-trial drop.
-                    </span>
+                    <strong className="bag-slot__name">Empty Slot</strong>
                   </div>
                 </div>
               );
