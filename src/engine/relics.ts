@@ -59,7 +59,7 @@ export function getRelicDefenseJuryBonus(state: CombatState, card: AnyCardDefini
 
 export function getRelicChaosJuryBonus(state: CombatState, card: AnyCardDefinition): number {
   if ('archetype' in card && card.archetype === 'CHAOS_GREMLIN' && hasRelic(state, 'rel_18')) {
-    return 3;
+    return 2;
   }
   return 0;
 }

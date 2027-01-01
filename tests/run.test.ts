@@ -42,7 +42,7 @@ function executeSampleFullRun(seed: number, archetype: Archetype, branch: 'LEFT'
   assertRunInvariants(state);
 
   let guard = 0;
-  while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 60) {
+  while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 160) {
     guard += 1;
     if (state.phase === 'MAP') {
       const choices = getSelectableNodeIds(state);
@@ -56,13 +56,20 @@ function executeSampleFullRun(seed: number, archetype: Archetype, branch: 'LEFT'
         state = dispatchRun(state, { type: 'CLAIM_DRAFT_RELIC' }, roster).state;
         expect(state.draftRelicOffer).toBeNull();
       }
+      if (state.draftItemOffer !== null) {
+        state = dispatchRun(state, { type: 'SKIP_DRAFT_ITEM' }, roster).state;
+      }
       if (branch === 'LEFT' && state.draftOffer[0]) {
         state = dispatchRun(state, { type: 'PICK_DRAFT_CARD', cardId: state.draftOffer[0] }, roster).state;
       } else {
         state = dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
       }
+    } else if (state.phase === 'INTER_ACT') {
+      state = dispatchRun(state, { type: 'SKIP_BOSS_RELIC' }, roster).state;
     } else if (state.phase === 'EVENT') {
-      if (state.eventResult) {
+      if (state.eventResult?.itemOfferId) {
+        state = dispatchRun(state, { type: 'RESOLVE_EVENT_ITEM', replaceSlotIndex: null }, roster).state;
+      } else if (state.eventResult) {
         state = dispatchRun(state, { type: 'DISMISS_EVENT_RESULT' }, roster).state;
       } else if (state.purgeMode) {
         state = dispatchRun(state, { type: 'PURGE_CARD', deckIndex: 0 }, roster).state;
@@ -226,13 +233,21 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(entered.state.activeCombat?.jurorSeats.map((s) => s.typeId)).toEqual(
       FEATURES.jurorSeatPerks ? m1?.jurorSeatIds : [],
     );
-    expect(entered.state.activeCombat?.witnessTraitId).toBe(m1?.witnessTraitId);
-    expect(entered.state.activeCombat?.witnessTraitName).toBe(m1?.witnessTraitName);
+    expect(entered.state.activeCombat?.witnessTraitId).toBe(
+      FEATURES.witnessTraits ? m1?.witnessTraitId : null,
+    );
+    expect(entered.state.activeCombat?.witnessTraitName).toBe(
+      FEATURES.witnessTraits ? m1?.witnessTraitName : null,
+    );
+    if (!FEATURES.witnessTraits) {
+      expect(init.state.mapNodes.every((n) => n.witnessTraitId === undefined)).toBe(true);
+      expect(init.state.mapNodes.every((n) => n.trackMutator !== 'DOUBLE_QUIRK')).toBe(true);
+    }
     expect(entered.state.activeCombat?.maxWitnessCredibility).toBe(
-      Math.round(32 * (m1?.witnessMaxMultiplier ?? 1)),
+      Math.round(18 * (m1?.witnessMaxMultiplier ?? 1)),
     );
     expect(entered.state.activeCombat?.targetJuryScore).toBe(
-      Math.round(104 * (m1?.juryTargetMultiplier ?? 1)),
+      Math.round(58 * (m1?.juryTargetMultiplier ?? 1)),
     );
     // Boss node always rolls a halfway Boss Twist and propagates it to combat
     const b1 = init.state.mapNodes.find((n) => n.id === 'node_b1');
@@ -247,7 +262,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(enteredBoss.state.activeCombat?.bossTwistId).toBe(b1?.bossTwistId);
   });
 
-  it('carries over 43% Sweat (57% cool-off) after trial wins and offers Take a Recess to clear it', () => {
+  it('carries over 55% Sweat (45% cool-off) after trial wins and offers Take a Recess to clear it', () => {
     const init = createRunState(roster, { seed: 555, archetype: 'INVESTIGATOR' });
     expect(init.state.sweat).toBe(0);
 
@@ -278,7 +293,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     );
     expect(cleanLocker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(false);
 
-    // Win Trial 1 while sitting at 24 Sweat -> cools 57% to 10 Sweat (43% carry-over)
+    // Win Trial 1 while sitting at 24 Sweat -> cools 45% to 13 Sweat (55% carry-over)
     const entered = dispatchRun(baseState, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
     const nearWin = {
       ...entered.state,
@@ -296,10 +311,10 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       roster,
     );
     expect(won.state.phase).toBe('DRAFT');
-    expect(won.state.sweat).toBe(10);
+    expect(won.state.sweat).toBe(13);
     assertRunInvariants(won.state);
 
-    // Skip draft, visit Evidence Locker -> Take a Recess clears all 10 Sweat
+    // Skip draft, visit Evidence Locker -> Take a Recess clears all 13 Sweat
     const backToMap = dispatchRun(won.state, { type: 'SKIP_DRAFT' }, roster);
     const locker = dispatchRun(backToMap.state, { type: 'SELECT_NODE', nodeId: stopId }, roster);
     expect(locker.state.eventOptions.some((o) => o.id === 'take_recess')).toBe(true);
@@ -315,7 +330,7 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     // Entering next trial without resting carries the Sweat straight into combat
     const skippedRest = dispatchRun(locker.state, { type: 'SKIP_EVENT' }, roster);
     const trial2 = dispatchRun(skippedRest.state, { type: 'SELECT_NODE', nodeId: nextAfterStop }, roster);
-    expect(trial2.state.activeCombat?.sweat).toBe(10);
+    expect(trial2.state.activeCombat?.sweat).toBe(13);
   });
 
   it('structures draft offers with same-archetype core, power pick, and cross-archetype wildcard', () => {

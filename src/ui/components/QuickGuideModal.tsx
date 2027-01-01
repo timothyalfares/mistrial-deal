@@ -52,7 +52,7 @@ const SLIDES: GuideSlide[] = [
       <div className="guide-callout">
         <BoltIcon size={14} />
         <span>
-          You score an instant <strong>+10 Jury</strong> boost, and their next attack is{' '}
+          You score an instant <strong>+8 Jury</strong> boost, and their next attack is{' '}
           <strong>cut in half</strong>.
         </span>
       </div>

@@ -4,7 +4,7 @@ import { validateEventOutcome, validateIntent } from './dataLoader';
 import type { RunDifficulty, RunState } from './run';
 import type { CombatEvent, CombatState } from './state';
 
-export const RUN_SAVE_SCHEMA_VERSION = 2 as const;
+export const RUN_SAVE_SCHEMA_VERSION = 3 as const;
 
 export interface SavedRunEnvelope {
   version: typeof RUN_SAVE_SCHEMA_VERSION;
@@ -445,12 +445,8 @@ export function parseRunEnvelope(
     if (!isRecord(parsed)) return null;
 
     const rawVersion = parsed['version'];
-    // Support v0 (unversioned), v1, and v2; migrate older saves forward to v2.
-    if (
-      rawVersion !== undefined &&
-      rawVersion !== 1 &&
-      rawVersion !== RUN_SAVE_SCHEMA_VERSION
-    ) {
+    // Only load v3 saves (post card-revamp); discard older/unknown versions cleanly.
+    if (rawVersion !== RUN_SAVE_SCHEMA_VERSION) {
       return null;
     }
 

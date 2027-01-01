@@ -290,7 +290,7 @@ function withWitnessTrait(
   trait: WitnessTraitDefinition | undefined,
   secondTrait?: WitnessTraitDefinition | undefined,
 ): DocketNode {
-  if (!trait) return node;
+  if (!FEATURES.witnessTraits || !trait) return node;
   const distinctSecond =
     secondTrait && secondTrait.id !== trait.id ? secondTrait : undefined;
   const mult =
@@ -477,12 +477,9 @@ export function buildDocketMap(
   const witnessM1 = misdWitnessRoll.value[0];
   const witnessB1 = bossWitnessRoll.value[0];
 
-  const ALL_MUTATORS: TrackMutatorId[] = [
-    'PRESS_CIRCUS',
-    'HIGH_BOUNTY',
-    'DOUBLE_QUIRK',
-    'RECOVERY',
-  ];
+  const ALL_MUTATORS: TrackMutatorId[] = FEATURES.witnessTraits
+    ? ['PRESS_CIRCUS', 'HIGH_BOUNTY', 'DOUBLE_QUIRK', 'RECOVERY']
+    : ['PRESS_CIRCUS', 'HIGH_BOUNTY', 'RECOVERY'];
   const NON_TRIAL_KINDS: Array<Exclude<DocketNodeKind, 'TRIAL'>> = [
     'RECESS',
     'PURGE',
@@ -896,7 +893,6 @@ export function buildDocketMap(
           trialNode = withTierScale(trialNode, 1.12, 1.15);
           trialNode = maybeAttachHeadline(trialNode, 1.0);
         } else if (isFelonyRow) {
-          trialNode = withTierScale(trialNode, 0.94, 0.92);
           trialNode = maybeAttachHeadline(trialNode, 0.45);
         } else {
           trialNode = maybeAttachHeadline(trialNode, 0.35);
@@ -1095,7 +1091,7 @@ function packItem(state: RunState, itemId: string, replaceSlotIndex?: number): s
   return state.itemSlots.map((id, index) => index === replaceSlotIndex ? itemId : id);
 }
 
-const MAX_GOTCHA_PER_RUN = 2;
+const MAX_GOTCHA_PER_RUN = 4;
 const MAX_PRECEDENT_PER_RUN = 1;
 
 function countGotchaCards(deckCardIds: string[], roster: RosterData): number {
@@ -2257,14 +2253,16 @@ function dispatchRunInner(
           ...(FEATURES.jurorSeatPerks && node.jurorSeatIds !== undefined
             ? { jurorSeatIds: node.jurorSeatIds }
             : {}),
-          ...(node.witnessTraitId !== undefined ? { witnessTraitId: node.witnessTraitId } : {}),
-          ...(node.secondWitnessTraitId !== undefined
+          ...(FEATURES.witnessTraits && node.witnessTraitId !== undefined
+            ? { witnessTraitId: node.witnessTraitId }
+            : {}),
+          ...(FEATURES.witnessTraits && node.secondWitnessTraitId !== undefined
             ? { secondWitnessTraitId: node.secondWitnessTraitId }
             : {}),
-          ...(node.witnessTraitName !== undefined
+          ...(FEATURES.witnessTraits && node.witnessTraitName !== undefined
             ? { witnessTraitName: node.witnessTraitName }
             : {}),
-          ...(node.witnessTraitSummary !== undefined
+          ...(FEATURES.witnessTraits && node.witnessTraitSummary !== undefined
             ? { witnessTraitSummary: node.witnessTraitSummary }
             : {}),
           ...(node.witnessMaxMultiplier !== undefined || state.difficulty === 'SUPREME'
@@ -2342,7 +2340,7 @@ function dispatchRunInner(
             ? [...state.completedNodeIds, nodeId]
             : state.completedNodeIds;
 
-        const carryRatio = state.difficulty === 'SUPREME' ? 0.55 : 0.43;
+        const carryRatio = state.difficulty === 'SUPREME' ? 0.65 : 0.55;
         const carriedSweat = Math.floor(nextCombat.sweat * carryRatio);
 
         if (isFinalBoss && state.act === 1 && state.act1Only) {

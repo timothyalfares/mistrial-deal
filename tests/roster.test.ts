@@ -97,7 +97,7 @@ describe('Full relic coverage (all 20 relics)', () => {
   });
 
   it('rel_03 Squeaky Gavel: +1 Energy first time Contempt hits 50+ per trial', () => {
-    const start = makeState(['cha_09'], { relicIds: ['rel_03'], energy: 2, contempt: 0 });
+    const start = makeState(['cha_09'], { relicIds: ['rel_03'], energy: 2, contempt: 10 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.energy).toBe(1); // 2 - 2 + 1
     expect(res.state.triggeredRelicsThisTrial).toContain('rel_03');
@@ -106,8 +106,8 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_04 Yellow Highlighter: +4 bonus Jury on GOTCHA!', () => {
     const start = makeState(['inv_06'], { relicIds: ['rel_04'], evidenceStacks: 1 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // base 7 + (1*2) + 4 = 13
-    expect(res.state.juryScore).toBe(13);
+    // base 4 + (1*2) + 4 = 10
+    expect(res.state.juryScore).toBe(10);
   });
 
   it('rel_05 Stress Ball: clears 5 Sweat at start of Turn 4 and Turn 7', () => {
@@ -135,9 +135,9 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_08 Duct-Taped Glasses: first Evidence setup each turn adds +1 extra Evidence', () => {
     const start = makeState(['inv_01', 'inv_01'], { relicIds: ['rel_08'] });
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r1.state.evidenceStacks).toBe(3); // 2 + 1
+    expect(r1.state.evidenceStacks).toBe(2); // 1 + 1
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r2.state.evidenceStacks).toBe(5); // 3 + 2 (no bonus second time)
+    expect(r2.state.evidenceStacks).toBe(3); // 2 + 1 (no bonus second time)
   });
 
   it('Shredded Receipt repeats a Sanction-triggering card with no Energy left', () => {
@@ -146,12 +146,12 @@ describe('Full relic coverage (all 20 relics)', () => {
     const preview = previewHandCardOutcome(start, getInstanceCardDef(roster, instance), 0, roster);
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    expect(res.state.juryScore).toBe(14);
+    expect(res.state.juryScore).toBe(10);
     expect(res.state.energy).toBe(0);
-    expect(res.state.contempt).toBe(35);
+    expect(res.state.contempt).toBe(25);
     expect(res.state.cardsPlayedThisTurn).toBe(2);
     expect(res.state.discardPile.map((card) => card.cardId)).toEqual(['snc_01', 'cha_02']);
-    expect(preview.repeat).toMatchObject({ jury: 14, contempt: 35 });
+    expect(preview.repeat).toMatchObject({ jury: 10, contempt: 25 });
     expect(start.hand).toEqual([instance]);
     assertCombatInvariants(res.state, 1);
   });
@@ -166,11 +166,11 @@ describe('Full relic coverage (all 20 relics)', () => {
     const first = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     expect(first.sanctionsCount).toBe(1);
     expect(first.contempt).toBe(8);
-    expect(first.evidenceStacks).toBe(4);
+    expect(first.evidenceStacks).toBe(2);
 
     const second = dispatch({ ...first, contempt: 85 }, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(second.state.sanctionsCount).toBe(2);
-    expect(second.state.juryScore - first.juryScore).toBe(7);
+    expect(second.state.juryScore - first.juryScore).toBe(5);
     expect(second.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     const next = dispatch(second.state, { type: 'END_TURN' }, roster).state;
     expect(next.triggeredRelicsThisTurn).not.toContain('rel_09');
@@ -190,10 +190,10 @@ describe('Full relic coverage (all 20 relics)', () => {
   });
 
   it('Shredded Receipt skips the repeat when the triggering play already won', () => {
-    const start = makeState(['cha_02'], { relicIds: ['rel_09'], contempt: 85, targetJuryScore: 7 });
+    const start = makeState(['cha_02'], { relicIds: ['rel_09'], contempt: 85, targetJuryScore: 5 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.phase).toBe('VICTORY');
-    expect(res.state.juryScore).toBe(7);
+    expect(res.state.juryScore).toBe(5);
     expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     assertCombatInvariants(res.state, 1);
   });
@@ -260,13 +260,13 @@ describe('Full relic coverage (all 20 relics)', () => {
   it('rel_14 Red Marker: +2 extra Witness damage', () => {
     const start = makeState(['inv_05'], { relicIds: ['rel_14'], witnessCredibility: 20 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.witnessCredibility).toBe(11); // 20 - (7 + 2)
+    expect(res.state.witnessCredibility).toBe(8); // 20 - (10 + 2)
   });
 
-  it('CHAOS_GREMLIN starter deck has both payoff cards and turns Contempt Fine into +2 Jury while keeping sanctionsCount', () => {
+  it('CHAOS_GREMLIN starter deck has Weaponize Sanction and turns Contempt Fine into +2 Jury while keeping sanctionsCount', () => {
     const starterIds = roster.starterDecks.CHAOS_GREMLIN.cardIds;
     expect(starterIds).toContain('cha_03');
-    expect(starterIds).toContain('cha_08');
+    expect(new Set(starterIds).size).toBe(3);
 
     const chaosInit = createCombatState(roster, {
       seed: 9,
@@ -292,11 +292,11 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(otherRes.state.sanctionsCount).toBe(1);
   });
 
-  it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +8 Jury", () => {
+  it("rel_15 Bailiff's Donut: first Contempt Fine costs 0 Energy and grants +6 Jury", () => {
     const start = makeState(['snc_01'], { relicIds: ['rel_15'], energy: 1, juryScore: 0 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.energy).toBe(1); // cost 0E
-    expect(res.state.juryScore).toBe(8);
+    expect(res.state.juryScore).toBe(6);
     expect(res.state.triggeredRelicsThisTrial).toContain('rel_15');
   });
 
@@ -308,24 +308,30 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.block).toBe(5);
   });
 
-  it('rel_17 Tape Recorder: +1 Evidence when triggering TOTAL CIRCUS', () => {
-    const start = makeState(['sho_01'], { relicIds: ['rel_17'], drama: 85, evidenceStacks: 0 });
+  it('rel_17 Tape Recorder: draw 1 card when triggering TOTAL CIRCUS on your turn', () => {
+    const start = makeState(['sho_01'], {
+      relicIds: ['rel_17'],
+      drama: 85,
+      drawPile: [{ instanceId: 'd_tape', cardId: 'sho_04' }],
+    });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.evidenceStacks).toBe(1);
+    expect(res.state.drama).toBe(100);
+    expect(res.state.hand.map((c) => c.cardId)).toEqual(['sho_04']);
+    expect(res.events).toContainEqual(expect.objectContaining({ type: 'RELIC_TRIGGERED', relicId: 'rel_17' }));
   });
 
-  it('rel_18 Burner Phone: Chaos Gremlin cards deal +3 bonus Jury', () => {
+  it('rel_18 Burner Phone: Chaos Gremlin cards deal +2 bonus Jury', () => {
     const start = makeState(['cha_02'], { relicIds: ['rel_18'] });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(res.state.juryScore).toBe(10); // 7 + 3
+    expect(res.state.juryScore).toBe(7); // 5 + 2
   });
 
-  it("rel_19 Judge's Cold Coffee: each Sanction grants +1 Evidence and heals 2 Sweat", () => {
-    const start = makeState(['cha_02'], { relicIds: ['rel_19'], contempt: 80, sweat: 10, evidenceStacks: 0 });
+  it("rel_19 Judge's Cold Coffee: each Sanction cools 2 Sweat and grants +2 Block", () => {
+    const start = makeState(['cha_02'], { relicIds: ['rel_19'], contempt: 80, sweat: 10, block: 0 });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.sanctionsCount).toBe(1);
     expect(res.state.sweat).toBe(8);
-    expect(res.state.evidenceStacks).toBe(1);
+    expect(res.state.block).toBe(2);
   });
 
   it('rel_20 Public Defender Badge: +5 Max Sweat capacity', () => {

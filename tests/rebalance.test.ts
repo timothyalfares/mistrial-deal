@@ -4,51 +4,26 @@ import { getCardById, loadRosterData } from '../src/engine/dataLoader';
 import { dispatch } from '../src/engine/reducer';
 import { createRunState, dispatchRun } from '../src/engine/run';
 import { createCombatState, drawCardsPure } from '../src/engine/state';
+import { formatCardEffects } from '../src/ui/formatCard';
 
 const roster = loadRosterData();
 
 describe('Playtest rebalance rules', () => {
-  it('gives every archetype an 8 COM / 1 UNC / 1 RAR starter deck with 1 randomized Neutral Common and no Emergency Sidebar', () => {
+  it('gives every archetype a simple 10-card COMMON starter deck with strictly 3 unique cards and 0 random Neutrals', () => {
     for (const arch of roster.archetypes) {
       const starter = roster.starterDecks[arch];
-      expect(starter.cardIds).toHaveLength(9);
-      expect(starter.randomNeutralCommons).toBe(1);
+      expect(starter.cardIds).toHaveLength(10);
+      expect(starter.randomNeutralCommons ?? 0).toBe(0);
+      expect(new Set(starter.cardIds).size).toBe(3);
       expect(starter.cardIds).not.toContain('neu_07');
-      const fixedRarities = starter.cardIds.map((id) => {
+      for (const id of starter.cardIds) {
         const card = getCardById(roster, id);
-        return 'rarity' in card ? card.rarity : undefined;
-      });
-      expect(fixedRarities.filter((r) => r === 'COMMON')).toHaveLength(7);
-      expect(fixedRarities.filter((r) => r === 'UNCOMMON')).toHaveLength(1);
-      expect(fixedRarities.filter((r) => r === 'RARE')).toHaveLength(1);
-      expect(starter.cardIds.map((id) => getCardById(roster, id).cost).filter((c) => c === 0)).toHaveLength(0);
-
-      const seenExtras = new Set<string>();
-      for (let seed = 1; seed <= 25; seed++) {
-        const run = createRunState(roster, { seed, archetype: arch }).state;
-        expect(run.deckCardIds).toHaveLength(10);
-        expect(run.deckCardIds).not.toContain('neu_07');
-        const extras = run.deckCardIds.slice(9);
-        expect(extras).toHaveLength(1);
-        for (const extraId of extras) {
-          const card = getCardById(roster, extraId);
-          expect('archetype' in card && card.archetype === 'NEUTRAL').toBe(true);
-          expect(card.cost).toBe(1);
-          expect('rarity' in card && card.rarity === 'COMMON').toBe(true);
-          if (arch === 'CHAOS_GREMLIN') {
-            expect(extraId).not.toBe('neu_02');
-          }
-          seenExtras.add(extraId);
-        }
-        const rarities = run.deckCardIds.map((id) => {
-          const card = getCardById(roster, id);
-          return 'rarity' in card ? card.rarity : undefined;
-        });
-        expect(rarities.filter((r) => r === 'COMMON')).toHaveLength(8);
-        expect(rarities.filter((r) => r === 'UNCOMMON')).toHaveLength(1);
-        expect(rarities.filter((r) => r === 'RARE')).toHaveLength(1);
+        expect('rarity' in card && card.rarity === 'COMMON').toBe(true);
+        expect(card.cost).toBe(1);
       }
-      expect(seenExtras.size).toBeGreaterThan(1);
+
+      const run = createRunState(roster, { seed: 7, archetype: arch }).state;
+      expect(run.deckCardIds).toEqual(starter.cardIds);
     }
   });
 
@@ -60,17 +35,26 @@ describe('Playtest rebalance rules', () => {
     }
   });
 
-  it('prices GOTCHA: Contradiction (inv_06) at 2 Energy with no energy refund', () => {
+  it('keeps card wording friendly across all 58 cards and sanctions (no programmer math symbols)', () => {
+    for (const card of [...roster.cards, ...roster.sanctionCards]) {
+      const lines = formatCardEffects(card);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) {
+        expect(line).not.toMatch(/≤|→|-=|\bBlk\b|\bEv\.|\bWall:|\bHold:/);
+      }
+    }
+  });
+
+  it('prices GOTCHA: Contradiction (inv_06) at 1 Energy with no energy refund', () => {
     const inv06 = getCardById(roster, 'inv_06');
-    expect(inv06.cost).toBe(2);
+    expect(inv06.cost).toBe(1);
     expect(inv06.effects.refundEnergyOnGotcha).toBeUndefined();
   });
 
-  it('keeps GOTCHA! scaling at +2 Jury/Evidence while starter Investigator cards deal standalone Jury', () => {
+  it('keeps GOTCHA! scaling at +2 Jury/Evidence while starter Exhibit A deals standalone Jury', () => {
     expect(GOTCHA_JURY_PER_EVIDENCE).toBe(2);
-    expect(getCardById(roster, 'inv_01').effects.jury).toBeGreaterThanOrEqual(6);
-    expect(getCardById(roster, 'inv_03').effects.jury).toBeGreaterThanOrEqual(2);
-    expect(getCardById(roster, 'inv_05').effects.jury).toBeGreaterThanOrEqual(3);
+    expect(getCardById(roster, 'inv_01').effects.jury).toBeGreaterThanOrEqual(5);
+    expect(getCardById(roster, 'inv_03').effects.block).toBeGreaterThanOrEqual(6);
   });
 
   it('supports borrow-energy + nextTurnEnergyPenalty and exhaust on Borrow Time (neu_08)', () => {
@@ -156,7 +140,7 @@ describe('Playtest rebalance rules', () => {
       relicIds: [],
     });
 
-    // Encore! at TOTAL CIRCUS refunds 1 Energy and grants +10 bonus Jury (x1.5)
+    // Encore! at TOTAL CIRCUS refunds 1 Energy and grants +8 bonus Jury (x1.5)
     const encoreState = {
       ...init.state,
       drama: 100,
@@ -167,10 +151,10 @@ describe('Playtest rebalance rules', () => {
     const encoreRes = dispatch(encoreState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(encoreRes.state.energy).toBe(2); // 2 - 1 + 1 refund
     expect(encoreRes.state.drama).toBe(100);
-    // base 5 + 10 (Circus bonus) + 4 (Showman tier bonus) = 19 * 1.5 = 28
-    expect(encoreRes.state.juryScore).toBe(28);
+    // base 4 + 8 (Circus bonus) + 3 (Showman tier bonus) = 15 * 1.5 = 22
+    expect(encoreRes.state.juryScore).toBe(22);
 
-    // Take a Bow at 100 Drama: floor(100 * 0.10) = +10 Block, resets Drama to 0
+    // Take a Bow at 100 Drama: flat +7 Block, resets Drama to 0
     const bowState = {
       ...init.state,
       drama: 100,
@@ -180,10 +164,10 @@ describe('Playtest rebalance rules', () => {
       judgeRuleId: null,
     };
     const bowRes = dispatch(bowState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(bowRes.state.block).toBe(10);
+    expect(bowRes.state.block).toBe(7);
     expect(bowRes.state.drama).toBe(0);
 
-    // Closing Fireworks at 100 Drama: (10 + 16 + 4 Showman tier) * 1.5 = 45 Jury, then resets Drama to 0
+    // Closing Fireworks at 100 Drama: (7 + 20 + 3 Showman tier) * 1.5 = 45 Jury, then resets Drama to 0
     const fwState = {
       ...init.state,
       drama: 100,
@@ -196,7 +180,7 @@ describe('Playtest rebalance rules', () => {
     expect(fwRes.state.juryScore).toBe(45);
     expect(fwRes.state.drama).toBe(0);
 
-    // Commercial Break at 100 Drama: cools floor(100 * 0.07) = 7 Sweat, draws 1, resets Drama to 0
+    // Commercial Break at 100 Drama: cools floor(100 * 0.1) = 10 Sweat, draws 1, resets Drama to 0
     const cbState = {
       ...init.state,
       drama: 100,
@@ -207,19 +191,19 @@ describe('Playtest rebalance rules', () => {
       judgeRuleId: null,
     };
     const cbRes = dispatch(cbState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(cbRes.state.sweat).toBe(5);
+    expect(cbRes.state.sweat).toBe(2);
     expect(cbRes.state.hand).toHaveLength(1);
     expect(cbRes.state.drama).toBe(0);
   });
 
-  it('caps GOTCHA! payoff cards at max 2 per run in draft offers', () => {
+  it('caps GOTCHA! payoff cards at max 4 per run in draft offers', () => {
     for (let seed = 100; seed < 140; seed++) {
       const init = createRunState(roster, { seed, archetype: 'INVESTIGATOR' });
-      const withTwoGotchas = {
+      const withFourGotchas = {
         ...init.state,
-        deckCardIds: [...init.state.deckCardIds, 'inv_07'],
+        deckCardIds: [...init.state.deckCardIds, 'inv_07', 'inv_09'],
       };
-      const entered = dispatchRun(withTwoGotchas, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
+      const entered = dispatchRun(withFourGotchas, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
       const nearWin = {
         ...entered.state,
         activeCombat: {

@@ -51,7 +51,7 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       relicIds: [],
       mediaHeadlineId: 'news_podcast',
     });
-    expect(init.state.maxWitnessCredibility).toBe(Math.round(32 * 0.8));
+    expect(init.state.maxWitnessCredibility).toBe(Math.round(18 * 0.8));
     expect(init.state.evidenceStacks).toBe(1);
   });
 
@@ -102,7 +102,7 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       relicIds: [],
       mediaHeadlineId: 'news_vip_watching',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(104 * 1.1));
+    expect(init.state.targetJuryScore).toBe(Math.round(58 * 1.1));
 
     const start = {
       ...init.state,
@@ -113,13 +113,13 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
       ],
     };
     const card = getCardById(roster, 'inv_01');
-    expect(previewCardOutcome(start, card).finalJury).toBe(7); // 6 + 1
+    expect(previewCardOutcome(start, card).finalJury).toBe(6); // 5 + 1
     const r1 = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r1.state.juryScore).toBe(7);
+    expect(r1.state.juryScore).toBe(6);
 
-    expect(previewCardOutcome(r1.state, card).finalJury).toBe(6); // second card no bonus
+    expect(previewCardOutcome(r1.state, card).finalJury).toBe(5); // second card no bonus
     const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r2.state.juryScore).toBe(13);
+    expect(r2.state.juryScore).toBe(11);
 
     const deckSize =
       init.state.drawPile.length +

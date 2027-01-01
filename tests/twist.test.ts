@@ -26,7 +26,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const preview = previewCardOutcome(state, card);
     const res = dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    expect(res.state.juryScore).toBe(Math.floor(7 * 1.25));
+    expect(res.state.juryScore).toBe(Math.floor(4 * 1.25));
     expect(preview.finalJury).toBe(res.state.juryScore);
     expect(res.events.some((e) => e.type === 'JUDGE_RULE_TRIGGERED' && e.ruleId === 'WAKE_UP_JURY')).toBe(true);
   });
@@ -190,20 +190,20 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     };
     const turn8Show = {
       ...turn8,
-      hand: [{ instanceId: 'ca2', cardId: 'sho_01' }], // base jury 10 -> floor(10 * 1.25) = 12
+      hand: [{ instanceId: 'ca2', cardId: 'sho_01' }], // base jury 5 -> floor(5 * 1.25) = 6
     };
     const sho01 = getCardById(roster, 'sho_01');
-    expect(previewCardOutcome(turn8Show, sho01).finalJury).toBe(12);
-    expect(dispatch(turn8Show, { type: 'PLAY_CARD', handIndex: 0 }, roster).state.juryScore).toBe(12);
+    expect(previewCardOutcome(turn8Show, sho01).finalJury).toBe(6);
+    expect(dispatch(turn8Show, { type: 'PLAY_CARD', handIndex: 0 }, roster).state.juryScore).toBe(6);
 
     const endRes = dispatch({ ...turn8, hand: [] }, { type: 'END_TURN' }, roster);
-    // trial_01 intent[0] base sweat 13 + (8 - 7) * 3 = 16
-    expect(endRes.state.sweat).toBe(16);
+    // trial_01 intent[0] base sweat 8 + (8 - 7) * 3 = 11
+    expect(endRes.state.sweat).toBe(11);
 
     const turn9 = { ...turn8, turn: 9, sweat: 0, hand: [] };
     const endRes9 = dispatch(turn9, { type: 'END_TURN' }, roster);
-    // trial_01 intent[0] base sweat 13 + (9 - 7) * 3 = 19
-    expect(endRes9.state.sweat).toBe(19);
+    // trial_01 intent[0] base sweat 8 + (9 - 7) * 3 = 14
+    expect(endRes9.state.sweat).toBe(14);
   });
 
   it('MISTRIAL DEAL routes through shared Sanction hooks (CIRCUS_BENCH, jury_chaos_lovers, rel_09, rel_19)', () => {
@@ -229,9 +229,9 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     };
     const res = dispatch(panic, { type: 'CUT_MISTRIAL_DEAL' }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    // Halved sweat: 15, rel_19 heals 2 -> 13, CIRCUS_BENCH skips Mistrial Deal bailout!
+    // Halved sweat: 15, rel_19 cools 2 -> 13 and grants +2 Block, CIRCUS_BENCH skips Mistrial Deal bailout!
     expect(res.state.sweat).toBe(13);
-    expect(res.state.evidenceStacks).toBe(1);
+    expect(res.state.block).toBe(2);
     expect(res.state.juryScore).toBe(4); // Hungover Night-Shift only
     expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.activeLog.at(-1)).toContain('Target +24 Jury.');
@@ -254,7 +254,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     const nearTwist = {
       ...init.state,
       targetJuryScore: 100,
-      juryScore: 45,
+      juryScore: 47,
       juryTippingPointTriggered: true,
       sweat: 10,
       drama: 0,
@@ -263,14 +263,14 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
       bossTwistName: 'Tabloid Leak',
       bossTwistSummary: '+1 Sanction & +35 Drama.',
       bossTwistTriggered: false,
-      hand: [{ instanceId: 'l1', cardId: 'inv_06' }], // +7 Jury -> 52 >= 50% triggers twist
+      hand: [{ instanceId: 'l1', cardId: 'inv_06' }], // +4 Jury -> 51 >= 50% triggers twist
     };
     const res = dispatch(nearTwist, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.bossTwistTriggered).toBe(true);
     expect(res.state.sanctionsCount).toBe(1);
     // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    expect(res.state.juryScore).toBe(56); // 45 + 7 from the card + 4 from the jury profile
+    expect(res.state.juryScore).toBe(55); // 47 + 4 from the card + 4 from the jury profile
     expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.drama).toBe(35);
   });

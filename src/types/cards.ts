@@ -31,6 +31,7 @@ export interface CardEffects {
   energy?: number;
   nextTurnEnergyPenalty?: number;
   exhaust?: boolean;
+  gotchaJuryPerEvidence?: number;
   refundEnergyOnGotcha?: number;
   drawOnGotcha?: number;
   bonusAtTotalCircus?: number;

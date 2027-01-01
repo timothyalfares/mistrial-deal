@@ -22,22 +22,21 @@ describe('Batch 2B — Individual Juror Seats', () => {
       ],
     });
 
-    // targetJuryScore is 112; thresholds are 15%, 35%, 55%, 75%, 90%
-    // Start at 40 jury (35.7%), crossing seat 0 (15%) and seat 1 (35%) on next Jury gain
+    // targetJuryScore is 56; thresholds are 15% (8.4), 35% (19.6), 55%, 75%, 90%
     const armed = {
       ...init.state,
       judgeRuleId: null,
-      juryScore: 10,
+      juryScore: 6,
       energy: 2,
       evidenceStacks: 1,
-      hand: [{ instanceId: 'j1', cardId: 'inv_06' }], // costs 2, grants 14+3=17 -> 27 (>=15% = 16.8)
+      hand: [{ instanceId: 'j1', cardId: 'inv_06' }], // costs 1, grants 4+2=6 -> 12 (>=15% = 8.4, <35% = 19.6)
     };
 
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     // Seat 0 (juror_energizer) flipped -> +1 Energy
     expect(res.state.jurorSeats[0]?.flipped).toBe(true);
     expect(res.state.jurorSeats[1]?.flipped).toBe(false);
-    expect(res.state.energy).toBe(1); // 2 - 2 + 1 (energizer juror)
+    expect(res.state.energy).toBe(2); // 2 - 1 + 1 (energizer juror)
     expect(
       res.events.some((e) => e.type === 'JUROR_FLIPPED' && e.jurorId === 'juror_energizer'),
     ).toBe(true);
@@ -68,24 +67,22 @@ describe('Batch 2B — Individual Juror Seats', () => {
       ],
     });
 
-    // Place witness at 5 credibility so Skeptic (-8) cracks it (+10 Jury),
-    // pushing total Jury from 18 (16%, flips seat 0) to 28... if start jury is 32 + 8 (sho_01) = 40 (35.7%),
-    // Wait: make juryScore 10 + 8 = 18 (16.1%) -> flips Skeptic (-8W -> CRACK +10 Jury -> 28)...
-    // Instead start at 26 + 8 (sho_01) = 34 (30.4%) -> Skeptic cracks (+10) -> 44 (39.3%) -> CHAIN FLIPS Drama!
+    // targetJuryScore is 56 -> seat 0 at 15% (8.4), seat 1 at 35% (19.6), seat 2 at 55% (30.8)
+    // Start at 10 + 5 (sho_01) = 15 (26.8%) -> Skeptic (-6N) cracks (+8 Jury) -> 23 (41.1%) -> CHAIN FLIPS Drama!
     const armed = {
       ...init.state,
       judgeRuleId: null,
-      juryScore: 26,
+      juryScore: 10,
       witnessCredibility: 5,
       drama: 0,
       contempt: 20,
       block: 0,
-      hand: [{ instanceId: 's1', cardId: 'sho_01' }], // +10 Jury, +20 Drama
+      hand: [{ instanceId: 's1', cardId: 'sho_01' }], // +5 Jury, +20 Drama
     };
 
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.witnessBroken).toBe(true);
-    expect(res.state.juryScore).toBe(46); // 26 + 10 + 10 (crack)
+    expect(res.state.juryScore).toBe(23); // 10 + 5 + 8 (crack)
     expect(res.state.jurorSeats[0]?.flipped).toBe(true); // skeptic
     expect(res.state.jurorSeats[1]?.flipped).toBe(true); // drama chain-flipped from crack bonus!
     expect(res.state.drama).toBe(35); // 20 (sho_01) + 15 (juror_drama)
@@ -113,7 +110,7 @@ describe('Batch 2B — Individual Juror Seats', () => {
     const armed = {
       ...init.state,
       judgeRuleId: null,
-      juryScore: 48, // +10 from sho_07 (0 Drama) -> 58 (55.8% of 104) -> flips seats 0 (15%), 1 (35%), 2 (55%)
+      juryScore: 26, // +7 from sho_07 (0 Drama) -> 33 (58.9% of 56) -> flips seats 0 (15%), 1 (35%), 2 (55%)
       contempt: 30,
       block: 0,
       evidenceStacks: 0,
@@ -122,7 +119,7 @@ describe('Batch 2B — Individual Juror Seats', () => {
 
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.contempt).toBe(18); // 30 - 12
-    expect(res.state.block).toBe(6);
+    expect(res.state.block).toBe(5);
     expect(res.state.evidenceStacks).toBe(1);
     expect(res.state.jurorSeats.slice(0, 3).every((s) => s.flipped)).toBe(true);
     expect(res.state.jurorSeats.slice(3).every((s) => !s.flipped)).toBe(true);

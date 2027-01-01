@@ -16,9 +16,9 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
    - Mitigation cards (*Objection!*, *Request Sidebar*, *Motion to Delay*) grant **Block** to absorb incoming Sweat. Self-inflicted Sweat costs on cards bypass Block.
    - **Simultaneous Win/Loss Tie-Breaker:** If a single action hits both `targetJuryScore` and `maxSweat`, **Victory takes precedence**.
 
-2. **Witness Credibility (Breakable Poise Bar):**
-   - Every witness starts with a Credibility pool. Cross-examination cards reduce it.
-   - Dropping Witness Credibility to `0` **CRACKS** the witness: you gain an instant **+10 Jury Score** burst, and their next Sweat attack is **halved** (`Math.floor(sweat * 0.5)`). After that shaken turn, the witness recovers back to full Credibility.
+2. **Witness Nerve (Breakable Poise Bar):**
+   - Every witness starts with a Nerve pool. Cross-examination cards reduce it.
+   - Dropping Witness Nerve to `0` **CRACKS** the witness: you gain an instant **+8 Jury Score** burst, and their next Sweat attack is **halved** (`Math.floor(sweat * 0.5)`). After that shaken turn, the witness recovers back to full Nerve.
 
 3. **Drama Tiers & `TOTAL CIRCUS` (Push-Your-Luck):**
    - Theatrical plays and risky stunts raise the **Drama** meter (`0–100`). Drama cools naturally by **-5** at the end of every enemy turn.
@@ -26,8 +26,8 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
      - **Tier 0 (`0–24` — Orderly):** `+0` Jury
      - **Tier 1 (`25–49` — Heated):** `+1` Jury
      - **Tier 2 (`50–74` — Unhinged):** `+2` Jury
-     - **Tier 3 (`75–99` — Explosive):** `+4` Jury
-     - **`TOTAL CIRCUS` (`100`):** `+4` Showman Jury bonus, PLUS **all positive Jury gains are amplified by +50%** (`Math.floor(jury * 1.5)`) and **all incoming enemy/end-of-turn Sweat is amplified by +50%** (`Math.ceil(sweat * 1.5)`).
+     - **Tier 3 (`75–99` — Explosive):** `+3` Jury
+     - **`TOTAL CIRCUS` (`100`):** `+3` Showman Jury bonus, PLUS **all positive Jury gains are amplified by +50%** (`Math.floor(jury * 1.5)`) and **all incoming enemy/end-of-turn Sweat is amplified by +50%** (`Math.ceil(sweat * 1.5)`).
 
 4. **Contempt & Sanctions (`100% CONTEMPT`):**
    - Antagonizing the bench increases the Judge's **Contempt** meter (`0–100`).

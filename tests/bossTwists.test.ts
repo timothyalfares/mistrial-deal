@@ -97,12 +97,12 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
 
   it('Jury Walkout drops Jury by 15, adds +15 Contempt, and never re-triggers when crossing 50% again', () => {
     const { base, initialDeckSize } = setupBoss('twist_jury_walkout', {
-      juryScore: 62,
+      juryScore: 60, // target is 126 -> halfway is 63; sho_01 (+7 at Drama 60) hits 67 -> walkout -> 52
       contempt: 20,
     });
     const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r.state.bossTwistTriggered).toBe(true);
-    expect(r.state.juryScore).toBe(59); // 62 + 12 (UNHINGED sho_01 at Drama 60) - 15 (walkout)
+    expect(r.state.juryScore).toBe(52); // 60 + 7 (UNHINGED sho_01 at Drama 60) - 15 (walkout)
     expect(r.state.contempt).toBe(35); // 20 + 15 (walkout)
     assertCombatInvariants(r.state, initialDeckSize);
 

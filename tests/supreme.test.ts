@@ -36,7 +36,7 @@ describe('Batch 3B — Supreme Appeals (Nightmare Mode + Double Boss Twist)', ()
     );
   });
 
-  it('carries forward 55% Sweat on trial win in SUPREME (vs 40% Standard)', () => {
+  it('carries forward 65% Sweat on trial win in SUPREME (vs 55% Standard)', () => {
     const init = createRunState(roster, { seed: 500, archetype: 'STONEWALL', difficulty: 'SUPREME' });
     const entered = dispatchRun(init.state, { type: 'SELECT_NODE', nodeId: 'node_m1' }, roster);
     const nearWin = {
@@ -55,7 +55,7 @@ describe('Batch 3B — Supreme Appeals (Nightmare Mode + Double Boss Twist)', ()
       roster,
     );
     expect(won.state.phase).toBe('DRAFT');
-    expect(won.state.sweat).toBe(11); // Math.floor(20 * 0.55)
+    expect(won.state.sweat).toBe(13); // Math.floor(20 * 0.65)
     assertRunInvariants(won.state);
   });
 

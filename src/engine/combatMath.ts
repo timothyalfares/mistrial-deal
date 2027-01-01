@@ -57,7 +57,7 @@ export function computeWitnessCrackBonus(
     'juryProfileId' | 'judgeRuleId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama' | 'turn' | 'relicIds'
   >,
 ): number {
-  let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
+  let baseCrack = state.juryProfileId === 'jury_paralegals' ? 12 : 8;
   if (hasWitnessTrait(state, 'trait_smug')) {
     baseCrack += 5;
   }

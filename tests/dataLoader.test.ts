@@ -40,16 +40,16 @@ describe('ROSTER_DATA.json validation', () => {
     ]);
     for (const arch of roster.archetypes) {
       const starter = roster.starterDecks[arch];
-      expect(starter.cardIds).toHaveLength(9);
-      expect(starter.randomNeutralCommons).toBe(1);
+      expect(starter.cardIds).toHaveLength(10);
+      expect(starter.randomNeutralCommons ?? 0).toBe(0);
     }
   });
 
   it('resolves cards, sanction cards, and trials by id', () => {
     expect(getCardById(roster, 'inv_06').name).toBe('GOTCHA: Contradiction');
-    expect(getCardById(roster, 'inv_06')).toMatchObject({ rarity: 'RARE' });
+    expect(getCardById(roster, 'inv_06')).toMatchObject({ rarity: 'COMMON' });
     expect(getCardById(roster, 'inv_07')).toMatchObject({ rarity: 'RARE' });
-    expect(getCardById(roster, 'inv_09')).toMatchObject({ rarity: 'UNCOMMON' });
+    expect(getCardById(roster, 'inv_09')).toMatchObject({ rarity: 'RARE' });
     expect(getCardById(roster, 'snc_01').type).toBe('SANCTION');
     expect(getJudgeById(roster, 'judge_chaos').ruleId).toBe('CIRCUS_BENCH');
     expect(getJuryProfileById(roster, 'jury_true_crime').targetJuryMultiplier).toBe(1.1);

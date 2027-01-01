@@ -9,4 +9,10 @@ export const FEATURES = {
    * Set to `true` to re-enable immediately.
    */
   jurorSeatPerks: false,
+  /**
+   * Witness Traits / Quirks (Nervous, Smug, Well-Coached, Loose Lips, Hot-Headed, Over-Actor)
+   * and the DOUBLE_QUIRK track mutator.
+   * Turned off by default to reduce trial cognitive load; can be re-enabled in custom settings.
+   */
+  witnessTraits: false,
 } as const;

@@ -16,40 +16,37 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
   it('upgrades Jury, Block, Witness, Evidence, Drama, and scaling cards deterministically', () => {
     const exhibitPlus = upgradeCardDefinition(getCardById(roster, 'inv_01'));
     expect(exhibitPlus.name).toBe('Exhibit A+');
-    expect(exhibitPlus.effects.evidence).toBe(3); // custom override: 2 -> 3 Evidence
-    expect(exhibitPlus.effects.jury).toBe(7); // custom override: 6 -> 7 Jury
+    expect(exhibitPlus.effects.evidence).toBe(2); // custom override: 1 -> 2 Evidence
+    expect(exhibitPlus.effects.jury).toBe(7); // custom override: 5 -> 7 Jury
 
     const subpoenaPlus = upgradeCardDefinition(getCardById(roster, 'inv_09'));
     expect(subpoenaPlus.name).toBe('Subpoena Surprise+');
-    expect(subpoenaPlus.cost).toBe(1); // custom cost drop: 2E -> 1E
+    expect(subpoenaPlus.effects.block).toBe(8); // custom override: 5 -> 8 Block
 
     const objPlus = upgradeCardDefinition(getCardById(roster, 'sto_01'));
     expect(objPlus.name).toBe('Objection!+');
-    expect(objPlus.effects.block).toBe(7); // custom override: 5 -> 7
-    expect(objPlus.effects.jury).toBe(3); // custom override: 2 -> 3
-    expect(objPlus.effects.juryIfHasBlock).toBe(4); // custom override: 3 -> 4
+    expect(objPlus.effects.block).toBe(9); // custom override: 6 -> 9
 
     const starePlus = upgradeCardDefinition(getCardById(roster, 'sto_09'));
     expect(starePlus.name).toBe('Stonewall Stare+');
-    expect(starePlus.effects.block).toBe(5);
-    expect(starePlus.effects.juryFromBlockRatio).toBe(1.3); // custom ratio override
+    expect(starePlus.cost).toBe(0); // custom cost drop: 1E -> 0E (Body Slam+)
+    expect(starePlus.effects.juryFromBlockRatio).toBe(1);
 
     const digPlus = upgradeCardDefinition(getCardById(roster, 'inv_08'));
     expect(digPlus.name).toBe('Deposition Dig+');
-    expect(digPlus.effects.sweat).toBe(0); // custom tax removal
+    expect(digPlus.effects.sweat).toBe(1);
+    expect(digPlus.effects.evidence).toBe(7);
 
     const leadPlus = upgradeCardDefinition(getCardById(roster, 'inv_05'));
     expect(leadPlus.name).toBe('Lead the Witness+');
-    expect(leadPlus.effects.witness).toBe(-10); // custom override: -7 -> -10
-    expect(leadPlus.effects.jury).toBe(4);
+    expect(leadPlus.effects.witness).toBe(-14); // custom override: -10 -> -14
+    expect(leadPlus.effects.evidence).toBe(2);
 
     const paperPlus = upgradeCardDefinition(getCardById(roster, 'inv_02'));
     expect(paperPlus.name).toBe('Paper Trail+');
-    expect(paperPlus.cost).toBe(2);
-    expect(paperPlus.effects.evidence).toBe(2);
-    expect(paperPlus.effects.jury).toBe(8);
-    expect(paperPlus.effects.block).toBe(6);
-    expect(paperPlus.effects.draw).toBe(1);
+    expect(paperPlus.cost).toBe(1);
+    expect(paperPlus.effects.evidence).toBe(3);
+    expect(paperPlus.effects.block).toBe(10);
 
     const pausePlus = upgradeCardDefinition(getCardById(roster, 'sho_02'));
     expect(pausePlus.name).toBe('Dramatic Pause+');
@@ -58,8 +55,7 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     const sanctionScalePlus = upgradeCardDefinition(getCardById(roster, 'cha_03'));
     expect(sanctionScalePlus.name).toBe('Weaponize Sanction+');
     expect(sanctionScalePlus.effects.jury).toBe(3);
-    expect(sanctionScalePlus.effects.juryPerSanction).toBe(5); // custom override: 4 -> 5
-    expect(sanctionScalePlus.effects.witnessPerSanction).toBe(-5);
+    expect(sanctionScalePlus.effects.juryPerSanction).toBe(4); // custom override: 3 -> 4
 
     // Sanction curses cannot be upgraded
     const fine = getCardById(roster, 'snc_01');
@@ -85,9 +81,9 @@ describe('Batch 3 — Card Upgrades (Notarize +)', () => {
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.juryScore).toBe(7);
-    expect(res.state.evidenceStacks).toBe(3);
+    expect(res.state.evidenceStacks).toBe(2);
     expect(preview.finalJury).toBe(7);
-    expect(preview.evidenceDelta).toBe(3);
+    expect(preview.evidenceDelta).toBe(2);
   });
 
   it('supports Notarizing at stops, preserves indices across purge, and carries upgrades into combat', () => {

@@ -27,6 +27,22 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
 
     expect(preview.willTriggerGotcha).toBe(true);
     expect(preview.finalJury).toBe(actual.state.juryScore);
+
+    // 2x Evidence GOTCHA (Smoking Gun inv_07) preview parity
+    const gunInit = createCombatState(roster, {
+      seed: 10,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_01',
+      deckCardIds: ['inv_07'],
+      relicIds: ['rel_04'],
+    });
+    const gunState = { ...gunInit.state, evidenceStacks: 4, hand: [{ instanceId: 'g1', cardId: 'inv_07' }] };
+    const gunCard = getCardById(roster, 'inv_07');
+    const gunPreview = previewCardOutcome(gunState, gunCard);
+    const gunActual = dispatch(gunState, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(gunPreview.willTriggerGotcha).toBe(true);
+    expect(gunPreview.finalJury).toBe(gunActual.state.juryScore);
+    expect(gunActual.state.juryScore).toBe(30); // 10 + 4*4 + 4 Highlighter
   });
 
   it('matches TOTAL CIRCUS x1.5 Jury amplification and Showman tier bonus', () => {
@@ -148,11 +164,11 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
       relicIds: ['rel_15'],
       mediaHeadlineId: 'news_vip_watching',
     });
-    const card = getCardById(roster, 'snc_01'); // +8 Donut + 2 Chaos Fine + 1 first-card bonus, 0E with rel_15
+    const card = getCardById(roster, 'snc_01'); // +6 Donut + 2 Chaos Fine + 1 first-card bonus, 0E with rel_15
     const preview = previewCardOutcome(init.state, card);
     expect(preview.cost).toBe(0);
     expect(preview.firstCardBonusApplied).toBe(true);
-    expect(preview.finalJury).toBe(11);
+    expect(preview.finalJury).toBe(9);
   });
 
   it('fires universal Jury Tipping Point (-3 Sweat) once at 55% Jury when jurorSeats is empty', () => {
@@ -167,7 +183,7 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
       ...init.state,
       judgeRuleId: null,
       targetJuryScore: 100,
-      juryScore: 48,
+      juryScore: 51,
       sweat: 10,
       hand: [
         { instanceId: 'tp1', cardId: 'sho_01' },
@@ -213,13 +229,13 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
       relicIds: [],
     }).state;
 
-    expect(getWitnessCrackBonus({ ...base, juryProfileId: null, witnessTraitId: null, drama: 0 })).toBe(10);
+    expect(getWitnessCrackBonus({ ...base, juryProfileId: null, witnessTraitId: null, drama: 0 })).toBe(8);
     expect(
       getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: null, drama: 0 }),
-    ).toBe(15);
+    ).toBe(12);
     expect(
       getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: 'trait_smug', drama: 0 }),
-    ).toBe(20);
+    ).toBe(17);
     expect(
       getWitnessCrackBonus({
         ...base,
@@ -227,6 +243,6 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
         witnessTraitId: 'trait_smug',
         drama: 100,
       }),
-    ).toBe(30);
+    ).toBe(25);
   });
 });

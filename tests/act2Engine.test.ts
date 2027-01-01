@@ -241,7 +241,7 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     const sho1 = dispatch(shoArmed, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     const sho2 = dispatch(sho1, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     expect(sho2.drama).toBe(28); // +20 Grandstanding + +8 extra Drama, NO infinite loop
-    expect(sho2.juryScore).toBe(14); // 10 base + 1 HEATED (28 Drama) + 3 Play to the Cameras
+    expect(sho2.juryScore).toBe(9); // 5 base + 1 HEATED (28 Drama) + 3 Play to the Cameras
 
     // Stonewall: prec_standing_objection (+4 Block start of turn & retain up to 10)
     const sto = createCombatState(roster, {
@@ -286,7 +286,7 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     const cha2 = dispatch(cha1, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     expect(cha2.sanctionsCount).toBe(1);
     expect(cha2.energy).toBe(1); // 4 - 3 - 1 + 1 refund on Sanction
-    expect(cha2.juryScore).toBe(20); // 7 Insult twice + 6 Contempt as Art
+    expect(cha2.juryScore).toBe(16); // 5 Insult twice + 6 Contempt as Art (mocked at amount: 6 in act2Engine fixture)
     const chaPlaySanction = dispatch(
       {
         ...cha2,
@@ -422,8 +422,8 @@ describe('Act II Engine Foundation (Phase 1)', () => {
       energy: 3,
     };
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // Turn 1 with rel_boss_04: no 1.5x TOTAL CIRCUS amplification (10 base + 4 tier = 14)
-    expect(res.state.juryScore - armed.juryScore).toBe(14);
+    // Turn 1 with rel_boss_04: no 1.5x TOTAL CIRCUS amplification (5 base + 3 tier = 8)
+    expect(res.state.juryScore - armed.juryScore).toBe(8);
     expect(res.state.bossPhase).toBe(2);
     expect(res.state.witnessIntents[0]?.name).toBe('Closing Slam');
     expect(res.events.some((e) => e.type === 'BOSS_PHASE_SHIFTED')).toBe(true);

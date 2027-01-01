@@ -49,9 +49,10 @@ function getShortRoleLabel(card: AnyCardDefinition, isGotchaPayoff: boolean): st
 }
 
 function renderEffectText(text: string) {
-  const match = /^([+\-−]\d+(?:\.\d+)?(?:[×x]|\/[A-Za-z]+)?|Cool \d+|Draw \d+|Double|Keep ≤\d+|Keep all|GOTCHA:|Wall:|Blk \d+\+:|Hold:|Next:|CIRCUS:|Sanctioned:)\s*(.*)$/.exec(
-    text,
-  );
+  const match =
+    /^([+\-−]\d+(?:\.\d+)?[×x]?|(?:Cool|Take|Break|Draw) \d+|Keep up to \d+|Keep all|Double|Spend Evidence:|Spend Drama:|GOTCHA:|If Blocked:|At \d+\+ Block:|At 100 Drama:|If Sanctioned:|If unplayed:|Next turn:|Each turn:|On Drama rise:|On Sanction:)\s*(.*)$/.exec(
+      text,
+    );
   if (!match) return <span>{text}</span>;
   return (
     <span>
@@ -282,13 +283,15 @@ export const CardView = memo(function CardView({
               <span className="md-fx__boost-row">
                 <span>
                   <strong className="md-fx__num">
-                    {preview.witnessDelta > 0 ? `+${preview.witnessDelta}` : preview.witnessDelta}
+                    {preview.witnessDelta < 0
+                      ? `Break ${Math.abs(preview.witnessDelta)}`
+                      : `+${preview.witnessDelta}`}
                   </strong>{' '}
                   Nerve
                 </span>
                 {baseWitness !== 0 && (
                   <span className="md-fx__delta tnum">
-                    {baseWitness}→{preview.witnessDelta}
+                    {Math.abs(baseWitness)}→{Math.abs(preview.witnessDelta)}
                   </span>
                 )}
               </span>

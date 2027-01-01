@@ -159,8 +159,9 @@ export function previewCardOutcome(
   const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   const willTriggerGotcha = isGotchaPayoff && state.evidenceStacks > 0;
   const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
+  const juryPerEv = fx.gotchaJuryPerEvidence ?? GOTCHA_JURY_PER_EVIDENCE;
   const gotchaBonusJury = willTriggerGotcha
-    ? state.evidenceStacks * GOTCHA_JURY_PER_EVIDENCE + getRelicGotchaJuryBonus(state) + juryGotchaBonus
+    ? state.evidenceStacks * juryPerEv + getRelicGotchaJuryBonus(state) + juryGotchaBonus
     : 0;
 
   let evidenceDelta = fx.evidence ?? 0;
@@ -218,7 +219,7 @@ export function previewCardOutcome(
     card.id === 'snc_01' &&
     hasRelic(state, 'rel_15') &&
     !state.triggeredRelicsThisTrial.includes('rel_15')
-      ? 8
+      ? 6
       : 0;
   const chaosFineJuryBonus =
     card.id === 'snc_01' && state.archetype === 'CHAOS_GREMLIN' ? 2 : 0;

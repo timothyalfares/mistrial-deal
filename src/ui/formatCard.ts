@@ -38,6 +38,10 @@ export function getCardArchetypeClass(card: AnyCardDefinition): string {
   return `md-card--${card.archetype}`;
 }
 
+function formatPerTenDrama(ratio: number): number {
+  return Math.max(1, Math.round(ratio * 10));
+}
+
 export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[] {
   const items: FormattedEffect[] = [];
   const fx = card.effects;
@@ -52,76 +56,8 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.juryPerSanction !== undefined && fx.juryPerSanction !== 0) {
     items.push({
-      text: `+${fx.juryPerSanction} Jury / Sanction`,
+      text: `+${fx.juryPerSanction} Jury per Sanction`,
       tone: 'jury',
-    });
-  }
-  if (fx.juryFromBlockRatio !== undefined && fx.juryFromBlockRatio > 0) {
-    const pct = `${Number(fx.juryFromBlockRatio.toFixed(2))}×`;
-    items.push({
-      text: fx.juryFromBlockRatio === 0.5 ? '+½ Blk → Jury' : `+${pct} Blk → Jury`,
-      tone: 'jury',
-    });
-  }
-  if (fx.witnessFromBlockRatio !== undefined && fx.witnessFromBlockRatio > 0) {
-    const pct = `${Number(fx.witnessFromBlockRatio.toFixed(2))}×`;
-    items.push({
-      text: `−${pct} Blk → Nerve`,
-      tone: 'witness',
-    });
-  }
-  if (fx.juryIfHasBlock !== undefined && fx.juryIfHasBlock > 0) {
-    items.push({
-      text: `Wall: +${fx.juryIfHasBlock} Jury`,
-      tone: 'jury',
-    });
-  }
-  if (fx.witnessIfHasBlock !== undefined && fx.witnessIfHasBlock !== 0) {
-    items.push({
-      text: `Wall: ${fx.witnessIfHasBlock} Nerve`,
-      tone: 'witness',
-    });
-  }
-  if (fx.juryIfBlockAtLeast !== undefined && fx.juryIfBlockAtLeast > 0) {
-    items.push({
-      text: `Blk ${fx.blockThreshold ?? 0}+: +${fx.juryIfBlockAtLeast} Jury`,
-      tone: 'jury',
-    });
-  }
-  if (fx.bonusAtTotalCircus !== undefined && fx.bonusAtTotalCircus > 0) {
-    items.push({
-      text: `CIRCUS: +${fx.bonusAtTotalCircus} Jury`,
-      tone: 'drama',
-    });
-  }
-  if (fx.refundEnergyAtTotalCircus !== undefined && fx.refundEnergyAtTotalCircus > 0) {
-    items.push({
-      text: `CIRCUS: +${fx.refundEnergyAtTotalCircus} Energy`,
-      tone: 'drama',
-    });
-  }
-  if (fx.juryFromDramaRatio !== undefined && fx.juryFromDramaRatio > 0) {
-    items.push({
-      text: `+1 Jury / ${Math.max(1, Math.round(1 / fx.juryFromDramaRatio))} Drama`,
-      tone: 'jury',
-    });
-  }
-  if (fx.blockFromDramaRatio !== undefined && fx.blockFromDramaRatio > 0) {
-    items.push({
-      text: `+1 Block / ${Math.max(1, Math.round(1 / fx.blockFromDramaRatio))} Drama`,
-      tone: 'block',
-    });
-  }
-  if (fx.sweatCoolFromDramaRatio !== undefined && fx.sweatCoolFromDramaRatio > 0) {
-    items.push({
-      text: `−1 Sweat / ${Math.max(1, Math.round(1 / fx.sweatCoolFromDramaRatio))} Drama`,
-      tone: 'jury',
-    });
-  }
-  if (fx.cashOutDrama === true) {
-    items.push({
-      text: 'Reset Drama → 0',
-      tone: 'drama',
     });
   }
   if (fx.block !== undefined && fx.block !== 0) {
@@ -131,32 +67,133 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       metric: 'block',
     });
   }
+  if (fx.juryFromBlockRatio !== undefined && fx.juryFromBlockRatio > 0) {
+    items.push({
+      text:
+        fx.juryFromBlockRatio === 1
+          ? 'Gain Jury equal to Block'
+          : fx.juryFromBlockRatio === 0.5
+            ? 'Gain half your Block as Jury'
+            : `Gain ${Number(fx.juryFromBlockRatio.toFixed(2))}× Block as Jury`,
+      tone: 'jury',
+    });
+  }
+  if (fx.witness !== undefined && fx.witness !== 0) {
+    items.push({
+      text: fx.witness < 0 ? `Break ${Math.abs(fx.witness)} Nerve` : `+${fx.witness} Nerve`,
+      tone: 'witness',
+      metric: 'witness',
+    });
+  }
+  if (fx.witnessFromBlockRatio !== undefined && fx.witnessFromBlockRatio > 0) {
+    items.push({
+      text:
+        fx.witnessFromBlockRatio === 1
+          ? 'Break Nerve equal to Block'
+          : `Break ${Number(fx.witnessFromBlockRatio.toFixed(2))}× Block as Nerve`,
+      tone: 'witness',
+    });
+  }
+  if (fx.juryIfHasBlock !== undefined && fx.juryIfHasBlock > 0) {
+    items.push({
+      text: `If Blocked: +${fx.juryIfHasBlock} Jury`,
+      tone: 'jury',
+    });
+  }
+  if (fx.witnessIfHasBlock !== undefined && fx.witnessIfHasBlock !== 0) {
+    items.push({
+      text: `If Blocked: Break ${Math.abs(fx.witnessIfHasBlock)} Nerve`,
+      tone: 'witness',
+    });
+  }
+  if (fx.juryIfBlockAtLeast !== undefined && fx.juryIfBlockAtLeast > 0) {
+    items.push({
+      text: `At ${fx.blockThreshold ?? 0}+ Block: +${fx.juryIfBlockAtLeast} Jury`,
+      tone: 'jury',
+    });
+  }
+  if (
+    fx.bonusAtTotalCircus !== undefined &&
+    fx.bonusAtTotalCircus > 0 &&
+    fx.refundEnergyAtTotalCircus !== undefined &&
+    fx.refundEnergyAtTotalCircus > 0
+  ) {
+    items.push({
+      text: `At 100 Drama: +${fx.bonusAtTotalCircus} Jury & +${fx.refundEnergyAtTotalCircus} Energy`,
+      tone: 'drama',
+    });
+  } else {
+    if (fx.bonusAtTotalCircus !== undefined && fx.bonusAtTotalCircus > 0) {
+      items.push({
+        text: `At 100 Drama: +${fx.bonusAtTotalCircus} Jury`,
+        tone: 'drama',
+      });
+    }
+    if (fx.refundEnergyAtTotalCircus !== undefined && fx.refundEnergyAtTotalCircus > 0) {
+      items.push({
+        text: `At 100 Drama: +${fx.refundEnergyAtTotalCircus} Energy`,
+        tone: 'drama',
+      });
+    }
+  }
+  const hasDramaSpendRatio =
+    fx.cashOutDrama === true &&
+    ((fx.juryFromDramaRatio ?? 0) > 0 ||
+      (fx.blockFromDramaRatio ?? 0) > 0 ||
+      (fx.sweatCoolFromDramaRatio ?? 0) > 0);
+  if (fx.juryFromDramaRatio !== undefined && fx.juryFromDramaRatio > 0) {
+    const perTen = formatPerTenDrama(fx.juryFromDramaRatio);
+    items.push({
+      text: hasDramaSpendRatio
+        ? `Spend Drama: +${perTen} Jury per 10`
+        : `+${perTen} Jury per 10 Drama`,
+      tone: 'jury',
+    });
+  }
+  if (fx.blockFromDramaRatio !== undefined && fx.blockFromDramaRatio > 0) {
+    const perTen = formatPerTenDrama(fx.blockFromDramaRatio);
+    items.push({
+      text: hasDramaSpendRatio
+        ? `Spend Drama: +${perTen} Block per 10`
+        : `+${perTen} Block per 10 Drama`,
+      tone: 'block',
+    });
+  }
+  if (fx.sweatCoolFromDramaRatio !== undefined && fx.sweatCoolFromDramaRatio > 0) {
+    const perTen = formatPerTenDrama(fx.sweatCoolFromDramaRatio);
+    items.push({
+      text: hasDramaSpendRatio
+        ? `Spend Drama: Cool ${perTen} Sweat per 10`
+        : `Cool ${perTen} Sweat per 10 Drama`,
+      tone: 'jury',
+    });
+  }
   if (fx.multiplyBlock !== undefined && fx.multiplyBlock > 1) {
     items.push({
-      text: fx.multiplyBlock === 2 ? 'Double Block' : `×${fx.multiplyBlock} Block`,
+      text: fx.multiplyBlock === 2 ? 'Double your Block' : `Multiply Block by ${fx.multiplyBlock}`,
       tone: 'block',
     });
   }
   if (fx.retainAllBlock === true) {
     items.push({
-      text: 'Keep all Block',
+      text: 'Keep all Block next turn',
       tone: 'block',
     });
   } else if (fx.retainBlockCap !== undefined && fx.retainBlockCap > 0) {
     items.push({
-      text: `Keep ≤${fx.retainBlockCap} Block`,
+      text: `Keep up to ${fx.retainBlockCap} Block`,
       tone: 'block',
     });
   }
   if (fx.cashOutBlock === true) {
     items.push({
-      text: 'Reset Block → 0',
+      text: 'Spend all Block',
       tone: 'danger',
     });
   }
   if (fx.blockPerSanction !== undefined && fx.blockPerSanction !== 0) {
     items.push({
-      text: `+${fx.blockPerSanction} Block / Sanction`,
+      text: `+${fx.blockPerSanction} Block per Sanction`,
       tone: 'block',
     });
   }
@@ -167,16 +204,9 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       metric: 'evidence',
     });
   }
-  if (fx.witness !== undefined && fx.witness !== 0) {
-    items.push({
-      text: `${fx.witness} Nerve`,
-      tone: 'witness',
-      metric: 'witness',
-    });
-  }
   if (fx.witnessPerSanction !== undefined && fx.witnessPerSanction !== 0) {
     items.push({
-      text: `${fx.witnessPerSanction} Witness / Sanction`,
+      text: `Break ${Math.abs(fx.witnessPerSanction)} Nerve per Sanction`,
       tone: 'witness',
     });
   }
@@ -196,7 +226,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.sweat !== undefined && fx.sweat !== 0) {
     items.push({
-      text: fx.sweat > 0 ? `+${fx.sweat} Sweat` : `−${Math.abs(fx.sweat)} Sweat`,
+      text: fx.sweat > 0 ? `Take ${fx.sweat} Sweat` : `Cool ${Math.abs(fx.sweat)} Sweat`,
       tone: fx.sweat > 0 ? 'danger' : 'jury',
     });
   }
@@ -204,6 +234,12 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
     items.push({
       text: `Draw ${fx.draw}`,
       tone: 'neutral',
+    });
+  }
+  if (fx.cashOutDrama === true && !hasDramaSpendRatio) {
+    items.push({
+      text: 'Clear all Drama',
+      tone: 'drama',
     });
   }
   if (fx.energy !== undefined && fx.energy !== 0) {
@@ -214,13 +250,14 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.nextTurnEnergyPenalty !== undefined && fx.nextTurnEnergyPenalty > 0) {
     items.push({
-      text: `Next: −${fx.nextTurnEnergyPenalty} Energy`,
+      text: `Next turn: −${fx.nextTurnEnergyPenalty} Energy`,
       tone: 'danger',
     });
   }
   if (isGotchaPayoff) {
+    const rate = fx.gotchaJuryPerEvidence ?? GOTCHA_JURY_PER_EVIDENCE;
     items.push({
-      text: `GOTCHA: +${GOTCHA_JURY_PER_EVIDENCE} Jury/Ev.`,
+      text: `Spend Evidence: +${rate} Jury each`,
       tone: 'evidence',
       metric: 'gotcha',
     });
@@ -239,27 +276,39 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   }
   if (fx.refundEnergyIfSanctioned !== undefined && fx.refundEnergyIfSanctioned > 0) {
     items.push({
-      text: `Sanctioned: +${fx.refundEnergyIfSanctioned} Energy`,
+      text: `If Sanctioned: +${fx.refundEnergyIfSanctioned} Energy`,
       tone: 'contempt',
     });
   }
   if (fx.unplayedEndOfTurnSweat !== undefined && fx.unplayedEndOfTurnSweat > 0) {
     items.push({
-      text: `Hold: +${fx.unplayedEndOfTurnSweat} Sweat`,
+      text: `If unplayed: Take ${fx.unplayedEndOfTurnSweat} Sweat`,
       tone: 'danger',
     });
   }
-  if (fx.unplayedEndOfTurnContempt !== undefined && fx.unplayedEndOfTurnContempt > 0) {
+  if (
+    fx.unplayedEndOfTurnContempt !== undefined &&
+    fx.unplayedEndOfTurnContempt > 0 &&
+    fx.unplayedNextTurnDrawPenalty !== undefined &&
+    fx.unplayedNextTurnDrawPenalty > 0
+  ) {
     items.push({
-      text: `Hold: +${fx.unplayedEndOfTurnContempt} Contempt`,
+      text: `If unplayed: +${fx.unplayedEndOfTurnContempt} Contempt & −${fx.unplayedNextTurnDrawPenalty} Draw`,
       tone: 'danger',
     });
-  }
-  if (fx.unplayedNextTurnDrawPenalty !== undefined && fx.unplayedNextTurnDrawPenalty > 0) {
-    items.push({
-      text: `Hold: −${fx.unplayedNextTurnDrawPenalty} Draw next`,
-      tone: 'danger',
-    });
+  } else {
+    if (fx.unplayedEndOfTurnContempt !== undefined && fx.unplayedEndOfTurnContempt > 0) {
+      items.push({
+        text: `If unplayed: +${fx.unplayedEndOfTurnContempt} Contempt`,
+        tone: 'danger',
+      });
+    }
+    if (fx.unplayedNextTurnDrawPenalty !== undefined && fx.unplayedNextTurnDrawPenalty > 0) {
+      items.push({
+        text: `If unplayed: −${fx.unplayedNextTurnDrawPenalty} Draw next turn`,
+        tone: 'danger',
+      });
+    }
   }
   if (fx.clearRedactions === true) {
     items.push({
@@ -270,22 +319,20 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
   if (fx.installPrecedent) {
     const { id, amount, secondaryAmount } = fx.installPrecedent;
     if (id === 'prec_stare_decisis') {
-      items.push({ text: `Ruling: +${amount} Ev / turn`, tone: 'evidence' });
+      items.push({ text: `Each turn: +${amount} Evidence`, tone: 'evidence' });
     } else if (id === 'prec_play_to_cameras') {
-      items.push({
-        text: `Ruling: Drama rise → +${amount} Jury & +${secondaryAmount ?? 0} Drama`,
-        tone: 'drama',
-      });
+      items.push({ text: `On Drama rise: +${amount} Jury`, tone: 'drama' });
+      if (secondaryAmount) {
+        items.push({ text: `+${secondaryAmount} extra Drama`, tone: 'drama' });
+      }
     } else if (id === 'prec_standing_objection') {
-      items.push({
-        text: `Ruling: +${amount} Blk/t & keep ≤${secondaryAmount ?? 0}`,
-        tone: 'block',
-      });
+      items.push({ text: `Each turn: +${amount} Block`, tone: 'block' });
+      if (secondaryAmount) {
+        items.push({ text: `Keep up to ${secondaryAmount} Block`, tone: 'block' });
+      }
     } else if (id === 'prec_contempt_as_art') {
-      items.push({
-        text: `Ruling: Sanction → +1E & +${amount} Jury; Curse draws 1`,
-        tone: 'contempt',
-      });
+      items.push({ text: `On Sanction: +${amount} Jury & +1 Energy`, tone: 'contempt' });
+      items.push({ text: 'Playing a Curse draws 1', tone: 'neutral' });
     }
   }
   if (fx.exhaust === true || card.type === 'PRECEDENT') {
@@ -312,9 +359,12 @@ export interface FormattedUpgradeEffect extends FormattedEffect {
 }
 
 const FX_VALUE_RE = /^([+\-−]?\d+(?:\.\d+)?[×x]?)\s*(.*)$/;
-const FX_PREFIX_NUM_RE = /^(Draw|Cool)\s+(\d+)(.*)$/;
+const FX_PREFIX_NUM_RE =
+  /^(Draw|Cool|Take|Break|Keep up to|Each turn:|On Drama rise:|On Sanction:|At \d+\+ Block:|At 100 Drama:|If Blocked:|If Sanctioned:|GOTCHA: Draw)\s+([+\-−]?\d+)(.*)$/;
 
-function splitEffectToken(text: string): { key: string; prefix?: string; val: string; suffix: string } | null {
+function splitEffectToken(
+  text: string,
+): { key: string; prefix?: string; val: string; suffix: string } | null {
   const pref = FX_PREFIX_NUM_RE.exec(text);
   if (pref) {
     return {
@@ -344,7 +394,10 @@ export function formatCardUpgradeEffects(
   const baseByKey = new Map<string, { val: string; text: string }>();
   for (const item of baseItems) {
     const tok = splitEffectToken(item.text);
-    baseByKey.set(tok ? tok.key : `raw:${item.text}`, { val: tok ? tok.val : item.text, text: item.text });
+    baseByKey.set(tok ? tok.key : `raw:${item.text}`, {
+      val: tok ? tok.val : item.text,
+      text: item.text,
+    });
   }
 
   return upItems.map((item) => {

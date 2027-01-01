@@ -123,21 +123,29 @@ function applyDramaDelta(
 
   const preDrama = state.drama;
   const nextDrama = Math.max(0, Math.min(100, preDrama + dramaDelta));
-  let evidenceStacks = state.evidenceStacks;
   let energy = state.energy;
   let triggeredRelicsThisTurn = state.triggeredRelicsThisTurn;
+  let drawFromTapeRecorder = false;
 
   if (preDrama < 100 && nextDrama === 100) {
     events.push({ type: 'TOTAL_CIRCUS_TRIGGERED', drama: nextDrama });
-    if (isTotalCircusBonusActive({ ...state, drama: nextDrama }) && hasRelic(state, 'rel_17')) {
-      evidenceStacks += 1;
+    if (
+      state.phase === 'PLAYER_TURN' &&
+      isTotalCircusBonusActive({ ...state, drama: nextDrama }) &&
+      hasRelic(state, 'rel_17')
+    ) {
+      drawFromTapeRecorder = true;
       events.push({
         type: 'RELIC_TRIGGERED',
         relicId: 'rel_17',
-        detail: '+1 Evidence on TOTAL CIRCUS',
+        detail: 'Draw 1 card on TOTAL CIRCUS',
       });
     }
-    if (isTotalCircusBonusActive({ ...state, drama: nextDrama }) && hasRelic(state, 'rel_11') && !triggeredRelicsThisTurn.includes('rel_11')) {
+    if (
+      isTotalCircusBonusActive({ ...state, drama: nextDrama }) &&
+      hasRelic(state, 'rel_11') &&
+      !triggeredRelicsThisTurn.includes('rel_11')
+    ) {
       energy += 1;
       triggeredRelicsThisTurn = [...triggeredRelicsThisTurn, 'rel_11'];
       events.push({
@@ -148,13 +156,14 @@ function applyDramaDelta(
     }
   }
 
-  return {
+  const nextState: CombatState = {
     ...state,
     drama: nextDrama,
-    evidenceStacks,
     energy,
     triggeredRelicsThisTurn,
   };
+
+  return drawFromTapeRecorder ? drawCardsPure(nextState, 1) : nextState;
 }
 
 function issueSanction(
@@ -207,11 +216,14 @@ function issueSanction(
 
   if (hasRelic(state, 'rel_19')) {
     sweat = Math.max(0, sweat - 2);
-    evidenceStacks += 1;
+    block += 2;
+    if (state.phase === 'ENEMY_TURN') {
+      retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
+    }
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_19',
-      detail: '+1 Evidence & -2 Sweat on Sanction',
+      detail: 'Cool 2 Sweat & +2 Block on Sanction',
     });
   }
 
@@ -390,18 +402,18 @@ function checkJurorFlips(state: CombatState, events: CombatEvent[]): CombatState
         detail = '-12 Contempt!';
         break;
       case 'juror_skeptic': {
-        const nextWitness = Math.max(0, current.witnessCredibility - 8);
+        const nextWitness = Math.max(0, current.witnessCredibility - 6);
         current = { ...current, witnessCredibility: nextWitness };
-        detail = '-8 Witness Credibility!';
+        detail = 'Break 6 Witness Nerve!';
         if (nextWitness === 0 && !current.witnessBroken) {
           current = applyWitnessCrackJuryBonus(current, events);
-          detail = '-8 Witness Credibility (CRACKED)!';
+          detail = 'Break 6 Witness Nerve (CRACKED)!';
         }
         break;
       }
       case 'juror_shield':
-        current = { ...current, block: current.block + 6 };
-        detail = '+6 Block!';
+        current = { ...current, block: current.block + 5 };
+        detail = '+5 Block!';
         break;
     }
 
@@ -652,7 +664,7 @@ function resolveCardEffects(
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_15',
-      detail: 'Bailiff’s Donut! Contempt Fine cost 0 Energy & +8 Jury',
+      detail: 'Bailiff’s Donut! Contempt Fine cost 0 Energy & +6 Jury',
     });
   }
   if (usedBrokenWatch) {
@@ -771,7 +783,8 @@ function resolveCardEffects(
     const consumedEvidence = preEvidence;
     const relicBonus = getRelicGotchaJuryBonus(state);
     const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
-    gotchaBonusJury = consumedEvidence * GOTCHA_JURY_PER_EVIDENCE + relicBonus + juryGotchaBonus;
+    const juryPerEv = effects.gotchaJuryPerEvidence ?? GOTCHA_JURY_PER_EVIDENCE;
+    gotchaBonusJury = consumedEvidence * juryPerEv + relicBonus + juryGotchaBonus;
     state = {
       ...state,
       evidenceStacks: Math.max(0, state.evidenceStacks - consumedEvidence),
@@ -980,7 +993,7 @@ function resolveCardEffects(
       detail: `+${defenseRelicJuryBonus} Jury on Defense (while holding Block)`,
     });
   }
-  const donutJuryBonus = usedDonut ? 8 : 0;
+  const donutJuryBonus = usedDonut ? 6 : 0;
   const chaosFineJuryBonus =
     card.id === 'snc_01' && state.archetype === 'CHAOS_GREMLIN' ? 2 : 0;
   const chaosRelicBonus = getRelicChaosJuryBonus(state, card);

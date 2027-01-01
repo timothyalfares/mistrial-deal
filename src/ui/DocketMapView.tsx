@@ -1057,14 +1057,14 @@ export function DocketMapView({
                 </div>
               </div>
 
-              <div className="detail-section">
-                <span className="detail-label">Witness Trait</span>
-                <div>
-                  {inspectNode.witnessTraitName
-                    ? `${inspectNode.witnessTraitName}: ${inspectNode.witnessTraitSummary ?? ''}`
-                    : 'Standard cross-examination.'}
+              {inspectNode.witnessTraitName && (
+                <div className="detail-section">
+                  <span className="detail-label">Witness Trait</span>
+                  <div>
+                    {`${inspectNode.witnessTraitName}: ${inspectNode.witnessTraitSummary ?? ''}`}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {inspectJudge && (
                 <div className="detail-section">

@@ -70,22 +70,16 @@ function summarizeStarterDeck(roster: RosterData, archetype: Archetype): string 
   const totalCount = cardIds.length + randomCount;
   const counts = new Map<string, number>();
   for (const id of cardIds) {
-    const card = getCardById(roster, id);
-    counts.set(card.type, (counts.get(card.type) ?? 0) + 1);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   const parts: string[] = [];
-  const labelMap: Array<[string, string]> = [
-    ['PAYOFF', 'Payoff'],
-    ['ATTACK', 'Atk'],
-    ['SETUP', 'Setup'],
-    ['DEFENSE', 'Def'],
-  ];
-  for (const [key, label] of labelMap) {
-    const n = counts.get(key) ?? 0;
-    if (n > 0) parts.push(`${n} ${label}`);
+  for (const [id, n] of counts.entries()) {
+    const card = getCardById(roster, id);
+    const shortName = card.name.replace(/^GOTCHA:\s*/, 'GOTCHA ');
+    parts.push(`${n}× ${shortName}`);
   }
   if (randomCount > 0) {
-    parts.push(`+${randomCount} Random Neutral`);
+    parts.push(`+${randomCount} Neutral`);
   }
   return `${totalCount} cards · ${parts.join(' · ')}`;
 }

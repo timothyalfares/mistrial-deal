@@ -15,62 +15,66 @@
   "starterDecks": {
     "INVESTIGATOR": {
       "startingRelicId": "rel_01",
-      "randomNeutralCommons": 1,
+      "randomNeutralCommons": 0,
       "cardIds": [
         "inv_01",
         "inv_01",
+        "inv_01",
+        "inv_01",
         "inv_03",
         "inv_03",
         "inv_03",
-        "inv_05",
-        "inv_05",
-        "inv_02",
+        "inv_03",
+        "inv_06",
         "inv_06"
       ]
     },
     "SHOWMAN": {
       "startingRelicId": "rel_10",
-      "randomNeutralCommons": 1,
+      "randomNeutralCommons": 0,
       "cardIds": [
         "sho_01",
         "sho_01",
         "sho_01",
-        "sho_06",
-        "sho_06",
-        "sho_06",
+        "sho_01",
         "sho_04",
-        "sho_05",
-        "sho_07"
+        "sho_04",
+        "sho_04",
+        "sho_04",
+        "sho_06",
+        "sho_06"
       ]
     },
     "STONEWALL": {
       "startingRelicId": "rel_12",
-      "randomNeutralCommons": 1,
+      "randomNeutralCommons": 0,
       "cardIds": [
         "sto_01",
         "sto_01",
-        "sto_02",
-        "sto_02",
+        "sto_01",
+        "sto_01",
         "sto_04",
         "sto_04",
         "sto_04",
-        "sto_03",
+        "sto_04",
+        "sto_09",
         "sto_09"
       ]
     },
     "CHAOS_GREMLIN": {
       "startingRelicId": "rel_09",
-      "randomNeutralCommons": 1,
+      "randomNeutralCommons": 0,
       "cardIds": [
         "cha_02",
         "cha_02",
         "cha_02",
+        "cha_02",
         "cha_07",
         "cha_07",
-        "cha_06",
-        "cha_06",
+        "cha_07",
+        "cha_07",
         "cha_03",
-        "cha_08"
+        "cha_03"
       ]
     }
   },
@@ -83,13 +87,13 @@
       "type": "SETUP",
       "rarity": "COMMON",
       "effects": {
-        "evidence": 2,
-        "jury": 6
+        "jury": 5,
+        "evidence": 1
       },
       "upgrade": {
         "effects": {
-          "evidence": 3,
-          "jury": 7
+          "jury": 7,
+          "evidence": 2
         }
       }
     },
@@ -97,20 +101,17 @@
       "id": "inv_02",
       "name": "Paper Trail",
       "archetype": "INVESTIGATOR",
-      "cost": 2,
-      "type": "SETUP",
+      "cost": 1,
+      "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "effects": {
-        "evidence": 2,
-        "jury": 6,
-        "block": 4,
-        "draw": 1
+        "block": 7,
+        "evidence": 2
       },
       "upgrade": {
         "effects": {
-          "evidence": 2,
-          "jury": 8,
-          "block": 6
+          "block": 10,
+          "evidence": 3
         }
       }
     },
@@ -122,9 +123,12 @@
       "type": "DEFENSE",
       "rarity": "COMMON",
       "effects": {
-        "block": 6,
-        "jury": 2,
-        "evidence": 1
+        "block": 6
+      },
+      "upgrade": {
+        "effects": {
+          "block": 9
+        }
       }
     },
     {
@@ -135,12 +139,12 @@
       "type": "SETUP",
       "rarity": "UNCOMMON",
       "effects": {
-        "evidence": 1,
-        "jury": 2,
+        "evidence": 2,
         "draw": 1
       },
       "upgrade": {
         "effects": {
+          "evidence": 2,
           "draw": 2
         }
       }
@@ -151,17 +155,15 @@
       "archetype": "INVESTIGATOR",
       "cost": 1,
       "type": "ATTACK",
-      "rarity": "COMMON",
+      "rarity": "UNCOMMON",
       "effects": {
-        "evidence": 1,
-        "witness": -7,
-        "jury": 3,
-        "contempt": 4
+        "witness": -10,
+        "evidence": 2
       },
       "upgrade": {
         "effects": {
-          "witness": -10,
-          "jury": 4
+          "witness": -14,
+          "evidence": 2
         }
       }
     },
@@ -169,20 +171,16 @@
       "id": "inv_06",
       "name": "GOTCHA: Contradiction",
       "archetype": "INVESTIGATOR",
-      "cost": 2,
+      "cost": 1,
       "type": "PAYOFF",
-      "rarity": "RARE",
+      "rarity": "COMMON",
       "isGotchaPayoff": true,
       "effects": {
-        "jury": 7,
-        "witness": -5,
-        "block": 8
+        "jury": 4
       },
       "upgrade": {
         "effects": {
-          "jury": 9,
-          "witness": -7,
-          "block": 11
+          "jury": 8
         }
       }
     },
@@ -195,15 +193,13 @@
       "rarity": "RARE",
       "isGotchaPayoff": true,
       "effects": {
-        "jury": 16,
-        "witness": -9,
-        "contempt": 5
+        "jury": 10,
+        "gotchaJuryPerEvidence": 4
       },
       "upgrade": {
         "effects": {
-          "jury": 19,
-          "witness": -12,
-          "contempt": 3
+          "jury": 14,
+          "gotchaJuryPerEvidence": 4
         }
       }
     },
@@ -215,15 +211,13 @@
       "type": "SETUP",
       "rarity": "UNCOMMON",
       "effects": {
-        "evidence": 2,
-        "jury": 6,
-        "witness": -5,
-        "sweat": 1,
-        "contempt": 8
+        "evidence": 5,
+        "sweat": 1
       },
       "upgrade": {
         "effects": {
-          "sweat": 0
+          "evidence": 7,
+          "sweat": 1
         }
       }
     },
@@ -231,17 +225,19 @@
       "id": "inv_09",
       "name": "Subpoena Surprise",
       "archetype": "INVESTIGATOR",
-      "cost": 2,
+      "cost": 1,
       "type": "PAYOFF",
-      "rarity": "UNCOMMON",
+      "rarity": "RARE",
       "isGotchaPayoff": true,
       "effects": {
-        "evidence": 1,
-        "jury": 8,
+        "block": 5,
         "drawOnGotcha": 2
       },
       "upgrade": {
-        "cost": 1
+        "effects": {
+          "block": 8,
+          "drawOnGotcha": 2
+        }
       }
     },
     {
@@ -252,8 +248,14 @@
       "type": "ATTACK",
       "rarity": "COMMON",
       "effects": {
-        "jury": 10,
+        "jury": 5,
         "drama": 20
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 7,
+          "drama": 25
+        }
       }
     },
     {
@@ -264,13 +266,13 @@
       "type": "SETUP",
       "rarity": "UNCOMMON",
       "effects": {
-        "drama": 20,
+        "drama": 25,
         "draw": 1,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "drama": 25,
+          "drama": 30,
           "draw": 2
         }
       }
@@ -283,10 +285,9 @@
       "type": "ATTACK",
       "rarity": "RARE",
       "effects": {
-        "jury": 12,
+        "jury": 11,
         "drama": 30,
-        "block": 4,
-        "sweat": -2
+        "sweat": -3
       },
       "upgrade": {
         "cost": 1
@@ -296,17 +297,15 @@
       "id": "sho_04",
       "name": "Play to the Gallery",
       "archetype": "SHOWMAN",
-      "cost": 2,
+      "cost": 1,
       "type": "DEFENSE",
       "rarity": "COMMON",
       "effects": {
-        "block": 10,
-        "drama": 28
+        "block": 5
       },
       "upgrade": {
         "effects": {
-          "block": 13,
-          "drama": 34
+          "block": 8
         }
       }
     },
@@ -320,7 +319,14 @@
       "effects": {
         "jury": 9,
         "drama": 25,
-        "contempt": 22
+        "contempt": 20
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 12,
+          "drama": 30,
+          "contempt": 15
+        }
       }
     },
     {
@@ -331,13 +337,12 @@
       "type": "DEFENSE",
       "rarity": "COMMON",
       "effects": {
-        "blockFromDramaRatio": 0.1,
+        "block": 7,
         "cashOutDrama": true
       },
       "upgrade": {
         "effects": {
-          "block": 3,
-          "blockFromDramaRatio": 0.12
+          "block": 10
         }
       }
     },
@@ -349,13 +354,13 @@
       "type": "PAYOFF",
       "rarity": "RARE",
       "effects": {
-        "jury": 10,
-        "juryFromDramaRatio": 0.16,
+        "jury": 7,
+        "juryFromDramaRatio": 0.2,
         "cashOutDrama": true
       },
       "upgrade": {
         "effects": {
-          "jury": 14,
+          "jury": 11,
           "juryFromDramaRatio": 0.2
         }
       }
@@ -368,7 +373,7 @@
       "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "effects": {
-        "sweatCoolFromDramaRatio": 0.07,
+        "sweatCoolFromDramaRatio": 0.1,
         "draw": 1,
         "cashOutDrama": true
       },
@@ -387,14 +392,14 @@
       "type": "PAYOFF",
       "rarity": "UNCOMMON",
       "effects": {
-        "jury": 5,
-        "bonusAtTotalCircus": 10,
+        "jury": 4,
+        "bonusAtTotalCircus": 8,
         "refundEnergyAtTotalCircus": 1
       },
       "upgrade": {
         "effects": {
-          "jury": 8,
-          "bonusAtTotalCircus": 14
+          "jury": 7,
+          "bonusAtTotalCircus": 11
         }
       }
     },
@@ -406,15 +411,11 @@
       "type": "DEFENSE",
       "rarity": "COMMON",
       "effects": {
-        "block": 4,
-        "jury": 2,
-        "juryIfHasBlock": 3
+        "block": 6
       },
       "upgrade": {
         "effects": {
-          "block": 7,
-          "jury": 3,
-          "juryIfHasBlock": 4
+          "block": 9
         }
       }
     },
@@ -424,17 +425,15 @@
       "archetype": "STONEWALL",
       "cost": 1,
       "type": "SETUP",
-      "rarity": "COMMON",
+      "rarity": "UNCOMMON",
       "effects": {
-        "block": 3,
-        "contempt": -8,
-        "retainBlockCap": 4
+        "block": 6,
+        "retainBlockCap": 5
       },
       "upgrade": {
         "effects": {
-          "block": 5,
-          "contempt": -10,
-          "retainBlockCap": 6
+          "block": 8,
+          "retainBlockCap": 8
         }
       }
     },
@@ -444,16 +443,14 @@
       "archetype": "STONEWALL",
       "cost": 2,
       "type": "SETUP",
-      "rarity": "UNCOMMON",
+      "rarity": "RARE",
       "effects": {
-        "block": 6,
-        "drama": -20,
+        "block": 12,
         "retainAllBlock": true
       },
       "upgrade": {
         "effects": {
-          "block": 9,
-          "drama": -25,
+          "block": 15,
           "draw": 1
         }
       }
@@ -466,17 +463,11 @@
       "type": "ATTACK",
       "rarity": "COMMON",
       "effects": {
-        "block": 2,
-        "jury": 4,
-        "witness": -5,
-        "witnessIfHasBlock": -4
+        "jury": 5
       },
       "upgrade": {
         "effects": {
-          "block": 4,
-          "jury": 5,
-          "witness": -7,
-          "witnessIfHasBlock": -5
+          "jury": 8
         }
       }
     },
@@ -488,16 +479,14 @@
       "type": "ATTACK",
       "rarity": "UNCOMMON",
       "effects": {
-        "block": 2,
-        "witness": -5,
+        "witness": -6,
         "blockThreshold": 6,
-        "juryIfBlockAtLeast": 4
+        "juryIfBlockAtLeast": 5
       },
       "upgrade": {
         "effects": {
-          "block": 3,
-          "witness": -7,
-          "juryIfBlockAtLeast": 6
+          "witness": -9,
+          "juryIfBlockAtLeast": 7
         }
       }
     },
@@ -509,17 +498,14 @@
       "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "effects": {
-        "sweat": -3,
-        "block": 4,
-        "contempt": -8,
+        "sweat": -5,
         "draw": 1,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "sweat": -5,
-          "block": 6,
-          "contempt": -10
+          "sweat": -7,
+          "draw": 1
         }
       }
     },
@@ -531,9 +517,8 @@
       "type": "SETUP",
       "rarity": "RARE",
       "effects": {
-        "block": 3,
+        "block": 5,
         "multiplyBlock": 2,
-        "draw": 1,
         "exhaust": true
       },
       "upgrade": {
@@ -549,15 +534,13 @@
       "rarity": "UNCOMMON",
       "effects": {
         "block": 4,
-        "jury": 3,
-        "witnessFromBlockRatio": 1.2,
+        "witnessFromBlockRatio": 1,
         "cashOutBlock": true
       },
       "upgrade": {
         "effects": {
-          "block": 6,
-          "jury": 4,
-          "witnessFromBlockRatio": 1.4
+          "block": 7,
+          "witnessFromBlockRatio": 1
         }
       }
     },
@@ -567,16 +550,12 @@
       "archetype": "STONEWALL",
       "cost": 1,
       "type": "PAYOFF",
-      "rarity": "RARE",
+      "rarity": "COMMON",
       "effects": {
-        "block": 3,
-        "juryFromBlockRatio": 1.05
+        "juryFromBlockRatio": 1
       },
       "upgrade": {
-        "effects": {
-          "block": 5,
-          "juryFromBlockRatio": 1.3
-        }
+        "cost": 0
       }
     },
     {
@@ -588,8 +567,13 @@
       "rarity": "UNCOMMON",
       "effects": {
         "witness": -8,
-        "contempt": 30,
-        "block": 2
+        "contempt": 30
+      },
+      "upgrade": {
+        "effects": {
+          "witness": -12,
+          "contempt": 30
+        }
       }
     },
     {
@@ -600,8 +584,14 @@
       "type": "ATTACK",
       "rarity": "COMMON",
       "effects": {
-        "contempt": 35,
-        "jury": 7
+        "jury": 5,
+        "contempt": 25
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 7,
+          "contempt": 25
+        }
       }
     },
     {
@@ -610,19 +600,15 @@
       "archetype": "CHAOS_GREMLIN",
       "cost": 1,
       "type": "PAYOFF",
-      "rarity": "RARE",
+      "rarity": "COMMON",
       "effects": {
         "jury": 2,
-        "witness": -3,
-        "juryPerSanction": 4,
-        "witnessPerSanction": -4
+        "juryPerSanction": 3
       },
       "upgrade": {
         "effects": {
           "jury": 3,
-          "witness": -4,
-          "juryPerSanction": 5,
-          "witnessPerSanction": -5
+          "juryPerSanction": 4
         }
       }
     },
@@ -634,8 +620,14 @@
       "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "effects": {
-        "block": 6,
+        "block": 4,
         "contempt": 25
+      },
+      "upgrade": {
+        "effects": {
+          "block": 7,
+          "contempt": 25
+        }
       }
     },
     {
@@ -646,8 +638,14 @@
       "type": "ATTACK",
       "rarity": "UNCOMMON",
       "effects": {
-        "contempt": 45,
-        "jury": 16
+        "jury": 12,
+        "contempt": 45
+      },
+      "upgrade": {
+        "effects": {
+          "jury": 16,
+          "contempt": 45
+        }
       }
     },
     {
@@ -656,10 +654,16 @@
       "archetype": "CHAOS_GREMLIN",
       "cost": 1,
       "type": "SETUP",
-      "rarity": "COMMON",
+      "rarity": "UNCOMMON",
       "effects": {
         "contempt": 20,
         "draw": 2
+      },
+      "upgrade": {
+        "effects": {
+          "contempt": 25,
+          "draw": 3
+        }
       }
     },
     {
@@ -671,8 +675,13 @@
       "rarity": "COMMON",
       "effects": {
         "block": 5,
-        "contempt": 18,
-        "sweat": -2
+        "contempt": 10
+      },
+      "upgrade": {
+        "effects": {
+          "block": 8,
+          "contempt": 10
+        }
       }
     },
     {
@@ -681,15 +690,15 @@
       "archetype": "CHAOS_GREMLIN",
       "cost": 1,
       "type": "PAYOFF",
-      "rarity": "UNCOMMON",
+      "rarity": "RARE",
       "effects": {
-        "block": 2,
-        "blockPerSanction": 4
+        "block": 4,
+        "blockPerSanction": 3
       },
       "upgrade": {
         "effects": {
-          "block": 4,
-          "blockPerSanction": 5
+          "block": 6,
+          "blockPerSanction": 4
         }
       }
     },
@@ -701,15 +710,14 @@
       "type": "PAYOFF",
       "rarity": "RARE",
       "effects": {
-        "jury": 12,
-        "contempt": 50,
+        "jury": 10,
+        "contempt": 45,
         "refundEnergyIfSanctioned": 1
       },
       "upgrade": {
         "effects": {
           "jury": 14,
-          "contempt": 65,
-          "draw": 1
+          "contempt": 55
         }
       }
     },
@@ -722,11 +730,11 @@
       "rarity": "COMMON",
       "effects": {
         "sweat": -3,
-        "block": 3
+        "block": 2
       },
       "upgrade": {
         "effects": {
-          "sweat": -5,
+          "sweat": -4,
           "block": 4
         }
       }
@@ -739,12 +747,12 @@
       "type": "DEFENSE",
       "rarity": "COMMON",
       "effects": {
-        "contempt": -18,
+        "contempt": -20,
         "block": 3
       },
       "upgrade": {
         "effects": {
-          "contempt": -24,
+          "contempt": -25,
           "block": 5
         }
       }
@@ -757,13 +765,11 @@
       "type": "ATTACK",
       "rarity": "COMMON",
       "effects": {
-        "witness": -8,
-        "jury": 2
+        "witness": -9
       },
       "upgrade": {
         "effects": {
-          "witness": -11,
-          "jury": 4
+          "witness": -13
         }
       }
     },
@@ -776,12 +782,12 @@
       "rarity": "COMMON",
       "effects": {
         "jury": 8,
-        "contempt": 22
+        "contempt": 20
       },
       "upgrade": {
         "effects": {
           "jury": 11,
-          "contempt": 18
+          "contempt": 15
         }
       }
     },
@@ -795,12 +801,12 @@
       "effects": {
         "draw": 2,
         "block": 2,
-        "sweat": 0,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "draw": 3
+          "draw": 3,
+          "block": 2
         }
       }
     },
@@ -812,14 +818,14 @@
       "type": "ATTACK",
       "rarity": "UNCOMMON",
       "effects": {
-        "jury": 9,
-        "witness": -5,
-        "contempt": 24
+        "jury": 8,
+        "witness": -6,
+        "contempt": 20
       },
       "upgrade": {
         "effects": {
-          "jury": 12,
-          "witness": -7
+          "jury": 11,
+          "witness": -8
         }
       }
     },
@@ -831,15 +837,13 @@
       "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "effects": {
-        "block": 11,
-        "sweat": -3,
-        "contempt": -12
+        "block": 10,
+        "sweat": -3
       },
       "upgrade": {
         "effects": {
-          "block": 14,
-          "sweat": -4,
-          "contempt": -16
+          "block": 13,
+          "sweat": -4
         }
       }
     },
@@ -869,14 +873,14 @@
       "type": "ATTACK",
       "rarity": "RARE",
       "effects": {
-        "jury": 18,
-        "witness": -12,
+        "jury": 14,
+        "witness": -10,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "jury": 22,
-          "witness": -16
+          "jury": 18,
+          "witness": -14
         }
       }
     },
@@ -889,14 +893,13 @@
       "rarity": "RARE",
       "effects": {
         "sweat": -7,
-        "contempt": -22,
-        "block": 5,
+        "block": 4,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
           "sweat": -10,
-          "block": 7
+          "block": 6
         }
       }
     },
@@ -908,16 +911,15 @@
       "type": "PAYOFF",
       "rarity": "RARE",
       "effects": {
-        "jury": 18,
-        "drama": 16,
-        "contempt": 18,
+        "jury": 16,
+        "drama": 20,
         "draw": 1,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "jury": 22,
-          "drama": 20
+          "jury": 20,
+          "drama": 25
         }
       }
     },
@@ -932,13 +934,13 @@
         "draw": 2,
         "energy": 1,
         "nextTurnEnergyPenalty": 1,
-        "contempt": 28,
+        "contempt": 25,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
           "draw": 3,
-          "contempt": 22
+          "contempt": 20
         }
       }
     },
@@ -953,14 +955,14 @@
       "effects": {
         "installPrecedent": {
           "id": "prec_stare_decisis",
-          "amount": 3
+          "amount": 4
         }
       },
       "upgrade": {
         "effects": {
           "installPrecedent": {
             "id": "prec_stare_decisis",
-            "amount": 4
+            "amount": 5
           }
         }
       }
@@ -970,19 +972,18 @@
       "name": "Freedom of Info",
       "archetype": "INVESTIGATOR",
       "cost": 1,
-      "type": "SETUP",
+      "type": "DEFENSE",
       "rarity": "UNCOMMON",
       "minAct": 2,
       "effects": {
+        "block": 5,
         "evidence": 2,
-        "jury": 2,
-        "draw": 1,
         "clearRedactions": true
       },
       "upgrade": {
         "effects": {
-          "evidence": 2,
-          "jury": 5
+          "block": 8,
+          "evidence": 3
         }
       }
     },
@@ -1016,19 +1017,17 @@
       "name": "Viral Meltdown",
       "archetype": "SHOWMAN",
       "cost": 1,
-      "type": "PAYOFF",
+      "type": "ATTACK",
       "rarity": "UNCOMMON",
       "minAct": 2,
       "effects": {
-        "jury": 7,
-        "drama": 20,
-        "witness": -6
+        "witness": -10,
+        "drama": 25
       },
       "upgrade": {
         "effects": {
-          "jury": 9,
-          "drama": 25,
-          "witness": -8
+          "witness": -14,
+          "drama": 30
         }
       }
     },
@@ -1066,13 +1065,13 @@
       "rarity": "UNCOMMON",
       "minAct": 2,
       "effects": {
-        "block": 7,
+        "block": 6,
         "contempt": -12,
         "retainBlockCap": 6
       },
       "upgrade": {
         "effects": {
-          "block": 9,
+          "block": 8,
           "contempt": -16,
           "retainBlockCap": 8
         }
@@ -1089,14 +1088,14 @@
       "effects": {
         "installPrecedent": {
           "id": "prec_contempt_as_art",
-          "amount": 6
+          "amount": 4
         }
       },
       "upgrade": {
         "effects": {
           "installPrecedent": {
             "id": "prec_contempt_as_art",
-            "amount": 9
+            "amount": 6
           }
         }
       }
@@ -1110,16 +1109,15 @@
       "rarity": "UNCOMMON",
       "minAct": 2,
       "effects": {
-        "jury": 5,
-        "contempt": 24,
-        "juryPerSanction": 2,
-        "witnessPerSanction": -3
+        "witness": -4,
+        "witnessPerSanction": -2,
+        "contempt": 20
       },
       "upgrade": {
         "effects": {
-          "jury": 7,
-          "contempt": 28,
-          "juryPerSanction": 3
+          "witness": -6,
+          "witnessPerSanction": -3,
+          "contempt": 20
         }
       }
     },
@@ -1139,7 +1137,7 @@
       "upgrade": {
         "effects": {
           "block": 6,
-          "jury": 2
+          "draw": 1
         }
       }
     },
@@ -1152,14 +1150,15 @@
       "rarity": "RARE",
       "minAct": 2,
       "effects": {
-        "jury": 19,
-        "witness": -10,
+        "jury": 10,
+        "block": 7,
+        "clearRedactions": true,
         "exhaust": true
       },
       "upgrade": {
         "effects": {
-          "jury": 24,
-          "witness": -12
+          "jury": 14,
+          "block": 10
         }
       }
     }
@@ -1270,7 +1269,7 @@
     {
       "id": "rel_15",
       "name": "Bailiff's Donut",
-      "effect": "First Contempt Fine each trial costs 0 Energy and grants +8 Jury."
+      "effect": "First Contempt Fine each trial costs 0 Energy and grants +6 Jury."
     },
     {
       "id": "rel_16",
@@ -1280,19 +1279,19 @@
     {
       "id": "rel_17",
       "name": "Tape Recorder",
-      "effect": "Gain +1 Evidence whenever you trigger TOTAL CIRCUS.",
+      "effect": "Draw 1 card whenever you trigger TOTAL CIRCUS.",
       "archetype": "SHOWMAN"
     },
     {
       "id": "rel_18",
       "name": "Burner Phone",
-      "effect": "Chaos Gremlin cards deal +3 bonus Jury score.",
+      "effect": "Chaos Gremlin cards deal +2 bonus Jury score.",
       "archetype": "CHAOS_GREMLIN"
     },
     {
       "id": "rel_19",
       "name": "Judge's Cold Coffee",
-      "effect": "Each Sanction grants +1 Evidence and heals 2 Sweat.",
+      "effect": "Each Sanction cools 2 Sweat and grants +2 Block.",
       "archetype": "CHAOS_GREMLIN"
     },
     {
@@ -1317,7 +1316,7 @@
     {
       "id": "rel_23",
       "name": "Tweed Elbow Patch",
-      "effect": "First DEFENSE card each turn at 8+ Block deals -3 Witness Credibility.",
+      "effect": "First DEFENSE card each turn at 8+ Block breaks 3 Witness Nerve.",
       "archetype": "STONEWALL",
       "tier": "STANDARD"
     },
@@ -1424,7 +1423,7 @@
     {
       "id": "jury_paralegals",
       "name": "Retired Paralegals",
-      "summary": "Stonewall cards grant +2 Jury. Witness Crack deals +15 Jury. Target Jury +8%.",
+      "summary": "Stonewall cards grant +2 Jury. Witness Crack deals +12 Jury. Target Jury +8%.",
       "targetJuryMultiplier": 1.08
     },
     {
@@ -1468,14 +1467,14 @@
     {
       "id": "juror_skeptic",
       "name": "Cynical Mechanic",
-      "shortLabel": "-8W",
-      "effectSummary": "-8 Witness Nerve when won over."
+      "shortLabel": "-6N",
+      "effectSummary": "Break 6 Witness Nerve when won over."
     },
     {
       "id": "juror_shield",
       "name": "Sympathetic Nurse",
-      "shortLabel": "+6B",
-      "effectSummary": "+6 Block when won over."
+      "shortLabel": "+5B",
+      "effectSummary": "+5 Block when won over."
     }
   ],
   "witnessTraits": [
@@ -1524,16 +1523,16 @@
       "intents": [
         {
           "name": "Time-Stamped Ticket",
-          "sweat": 13
+          "sweat": 8
         },
         {
           "name": "Pedantic Testimony",
-          "sweat": 11,
+          "sweat": 8,
           "contempt": 12
         },
         {
           "name": "Dramatic Sigh",
-          "sweat": 15,
+          "sweat": 10,
           "drama": 10
         }
       ]
@@ -1549,16 +1548,16 @@
       "intents": [
         {
           "name": "Ruler Inspection",
-          "sweat": 12,
+          "sweat": 8,
           "contempt": 10
         },
         {
           "name": "Bylaw Citation",
-          "sweat": 14
+          "sweat": 9
         },
         {
           "name": "Passive-Aggressive Note",
-          "sweat": 11,
+          "sweat": 8,
           "drama": 15
         }
       ]
@@ -1574,21 +1573,21 @@
       "intents": [
         {
           "name": "Forensic Audit Slam",
-          "sweat": 15
+          "sweat": 11
         },
         {
           "name": "Hostile Redirect",
-          "sweat": 13,
+          "sweat": 10,
           "contempt": 18
         },
         {
           "name": "Tabloid Leak",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 20
         },
         {
           "name": "Closing Jab",
-          "sweat": 17
+          "sweat": 13
         }
       ]
     },
@@ -1603,22 +1602,22 @@
       "intents": [
         {
           "name": "Whitepaper Bluff",
-          "sweat": 12,
+          "sweat": 10,
           "drama": 11
         },
         {
           "name": "Hype Tweet",
-          "sweat": 14,
+          "sweat": 11,
           "drama": 10
         },
         {
           "name": "Terms of Service Wall",
-          "sweat": 16,
+          "sweat": 12,
           "contempt": 14
         },
         {
           "name": "Liquidation Panic",
-          "sweat": 16
+          "sweat": 13
         }
       ]
     },
@@ -1633,22 +1632,22 @@
       "intents": [
         {
           "name": "Ironclad Indictment",
-          "sweat": 15,
+          "sweat": 13,
           "contempt": 15
         },
         {
           "name": "Media Frenzy",
-          "sweat": 12,
+          "sweat": 11,
           "drama": 25
         },
         {
           "name": "Contempt Motion",
-          "sweat": 13,
+          "sweat": 12,
           "contempt": 35
         },
         {
           "name": "Hammer of Justice",
-          "sweat": 19
+          "sweat": 16
         }
       ]
     },
@@ -1663,21 +1662,21 @@
       "intents": [
         {
           "name": "Microscope Stare",
-          "sweat": 16
+          "sweat": 14
         },
         {
           "name": "Celebrity Press Blitz",
-          "sweat": 12,
+          "sweat": 11,
           "drama": 22
         },
         {
           "name": "Peer-Reviewed Burn",
-          "sweat": 14,
+          "sweat": 12,
           "contempt": 22
         },
         {
           "name": "Expert Verdict",
-          "sweat": 18
+          "sweat": 15
         }
       ]
     },
@@ -1692,16 +1691,16 @@
       "intents": [
         {
           "name": "Scalding Glare",
-          "sweat": 12
+          "sweat": 8
         },
         {
           "name": "Tip-Jar Shaming",
-          "sweat": 10,
+          "sweat": 8,
           "drama": 16
         },
         {
           "name": "Name Misspelling",
-          "sweat": 14,
+          "sweat": 10,
           "contempt": 10
         }
       ]
@@ -1717,17 +1716,17 @@
       "intents": [
         {
           "name": "Tearful Pet Photo",
-          "sweat": 11,
+          "sweat": 8,
           "drama": 18
         },
         {
           "name": "Hiss Reenactment",
-          "sweat": 13,
+          "sweat": 9,
           "contempt": 12
         },
         {
           "name": "Bite-Mark Chart",
-          "sweat": 14
+          "sweat": 10
         }
       ]
     },
@@ -1742,21 +1741,21 @@
       "intents": [
         {
           "name": "Live-Stream Sob Story",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 22
         },
         {
           "name": "Sponsor Read Pivot",
-          "sweat": 15,
+          "sweat": 11,
           "drama": 12
         },
         {
           "name": "Aura Deflection",
-          "sweat": 16
+          "sweat": 12
         },
         {
           "name": "Cancel-Mob Threat",
-          "sweat": 13,
+          "sweat": 10,
           "contempt": 18
         }
       ]
@@ -1772,21 +1771,21 @@
       "intents": [
         {
           "name": "Boot & Tow Fee",
-          "sweat": 16
+          "sweat": 12
         },
         {
           "name": "Lost-Receipt Shrug",
-          "sweat": 13,
+          "sweat": 10,
           "contempt": 18
         },
         {
           "name": "Yard Dog Bark",
-          "sweat": 15,
+          "sweat": 11,
           "drama": 12
         },
         {
           "name": "Cash-Only Lien",
-          "sweat": 18
+          "sweat": 13
         }
       ]
     },
@@ -1801,22 +1800,22 @@
       "intents": [
         {
           "name": "Executive Immunity",
-          "sweat": 16,
+          "sweat": 14,
           "contempt": 20
         },
         {
           "name": "Press-Corps Spin",
-          "sweat": 12,
+          "sweat": 11,
           "drama": 26
         },
         {
           "name": "Donor Phone Call",
-          "sweat": 14,
+          "sweat": 12,
           "contempt": 30
         },
         {
           "name": "Filibuster Slam",
-          "sweat": 19
+          "sweat": 16
         }
       ]
     },
@@ -1831,17 +1830,17 @@
       "intents": [
         {
           "name": "Secondary Screening",
-          "sweat": 12,
+          "sweat": 10,
           "contempt": 12
         },
         {
           "name": "Rulebook Lecture",
-          "sweat": 10,
+          "sweat": 9,
           "contempt": 18
         },
         {
           "name": "Lost Luggage Stance",
-          "sweat": 14
+          "sweat": 11
         }
       ]
     },
@@ -1856,17 +1855,17 @@
       "intents": [
         {
           "name": "Cease & Desist",
-          "sweat": 11,
+          "sweat": 10,
           "addCurseId": "snc_02"
         },
         {
           "name": "Bylaw Citation",
-          "sweat": 13,
+          "sweat": 11,
           "contempt": 10
         },
         {
           "name": "Passive-Aggressive Email",
-          "sweat": 10,
+          "sweat": 9,
           "drama": 18
         }
       ]
@@ -1882,16 +1881,16 @@
       "intents": [
         {
           "name": "Line-Item Audit",
-          "sweat": 13
+          "sweat": 11
         },
         {
           "name": "Reconcile Ledgers",
-          "sweat": 9,
+          "sweat": 8,
           "healWitness": 8
         },
         {
           "name": "Compound Penalty",
-          "sweat": 15,
+          "sweat": 11,
           "contempt": 10
         }
       ]
@@ -1907,17 +1906,17 @@
       "intents": [
         {
           "name": "Blacked-Out Memo",
-          "sweat": 13,
+          "sweat": 11,
           "redactCards": 1
         },
         {
           "name": "Spin Cycle",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 28
         },
         {
           "name": "Crisis Statement",
-          "sweat": 16,
+          "sweat": 12,
           "contempt": 14
         }
       ]
@@ -1933,17 +1932,17 @@
       "intents": [
         {
           "name": "Arbitration Clause",
-          "sweat": 14,
+          "sweat": 11,
           "stripBlock": 5
         },
         {
           "name": "VC Backing",
-          "sweat": 10,
+          "sweat": 9,
           "healWitness": 10
         },
         {
           "name": "Aggressive Pivot",
-          "sweat": 17,
+          "sweat": 13,
           "drama": 15
         }
       ]
@@ -1959,17 +1958,17 @@
       "intents": [
         {
           "name": "Edited Clip",
-          "sweat": 12,
+          "sweat": 10,
           "redactCards": 1
         },
         {
           "name": "Sponsorship Plug",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 30
         },
         {
           "name": "Deep-Dive Thread",
-          "sweat": 15,
+          "sweat": 11,
           "drainEvidence": 1
         }
       ]
@@ -1985,34 +1984,34 @@
       "intents": [
         {
           "name": "Federal Indictment",
-          "sweat": 15,
+          "sweat": 11,
           "contempt": 18
         },
         {
           "name": "Sealed Exhibit",
-          "sweat": 12,
+          "sweat": 10,
           "redactCards": 1
         },
         {
           "name": "Gag Filing",
-          "sweat": 13,
+          "sweat": 11,
           "addCurseId": "snc_02"
         }
       ],
       "phase2Intents": [
         {
           "name": "Relentless Rebuttal",
-          "sweat": 18,
+          "sweat": 13,
           "drainEvidence": 2
         },
         {
           "name": "Double Redaction",
-          "sweat": 14,
+          "sweat": 11,
           "redactCards": 2
         },
         {
           "name": "Legacy Verdict",
-          "sweat": 20,
+          "sweat": 15,
           "contempt": 20
         }
       ]
@@ -2028,33 +2027,33 @@
       "intents": [
         {
           "name": "Judicial Scrutiny",
-          "sweat": 15,
+          "sweat": 11,
           "stripBlock": 6
         },
         {
           "name": "Order to Show Cause",
-          "sweat": 14,
+          "sweat": 11,
           "contempt": 22
         },
         {
           "name": "Bench Lecture",
-          "sweat": 17
+          "sweat": 13
         }
       ],
       "phase2Intents": [
         {
           "name": "En Banc Hammer",
-          "sweat": 19,
+          "sweat": 14,
           "stripBlock": 6
         },
         {
           "name": "Contempt Barrage",
-          "sweat": 15,
+          "sweat": 12,
           "addCurseId": "snc_02"
         },
         {
           "name": "Final Decree",
-          "sweat": 21,
+          "sweat": 16,
           "contempt": 20
         }
       ]
@@ -2625,21 +2624,21 @@
       "judgeName": "Judge Snooze",
       "judgeRuleId": "WAKE_UP_JURY",
       "judgeRuleSummary": "Every 3rd turn, Jury gains are +25%.",
-      "targetJuryScore": 104,
-      "maxWitnessCredibility": 32,
+      "targetJuryScore": 58,
+      "maxWitnessCredibility": 18,
       "intents": [
         {
           "name": "Time-Stamped Ticket",
-          "sweat": 13
+          "sweat": 8
         },
         {
           "name": "Pedantic Testimony",
-          "sweat": 11,
+          "sweat": 8,
           "contempt": 12
         },
         {
           "name": "Dramatic Sigh",
-          "sweat": 15,
+          "sweat": 10,
           "drama": 10
         }
       ]
@@ -2653,26 +2652,26 @@
       "judgeName": "Judge Stickler",
       "judgeRuleId": "STRICT_PROCEDURE",
       "judgeRuleSummary": "Repeating a card type adds +8 Contempt (+5 for Defense).",
-      "targetJuryScore": 114,
-      "maxWitnessCredibility": 45,
+      "targetJuryScore": 88,
+      "maxWitnessCredibility": 28,
       "intents": [
         {
           "name": "Forensic Audit Slam",
-          "sweat": 15
+          "sweat": 11
         },
         {
           "name": "Hostile Redirect",
-          "sweat": 13,
+          "sweat": 10,
           "contempt": 18
         },
         {
           "name": "Tabloid Leak",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 20
         },
         {
           "name": "Closing Jab",
-          "sweat": 17
+          "sweat": 13
         }
       ]
     },
@@ -2685,27 +2684,27 @@
       "judgeName": "Justice Chaos",
       "judgeRuleId": "CIRCUS_BENCH",
       "judgeRuleSummary": "Starts at 40 Drama. Contempt Sanctions deal +3 Sweat unless witness is CRACKED.",
-      "targetJuryScore": 134,
-      "maxWitnessCredibility": 55,
+      "targetJuryScore": 126,
+      "maxWitnessCredibility": 40,
       "intents": [
         {
           "name": "Ironclad Indictment",
-          "sweat": 15,
+          "sweat": 13,
           "contempt": 15
         },
         {
           "name": "Media Frenzy",
-          "sweat": 12,
+          "sweat": 11,
           "drama": 25
         },
         {
           "name": "Contempt Motion",
-          "sweat": 13,
+          "sweat": 12,
           "contempt": 35
         },
         {
           "name": "Hammer of Justice",
-          "sweat": 19
+          "sweat": 16
         }
       ]
     },
@@ -2715,22 +2714,22 @@
       "tier": "FEDERAL_1",
       "prosecutorName": "AUSA Clara Finch",
       "witnessName": "TSA Supervisor Herb",
-      "targetJuryScore": 132,
-      "maxWitnessCredibility": 48,
+      "targetJuryScore": 112,
+      "maxWitnessCredibility": 40,
       "intents": [
         {
           "name": "Secondary Screening",
-          "sweat": 12,
+          "sweat": 10,
           "contempt": 12
         },
         {
           "name": "Rulebook Lecture",
-          "sweat": 10,
+          "sweat": 9,
           "contempt": 18
         },
         {
           "name": "Lost Luggage Stance",
-          "sweat": 14
+          "sweat": 11
         }
       ]
     },
@@ -2740,22 +2739,22 @@
       "tier": "FEDERAL_2",
       "prosecutorName": "AUSA Marcus Reed",
       "witnessName": "PR Fixer Celeste",
-      "targetJuryScore": 148,
-      "maxWitnessCredibility": 56,
+      "targetJuryScore": 130,
+      "maxWitnessCredibility": 46,
       "intents": [
         {
           "name": "Blacked-Out Memo",
-          "sweat": 13,
+          "sweat": 11,
           "redactCards": 1
         },
         {
           "name": "Spin Cycle",
-          "sweat": 11,
+          "sweat": 10,
           "drama": 28
         },
         {
           "name": "Crisis Statement",
-          "sweat": 16,
+          "sweat": 12,
           "contempt": 14
         }
       ]
@@ -2766,22 +2765,22 @@
       "tier": "FEDERAL_BOSS",
       "prosecutorName": "Solicitor General Vance Sr.",
       "witnessName": "Chief Magistrate Hale",
-      "targetJuryScore": 174,
-      "maxWitnessCredibility": 68,
+      "targetJuryScore": 154,
+      "maxWitnessCredibility": 54,
       "intents": [
         {
           "name": "Federal Indictment",
-          "sweat": 15,
+          "sweat": 11,
           "contempt": 18
         },
         {
           "name": "Sealed Exhibit",
-          "sweat": 12,
+          "sweat": 10,
           "redactCards": 1
         },
         {
           "name": "Gag Filing",
-          "sweat": 13,
+          "sweat": 12,
           "addCurseId": "snc_02"
         }
       ]
@@ -2808,9 +2807,9 @@
     {
       "id": "itm_binder",
       "name": "Thick Binder",
-      "description": "Gain +7 Block.",
+      "description": "Gain +6 Block.",
       "effects": {
-        "block": 7
+        "block": 6
       }
     },
     {
@@ -2824,9 +2823,9 @@
     {
       "id": "itm_subpoena",
       "name": "Pocket Subpoena",
-      "description": "Deal -12 Witness Credibility.",
+      "description": "Break 9 Witness Nerve.",
       "effects": {
-        "witness": -12
+        "witness": -9
       }
     },
     {
@@ -2841,9 +2840,9 @@
     {
       "id": "itm_bagel",
       "name": "Bribe Bagel",
-      "description": "Gain +9 Jury.",
+      "description": "Gain +7 Jury.",
       "effects": {
-        "jury": 9
+        "jury": 7
       }
     },
     {

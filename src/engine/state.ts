@@ -198,7 +198,7 @@ export function getShowmanTierBonus(drama: number): number {
       return 2;
     case 'EXPLOSIVE':
     case 'TOTAL_CIRCUS':
-      return 4;
+      return 3;
   }
 }
 

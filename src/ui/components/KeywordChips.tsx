@@ -41,7 +41,7 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   CRACK: {
     id: 'CRACK',
     label: 'Crack',
-    desc: 'Drop Witness Credibility to 0 for +10 Jury and halved enemy Sweat next turn.',
+    desc: 'Drop Witness Nerve to 0 for +8 Jury and halved enemy Sweat next turn.',
   },
 };
 

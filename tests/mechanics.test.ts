@@ -78,8 +78,8 @@ describe('Core combat mechanics', () => {
     expect(played.state.drama).toBe(100);
     const sho01 = roster.cards.find((c) => c.id === 'sho_01');
     const baseJury = sho01?.effects.jury ?? 0;
-    // Showman tier bonus at 100 is +4 -> rawJury = baseJury + 4 -> floor(rawJury * 1.5)
-    expect(played.state.juryScore).toBe(Math.floor((baseJury + 4) * 1.5));
+    // Showman tier bonus at 100 is +3 -> rawJury = baseJury + 3 -> floor(rawJury * 1.5)
+    expect(played.state.juryScore).toBe(Math.floor((baseJury + 3) * 1.5));
     expect(played.events.some((e) => e.type === 'TOTAL_CIRCUS_TRIGGERED')).toBe(true);
 
     const ended = dispatch(played.state, { type: 'END_TURN' }, roster);
@@ -89,23 +89,23 @@ describe('Core combat mechanics', () => {
     expect(ended.state.drama).toBe(95);
   });
 
-  it('cracks Witness at 0 Credibility (+10 Jury, halves next Sweat attack, then recovers)', () => {
+  it('cracks Witness at 0 Nerve (+8 Jury, halves next Sweat attack, then recovers)', () => {
     const start = setupCombat({
-      witnessCredibility: 7,
-      maxWitnessCredibility: 20,
-      handIds: ['inv_05'], // evidence 1, witness -7, jury 3, contempt 4
+      witnessCredibility: 10,
+      maxWitnessCredibility: 18,
+      handIds: ['inv_05'], // witness -10, evidence 2
     });
     const played = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(played.state.witnessCredibility).toBe(0);
     expect(played.state.witnessBroken).toBe(true);
-    expect(played.state.juryScore).toBe(13); // 10 crack + 3 from inv_05
+    expect(played.state.juryScore).toBe(8); // +8 crack bonus
     expect(played.events.some((e) => e.type === 'WITNESS_CRACKED')).toBe(true);
 
     const ended = dispatch(played.state, { type: 'END_TURN' }, roster);
     const baseSweat = roster.trials[0]?.intents[0]?.sweat ?? 0;
     expect(ended.state.sweat).toBe(Math.floor(baseSweat * 0.5));
     expect(ended.state.witnessBroken).toBe(false);
-    expect(ended.state.witnessCredibility).toBe(20);
+    expect(ended.state.witnessCredibility).toBe(18);
     expect(ended.events.some((e) => e.type === 'WITNESS_RECOVERED')).toBe(true);
   });
 
@@ -114,11 +114,11 @@ describe('Core combat mechanics', () => {
     const noEv = setupCombat({
       evidenceStacks: 0,
       energy: 2,
-      handIds: ['inv_06'], // cost 2, jury 7, witness -5, block 8
+      handIds: ['inv_06'], // cost 1, jury 4, isGotchaPayoff
     });
     const resNoEv = dispatch(noEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(resNoEv.state.juryScore).toBe(7);
-    expect(resNoEv.state.energy).toBe(0);
+    expect(resNoEv.state.juryScore).toBe(4);
+    expect(resNoEv.state.energy).toBe(1);
     expect(resNoEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
 
     // With 3 evidence: consumes all 3 -> +6 bonus Jury (no energy refund)
@@ -129,20 +129,47 @@ describe('Core combat mechanics', () => {
     });
     const resWithEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(resWithEv.state.evidenceStacks).toBe(0);
-    expect(resWithEv.state.juryScore).toBe(13); // 7 + 3*2
-    expect(resWithEv.state.energy).toBe(0); // 2 - 2
+    expect(resWithEv.state.juryScore).toBe(10); // 4 + 3*2
+    expect(resWithEv.state.energy).toBe(1); // 2 - 1
     expect(resWithEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
   });
 
-  it('Subpoena Surprise (inv_09) does NOT self-trigger GOTCHA! from 0 Evidence, and leaves 1 Evidence after', () => {
+  it('Subpoena Surprise (inv_09) does NOT trigger GOTCHA! from 0 Evidence, and grants Block + draws 2 on GOTCHA!', () => {
     const start = setupCombat({
       evidenceStacks: 0,
-      handIds: ['inv_09'], // evidence 1, jury 8, drawOnGotcha 2
+      handIds: ['inv_09'], // cost 1, block 5, drawOnGotcha 2
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(false);
-    expect(res.state.evidenceStacks).toBe(1);
-    expect(res.state.juryScore).toBe(8);
+    expect(res.state.evidenceStacks).toBe(0);
+    expect(res.state.block).toBe(5);
+    expect(res.state.juryScore).toBe(0);
+
+    const withEv = setupCombat({
+      evidenceStacks: 2,
+      handIds: ['inv_09'],
+      drawPile: [
+        { instanceId: 'd1', cardId: 'inv_01' },
+        { instanceId: 'd2', cardId: 'inv_03' },
+      ],
+    });
+    const resEv = dispatch(withEv, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resEv.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
+    expect(resEv.state.block).toBe(5);
+    expect(resEv.state.juryScore).toBe(4); // 2*2
+    expect(resEv.state.hand).toHaveLength(2);
+  });
+
+  it('GOTCHA: Smoking Gun (inv_07) pays +4 Jury per Evidence (2x multiplier)', () => {
+    const start = setupCombat({
+      evidenceStacks: 4,
+      energy: 2,
+      handIds: ['inv_07'], // cost 2, jury 10, gotchaJuryPerEvidence 4
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.events.some((e) => e.type === 'GOTCHA_TRIGGERED')).toBe(true);
+    expect(res.state.evidenceStacks).toBe(0);
+    expect(res.state.juryScore).toBe(26); // 10 + 4*4
   });
 
   it('Contempt >= 100 resets cleanly to 0, increments sanctionsCount, and adds snc_01 to discard', () => {
@@ -185,12 +212,12 @@ describe('Core combat mechanics', () => {
       energy: 2,
       sanctionsCount: 1,
       contempt: 0,
-      handIds: ['cha_09'], // cost 2, jury 12, contempt 50, refundEnergyIfSanctioned 1
+      handIds: ['cha_09'], // cost 2, jury 10, contempt 45, refundEnergyIfSanctioned 1
     });
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.energy).toBe(1); // 2 - 2 + 1
-    expect(res.state.juryScore).toBe(12);
-    expect(res.state.contempt).toBe(50);
+    expect(res.state.juryScore).toBe(10);
+    expect(res.state.contempt).toBe(45);
   });
 
   it('Stonewall Stare (sto_09) converts current Block (after gaining its Block) into Jury score', () => {
@@ -209,7 +236,7 @@ describe('Core combat mechanics', () => {
   });
 
   it('Stonewall revamp supports multiplyBlock, retainBlock, conditional wall bonuses, and block cash-out', () => {
-    // Bury in Paperwork (sto_07): +3 Block then ×2 Block
+    // Bury in Paperwork (sto_07): +5 Block then ×2 Block
     const buryStart = setupCombat({
       archetype: 'STONEWALL',
       block: 7,
@@ -217,10 +244,10 @@ describe('Core combat mechanics', () => {
       handIds: ['sto_07'],
     });
     const buryRes = dispatch(buryStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(buryRes.state.block).toBe(20); // (7 + 3) * 2
+    expect(buryRes.state.block).toBe(24); // (7 + 5) * 2
     expect(buryRes.state.exhaustPile.some((c) => c.cardId === 'sto_07')).toBe(true);
 
-    // Motion to Delay (sto_03): retain ALL unused Block into next turn
+    // Motion to Delay (sto_03): +12 Block, retain ALL unused Block into next turn
     const delayStart = setupCombat({
       archetype: 'STONEWALL',
       block: 10,
@@ -228,26 +255,26 @@ describe('Core combat mechanics', () => {
       handIds: ['sto_03'],
     });
     const afterDelay = dispatch(delayStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(afterDelay.state.block).toBe(16);
+    expect(afterDelay.state.block).toBe(22);
     expect(afterDelay.state.retainAllBlockThisTurn).toBe(true);
     const nextTurn = dispatch(afterDelay.state, { type: 'END_TURN' }, roster);
-    // Trial 1 first intent is 13 Sweat -> 16 - 13 = 3 retained!
-    expect(nextTurn.state.block).toBe(3);
+    // Trial 1 first intent is 8 Sweat -> 22 - 8 = 14 retained!
+    expect(nextTurn.state.block).toBe(14);
     expect(nextTurn.state.retainAllBlockThisTurn).toBe(false);
 
-    // Request Sidebar (sto_02): retain capped unused Block
+    // Request Sidebar (sto_02): +6 Block, retain up to 5 unused Block
     const sidebarStart = setupCombat({
       archetype: 'STONEWALL',
-      block: 20,
+      block: 15,
       energy: 1,
       handIds: ['sto_02'],
     });
     const afterSidebar = dispatch(sidebarStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     const sidebarNext = dispatch(afterSidebar.state, { type: 'END_TURN' }, roster);
-    // 23 - 13 = 10 unused -> capped to 4
-    expect(sidebarNext.state.block).toBe(4);
+    // 21 - 8 = 13 unused -> capped to 5
+    expect(sidebarNext.state.block).toBe(5);
 
-    // Procedural Trap (sto_08): +4 Block, spend all Block -> -1.2× Nerve
+    // Procedural Trap (sto_08): +4 Block, spend all Block -> break Nerve equal to Block (1×)
     const trapStart = setupCombat({
       archetype: 'STONEWALL',
       block: 10,
@@ -257,10 +284,10 @@ describe('Core combat mechanics', () => {
     });
     const trapRes = dispatch(trapStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(trapRes.state.block).toBe(0);
-    expect(trapRes.state.witnessCredibility).toBe(30 - Math.floor(14 * 1.2)); // 30 - 16 = 14
-    expect(trapRes.state.juryScore).toBe(3);
+    expect(trapRes.state.witnessCredibility).toBe(30 - 14); // 30 - 14 = 16
+    expect(trapRes.state.juryScore).toBe(0);
 
-    // Hearsay! (sto_05): 0E attack with Block >= 6 Jury bonus
+    // Hearsay! (sto_05): 0E attack with Block >= 6 Jury bonus (+5)
     const hearsayNo = dispatch(
       setupCombat({ archetype: 'STONEWALL', block: 0, energy: 0, handIds: ['sto_05'] }),
       { type: 'PLAY_CARD', handIndex: 0 },
@@ -268,12 +295,12 @@ describe('Core combat mechanics', () => {
     );
     expect(hearsayNo.state.juryScore).toBe(0);
     const hearsayYes = dispatch(
-      setupCombat({ archetype: 'STONEWALL', block: 4, energy: 0, handIds: ['sto_05'] }),
+      setupCombat({ archetype: 'STONEWALL', block: 6, energy: 0, handIds: ['sto_05'] }),
       { type: 'PLAY_CARD', handIndex: 0 },
       roster,
     );
     expect(hearsayYes.state.block).toBe(6);
-    expect(hearsayYes.state.juryScore).toBe(4);
+    expect(hearsayYes.state.juryScore).toBe(5);
   });
 
   it('Victory takes precedence over Defeat on simultaneous threshold hit', () => {

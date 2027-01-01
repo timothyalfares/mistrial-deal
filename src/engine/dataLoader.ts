@@ -168,6 +168,7 @@ const VALID_EFFECT_KEYS: ReadonlySet<string> = new Set<keyof CardEffects>([
   'energy',
   'nextTurnEnergyPenalty',
   'exhaust',
+  'gotchaJuryPerEvidence',
   'refundEnergyOnGotcha',
   'drawOnGotcha',
   'bonusAtTotalCircus',
