@@ -7,6 +7,7 @@ import { BagModal } from './components/BagModal';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import {
+  BriefcaseIcon,
   FlameIcon,
   FolderIcon,
   GavelIcon,
@@ -830,12 +831,7 @@ export function DocketMapView({
                   setBagOpen(true);
                 }}
               >
-                <img
-                  src={resolveAssetUrl('assets/stop_supply.png')}
-                  alt=""
-                  className="bag-footer-btn__icon"
-                  aria-hidden="true"
-                />
+                <BriefcaseIcon size={14} />
                 <span>
                   Bag {runState.itemSlots.length}/{Math.max(runState.maxItemSlots, runState.itemSlots.length)}
                 </span>

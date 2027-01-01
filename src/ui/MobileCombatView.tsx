@@ -15,7 +15,6 @@ import {
 import type { PlaySfxOptions, SfxId } from '../types/platform';
 import type { EnemyIntent, TrialDefinition } from '../types/trials';
 import { CourtroomAtmosphere } from './components/CourtroomAtmosphere';
-import { resolveAssetUrl } from './assetUrl';
 import { BagModal } from './components/BagModal';
 import { BossTwistBanner } from './components/BossTwistBanner';
 import { BreakingNewsBanner } from './components/BreakingNewsBanner';
@@ -24,6 +23,7 @@ import { EventStamps, type StampItem } from './components/EventStamps';
 import { FloatingPopups } from './components/FloatingPopups';
 import { PrecedentStrip } from './components/PrecedentStrip';
 import {
+  BriefcaseIcon,
   FileStackIcon,
   SparkIcon,
   TrashBinIcon,
@@ -534,23 +534,17 @@ export function MobileCombatView({
             {showBag ? (
               <button
                 type="button"
-                className="pile-btn bag-dock-btn"
+                className="hud-pile"
                 onClick={() => {
                   onPlaySfx?.('modal_open');
                   setDetail('BAG');
                 }}
-                aria-label={`Briefcase bag: ${state.itemSlots.length} of ${Math.max(state.maxItemSlots, state.itemSlots.length)} items`}
+                aria-label={`Briefcase bag, ${state.itemSlots.length} of ${Math.max(state.maxItemSlots, state.itemSlots.length)} items`}
               >
-                <img
-                  src={resolveAssetUrl('assets/stop_supply.png')}
-                  alt=""
-                  className="bag-dock-btn__icon"
-                  aria-hidden="true"
-                />
-                <span className="pile-btn__count tnum">
-                  {state.itemSlots.length}/{Math.max(state.maxItemSlots, state.itemSlots.length)}
-                </span>
-                <span className="pile-btn__label">Bag</span>
+                <BriefcaseIcon size={18} />
+                {state.itemSlots.length > 0 && (
+                  <span className="hud-pile__count tnum">{state.itemSlots.length}</span>
+                )}
               </button>
             ) : (
               <PileButton

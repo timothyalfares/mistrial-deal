@@ -3,8 +3,8 @@ import type { RosterData } from '../engine/dataLoader';
 import { getCardById, getRelicById, upgradeCardDefinition } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
-import { resolveAssetUrl } from './assetUrl';
 import { BagModal } from './components/BagModal';
+import { BriefcaseIcon } from './components/Icons';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
@@ -335,12 +335,7 @@ export function EventView({
                       setBagOpen(true);
                     }}
                   >
-                    <img
-                      src={resolveAssetUrl('assets/stop_supply.png')}
-                      alt=""
-                      className="bag-footer-btn__icon"
-                      aria-hidden="true"
-                    />
+                    <BriefcaseIcon size={14} />
                     <span>
                       Bag {runState.itemSlots.length}/{Math.max(runState.maxItemSlots, runState.itemSlots.length)}
                     </span>
