@@ -206,6 +206,7 @@ export function EndTurnPlate({
   tone,
   fineStingTotal,
   incomingSweat,
+  handPenalties,
   disabled,
   keyHint,
   onClick,
@@ -214,10 +215,14 @@ export function EndTurnPlate({
   fineStingTotal: number;
   /** Total unblocked Sweat if the turn ended now (shown in the lethal state). */
   incomingSweat: number;
+  handPenalties: { contempt: number; drawPenalty: number };
   disabled?: boolean;
   keyHint?: string;
   onClick: () => void;
 }) {
+  const warnings: string[] = [];
+  if (handPenalties.contempt > 0) warnings.push(`+${handPenalties.contempt} Contempt`);
+  if (handPenalties.drawPenalty > 0) warnings.push(`−${handPenalties.drawPenalty} draw`);
   return (
     <button
       type="button"
@@ -229,13 +234,16 @@ export function EndTurnPlate({
       <span className="hud-end-plate__stack">
         <span>{tone === 'lethal' ? 'Order!' : 'End Turn'}</span>
         {tone === 'lethal' ? (
-          <small className="hud-end-plate__warn tnum">−{incomingSweat} Sweat incoming</small>
+          <small className="hud-end-plate__warn tnum">+{incomingSweat} Sweat incoming</small>
         ) : (
           tone === 'fine' && (
-            <small className="hud-end-plate__warn tnum">−{fineStingTotal} Fine</small>
+            <small className="hud-end-plate__warn tnum">+{fineStingTotal} Sweat from Fines</small>
           )
         )}
-        {keyHint && tone !== 'lethal' && (
+        {tone !== 'lethal' && warnings.length > 0 && (
+          <small className="hud-end-plate__warn tnum">{warnings.join(' · ')}</small>
+        )}
+        {keyHint && tone !== 'lethal' && warnings.length === 0 && (
           <small className="hud-end-plate__warn">[{keyHint}]</small>
         )}
       </span>

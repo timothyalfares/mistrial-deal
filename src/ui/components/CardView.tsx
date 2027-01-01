@@ -125,6 +125,8 @@ export const CardView = memo(function CardView({
   const hasAdjustedDrama = preview !== undefined && preview.dramaDelta !== baseDrama;
   const baseEvidence = card.effects.evidence ?? 0;
   const hasAdjustedEvidence = preview !== undefined && preview.evidenceDelta !== baseEvidence;
+  const replay = preview?.repeat;
+  const replayLabel = replay?.phase === 'DEFEAT' ? 'LETHAL REPLAY' : 'SAY IT AGAIN!';
 
   const roleLabel = redacted
     ? 'REDACTED +1E'
@@ -188,17 +190,25 @@ export const CardView = memo(function CardView({
             </span>
           )}
 
-          {gotchaReady && <span className="md-card__alert md-card__alert--gotcha">GOTCHA!</span>}
-          {!gotchaReady && circusActionLabel && (
+          {replay && (
+            <span
+              className="md-card__alert md-card__alert--sanction"
+              title={`Both plays · Jury ${replay.jury} · Block ${replay.block} · Sweat ${replay.sweat} · Final Contempt ${replay.contempt}`}
+            >
+              {replayLabel}
+            </span>
+          )}
+          {!replay && gotchaReady && <span className="md-card__alert md-card__alert--gotcha">GOTCHA!</span>}
+          {!replay && !gotchaReady && circusActionLabel && (
             <span className="md-card__alert md-card__alert--circus">{circusActionLabel}</span>
           )}
-          {!gotchaReady && !circusActionLabel && preview?.willTriggerTotalCircus && (
+          {!replay && !gotchaReady && !circusActionLabel && preview?.willTriggerTotalCircus && (
             <span className="md-card__alert md-card__alert--circus">→CIRCUS!</span>
           )}
-          {!gotchaReady && !circusActionLabel && !preview?.willTriggerTotalCircus && preview?.willTriggerSanction && (
+          {!replay && !gotchaReady && !circusActionLabel && !preview?.willTriggerTotalCircus && preview?.willTriggerSanction && (
             <span className="md-card__alert md-card__alert--sanction">SANCTION</span>
           )}
-          {!gotchaReady && !circusActionLabel && preview?.willCrackWitness && (
+          {!replay && !gotchaReady && !circusActionLabel && preview?.willCrackWitness && (
             <span className="md-card__alert md-card__alert--crack">CRACKS!</span>
           )}
         </div>

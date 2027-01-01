@@ -150,7 +150,7 @@ In addition to `cards`, `sanctionCards`, `relics`, and baseline `trials`, `docs/
    - If `contempt >= 100`:
      - `sanctionsCount += 1`, `contempt = 0` (clean reset, no overflow).
      - Mint new `snc_01` (*Contempt Fine*) `CardInstance` and push to `discardPile`; emit `SANCTION_ISSUED`.
-     - If `hasRelic('rel_09')` (*Shredded Receipt*): gain `+4` Jury (amplified by `TOTAL_CIRCUS` if `drama === 100`).
+     - *Shredded Receipt* (`rel_09`) repeats the card for 0 Energy after it directly triggers a Sanction and leaves the trial active. This can happen once per turn. The original card stays out of draw and discard until both plays finish.
      - If `hasRelic('rel_19')` (*Judge's Cold Coffee*): gain `+1` Evidence and heal `2` Sweat.
    - If `effects.refundEnergyIfSanctioned` and `sanctionsCount > 0`: `energy += effects.refundEnergyIfSanctioned`.
 7. **Evidence & `GOTCHA!` Resolution:**

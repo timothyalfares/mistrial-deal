@@ -232,8 +232,8 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     // Halved sweat: 15, rel_19 heals 2 -> 13, CIRCUS_BENCH skips Mistrial Deal bailout!
     expect(res.state.sweat).toBe(13);
     expect(res.state.evidenceStacks).toBe(1);
-    // rel_09 (+4) + jury_chaos_lovers (+4) = +8 Jury (drama cooled to 0 first)
-    expect(res.state.juryScore).toBe(8);
+    expect(res.state.juryScore).toBe(4); // Hungover Night-Shift only
+    expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.activeLog.at(-1)).toContain('Target +24 Jury.');
   });
 
@@ -270,8 +270,8 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     expect(res.state.sanctionsCount).toBe(1);
     // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    // 45 + 11 + rel_09 (+4) + jury_chaos_lovers (+4) = 60
-    expect(res.state.juryScore).toBe(60);
+    expect(res.state.juryScore).toBe(56); // 45 + 7 from the card + 4 from the jury profile
+    expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.drama).toBe(35);
   });
 });

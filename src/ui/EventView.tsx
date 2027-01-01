@@ -3,6 +3,7 @@ import type { RosterData } from '../engine/dataLoader';
 import { getCardById, getRelicById, upgradeCardDefinition } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
+import { ItemRewardChoices } from './components/ItemRewardChoices';
 import { BagModal } from './components/BagModal';
 import { BriefcaseIcon } from './components/Icons';
 import { DeckViewerModal } from './components/DeckViewerModal';
@@ -19,6 +20,7 @@ interface EventViewProps {
   onPurgeCard: (deckIndex: number) => void;
   onUpgradeCard: (deckIndex: number) => void;
   onDismissResult: () => void;
+  onResolveItem: (replaceSlotIndex: number | null) => void;
   onSkip: () => void;
   onPlaySfx?: (sfxId: 'ui_click' | 'card_focus' | 'modal_open') => void;
 }
@@ -32,6 +34,7 @@ export function EventView({
   onPurgeCard,
   onUpgradeCard,
   onDismissResult,
+  onResolveItem,
   onSkip,
   onPlaySfx,
 }: EventViewProps) {
@@ -161,19 +164,30 @@ export function EventView({
                   />
                 </div>
               )}
-              <button
-                type="button"
-                className={`btn ${
-                  eventResult.tone === 'BAD'
-                    ? 'btn--crimson'
-                    : eventResult.tone === 'GOOD'
-                      ? 'btn--gold'
-                      : ''
-                }`}
-                onClick={onDismissResult}
-              >
-                {eventResult.pendingPurge ? 'Shred 1 Card →' : 'Continue to Docket →'}
-              </button>
+              {eventResult.itemOfferId ? (
+                <ItemRewardChoices
+                  itemId={eventResult.itemOfferId}
+                  itemSlots={runState.itemSlots}
+                  maxItemSlots={runState.maxItemSlots}
+                  roster={roster}
+                  onPack={(slotIndex) => onResolveItem(slotIndex ?? runState.itemSlots.length)}
+                  onLeave={() => onResolveItem(null)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className={`btn ${
+                    eventResult.tone === 'BAD'
+                      ? 'btn--crimson'
+                      : eventResult.tone === 'GOOD'
+                        ? 'btn--gold'
+                        : ''
+                  }`}
+                  onClick={onDismissResult}
+                >
+                  {eventResult.pendingPurge ? 'Shred 1 Card →' : 'Continue to Docket →'}
+                </button>
+              )}
             </div>
           ) : showUpgradeMode ? (
             <>

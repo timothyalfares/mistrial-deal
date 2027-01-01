@@ -286,7 +286,7 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     const cha2 = dispatch(cha1, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     expect(cha2.sanctionsCount).toBe(1);
     expect(cha2.energy).toBe(1); // 4 - 3 - 1 + 1 refund on Sanction
-    expect(cha2.juryScore).toBe(17); // 7 Insult + 6 Contempt as Art + 4 rel_09 Shredded Receipt
+    expect(cha2.juryScore).toBe(20); // 7 Insult twice + 6 Contempt as Art
     const chaPlaySanction = dispatch(
       {
         ...cha2,

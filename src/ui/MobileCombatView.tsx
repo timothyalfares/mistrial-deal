@@ -4,7 +4,7 @@ import { getInstanceCardDef, getRelicById } from '../engine/dataLoader';
 import {
   type IntentPreview,
   getWitnessCrackBonus,
-  previewUnplayedFinesSweat,
+  type previewEndTurnOutcome,
 } from '../engine/preview';
 import type { CombatEvent, CombatState } from '../engine/state';
 import {
@@ -69,6 +69,7 @@ interface MobileCombatViewProps {
   trial: TrialDefinition;
   nextIntent: EnemyIntent | undefined;
   intentPreview: IntentPreview | null;
+  endTurnPreview: ReturnType<typeof previewEndTurnOutcome>;
   witnessQuote: string;
   latestBanner: string;
   stamps: StampItem[];
@@ -107,6 +108,7 @@ export function MobileCombatView({
   trial,
   nextIntent,
   intentPreview,
+  endTurnPreview,
   witnessQuote,
   stamps,
   hasImpact: _hasImpact,
@@ -184,9 +186,7 @@ export function MobileCombatView({
   const crackBonus = getWitnessCrackBonus(state);
   const dramaBadge = getDramaTierBadge(state.drama, state.archetype);
   const dramaHeat = Math.min(1, state.drama / 100).toFixed(2);
-  const fineStingTotal = previewUnplayedFinesSweat(state, roster);
-  const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
-  const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
+  const { incomingSweat: endTurnSweatRisk, isLethal: isLethalTurn, finesSweat: fineStingTotal } = endTurnPreview;
 
   const hasGotchaPayoffInHand = state.hand.some((inst) => {
     const card = getInstanceCardDef(roster, inst);
@@ -483,7 +483,7 @@ export function MobileCombatView({
             <SweatBar
               sweat={state.sweat}
               maxSweat={state.maxSweat}
-              model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
+              model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
               bump={meterBump.sweat}
               compact
               onClick={() => {
@@ -561,6 +561,7 @@ export function MobileCombatView({
               tone={endTurnTone(isLethalTurn, fineStingTotal)}
               fineStingTotal={fineStingTotal}
               incomingSweat={endTurnSweatRisk}
+              handPenalties={endTurnPreview.handPenalties}
               disabled={!isPlayerTurn}
               onClick={onEndTurn}
             />

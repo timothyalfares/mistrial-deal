@@ -1237,7 +1237,7 @@
     {
       "id": "rel_09",
       "name": "Shredded Receipt",
-      "effect": "Whenever a Sanction triggers, gain +4 Jury score.",
+      "effect": "Once per turn, when a card pushes Contempt to 100, automatically play it again for free.",
       "archetype": "CHAOS_GREMLIN"
     },
     {

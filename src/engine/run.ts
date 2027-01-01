@@ -127,6 +127,7 @@ export interface RunEventResult {
   chips: string[];
   pendingPurge?: boolean;
   grantedCardId?: string;
+  itemOfferId?: string | null;
 }
 
 export interface RunEventOption {
@@ -202,6 +203,7 @@ export type RunAction =
   | { type: 'PICK_BOSS_RELIC'; relicId: string }
   | { type: 'SKIP_BOSS_RELIC' }
   | { type: 'CHOOSE_EVENT_OPTION'; optionId: string }
+  | { type: 'RESOLVE_EVENT_ITEM'; replaceSlotIndex: number | null }
   | { type: 'PURGE_CARD'; deckIndex: number }
   | { type: 'UPGRADE_CARD'; deckIndex: number }
   | { type: 'DISMISS_EVENT_RESULT' }
@@ -1058,9 +1060,16 @@ function applyRelicAcquisition(
   relicId: string,
   roster: RosterData,
 ): { relicIds: string[]; maxItemSlots: number; itemSlots: string[]; rngState: number; bonusItemId: string | null } {
-  const relicIds = state.relicIds.includes(relicId)
-    ? state.relicIds
-    : [...state.relicIds, relicId];
+  if (state.relicIds.includes(relicId)) {
+    return {
+      relicIds: state.relicIds,
+      maxItemSlots: state.maxItemSlots,
+      itemSlots: state.itemSlots,
+      rngState: state.rngState,
+      bonusItemId: null,
+    };
+  }
+  const relicIds = [...state.relicIds, relicId];
   let maxItemSlots = state.maxItemSlots;
   let itemSlots = state.itemSlots;
   let rngState = state.rngState;
@@ -1077,6 +1086,13 @@ function applyRelicAcquisition(
     }
   }
   return { relicIds, maxItemSlots, itemSlots, rngState, bonusItemId };
+}
+
+function packItem(state: RunState, itemId: string, replaceSlotIndex?: number): string[] | null {
+  if (state.itemSlots.length < state.maxItemSlots) return [...state.itemSlots, itemId];
+  if (replaceSlotIndex === undefined || !Number.isInteger(replaceSlotIndex) ||
+      replaceSlotIndex < 0 || replaceSlotIndex >= state.itemSlots.length) return null;
+  return state.itemSlots.map((id, index) => index === replaceSlotIndex ? itemId : id);
 }
 
 const MAX_GOTCHA_PER_RUN = 2;
@@ -1971,6 +1987,9 @@ function resolveCourthouseOutcome(
   let maxSweat = state.maxSweat;
   let sweat = state.sweat;
   let relicIds = state.relicIds;
+  let maxItemSlots = state.maxItemSlots;
+  let itemSlots = state.itemSlots;
+  let itemOfferId: string | null = null;
   let deckCardIds = state.deckCardIds;
   let upgradedDeckIndices = state.upgradedDeckIndices;
   const chips: string[] = [];
@@ -2017,30 +2036,34 @@ function resolveCourthouseOutcome(
     rngState = unowned.nextState;
     const picked = unowned.value[0];
     if (picked !== undefined) {
-      relicIds = [...relicIds, picked];
+      const acquired = applyRelicAcquisition({ ...state, relicIds, rngState }, picked, roster);
+      ({ relicIds, maxItemSlots, itemSlots, rngState } = acquired);
       const def = roster.relics.find((r) => r.id === picked);
       chips.push(`Stash: ${def?.name ?? picked}`);
       events.push({ type: 'RELIC_ACQUIRED', relicId: picked });
+      if (acquired.bonusItemId) events.push({ type: 'ITEM_ACQUIRED', itemId: acquired.bonusItemId });
     } else {
       maxSweat += 5;
       chips.push('+5 Max Sweat');
     }
   }
 
-  let itemSlots = state.itemSlots;
   if (
     !state.act1Only &&
     outcome.grantRandomItem &&
-    roster.items.length > 0 &&
-    itemSlots.length < state.maxItemSlots
+    roster.items.length > 0
   ) {
     const rolledItem = rollRandomItemId(roster, rngState);
     rngState = rolledItem.nextRngState;
     if (rolledItem.itemId) {
-      itemSlots = [...itemSlots, rolledItem.itemId];
-      const def = roster.items.find((i) => i.id === rolledItem.itemId);
-      chips.push(`Item: ${def?.name ?? rolledItem.itemId}`);
-      events.push({ type: 'ITEM_ACQUIRED', itemId: rolledItem.itemId });
+      if (itemSlots.length < maxItemSlots) {
+        itemSlots = [...itemSlots, rolledItem.itemId];
+        const def = roster.items.find((i) => i.id === rolledItem.itemId);
+        chips.push(`Item: ${def?.name ?? rolledItem.itemId}`);
+        events.push({ type: 'ITEM_ACQUIRED', itemId: rolledItem.itemId });
+      } else {
+        itemOfferId = rolledItem.itemId;
+      }
     }
   }
 
@@ -2101,6 +2124,7 @@ function resolveCourthouseOutcome(
     chips,
     ...(pendingPurge ? { pendingPurge: true } : {}),
     ...(grantedCardId !== undefined ? { grantedCardId } : {}),
+    ...(itemOfferId ? { itemOfferId } : {}),
   };
 
   events.push({
@@ -2116,6 +2140,7 @@ function resolveCourthouseOutcome(
       sweat,
       maxSweat,
       relicIds,
+      maxItemSlots,
       itemSlots,
       deckCardIds,
       upgradedDeckIndices,
@@ -2542,18 +2567,8 @@ function dispatchRunInner(
         return { state, events: [], combatEvents: [] };
       }
       const itemId = state.draftItemOffer;
-      const nextSlots = [...state.itemSlots];
-      if (nextSlots.length < state.maxItemSlots) {
-        nextSlots.push(itemId);
-      } else if (
-        action.replaceSlotIndex !== undefined &&
-        action.replaceSlotIndex >= 0 &&
-        action.replaceSlotIndex < nextSlots.length
-      ) {
-        nextSlots[action.replaceSlotIndex] = itemId;
-      } else {
-        return { state, events: [], combatEvents: [] };
-      }
+      const nextSlots = packItem(state, itemId, action.replaceSlotIndex);
+      if (!nextSlots) return { state, events: [], combatEvents: [] };
       return {
         state: {
           ...state,
@@ -2668,61 +2683,52 @@ function dispatchRunInner(
       };
     }
 
-    case 'PICK_DRAFT_CARD': {
-      if (state.phase !== 'DRAFT' || !state.draftOffer.includes(action.cardId)) {
+    case 'PICK_DRAFT_CARD':
+    case 'SKIP_DRAFT': {
+      if (state.phase !== 'DRAFT' || state.draftItemOffer !== null) {
         return { state, events: [], combatEvents: [] };
       }
-      const card = getCardById(roster, action.cardId);
-      const nodeId = state.currentNodeId ?? '';
-      const autoRelicId = state.draftRelicOffer;
-      const relicIds =
-        autoRelicId !== null && !state.relicIds.includes(autoRelicId)
-          ? [...state.relicIds, autoRelicId]
-          : state.relicIds;
-      const events: RunEvent[] = [];
-      if (autoRelicId !== null) {
-        events.push({ type: 'RELIC_ACQUIRED', relicId: autoRelicId });
+      if (action.type === 'PICK_DRAFT_CARD' && !state.draftOffer.includes(action.cardId)) {
+        return { state, events: [], combatEvents: [] };
       }
-      events.push({ type: 'CARD_DRAFTED', cardId: card.id });
-      const runLog =
-        autoRelicId !== null
-          ? [...state.runLog, `Claimed bonus stash: ${autoRelicId}.`, `Drafted ${card.name}.`]
-          : [...state.runLog, `Drafted ${card.name}.`];
+      const card = action.type === 'PICK_DRAFT_CARD' ? getCardById(roster, action.cardId) : null;
+      const next = state.draftRelicOffer === null
+        ? { state, events: [] }
+        : dispatchRunInner(state, { type: 'CLAIM_DRAFT_RELIC' }, roster);
       return {
         state: {
-          ...advanceNodeCompleted(state, nodeId),
-          deckCardIds: [...state.deckCardIds, card.id],
-          relicIds,
-          runLog,
+          ...advanceNodeCompleted(next.state, state.currentNodeId ?? ''),
+          deckCardIds: card ? [...state.deckCardIds, card.id] : state.deckCardIds,
+          runLog: [...next.state.runLog, card ? `Drafted ${card.name}.` : 'Skipped card draft.'],
         },
-        events,
+        events: card ? [...next.events, { type: 'CARD_DRAFTED', cardId: card.id }] : next.events,
         combatEvents: [],
       };
     }
 
-    case 'SKIP_DRAFT': {
-      if (state.phase !== 'DRAFT') {
+    case 'RESOLVE_EVENT_ITEM': {
+      const itemId = state.eventResult?.itemOfferId;
+      if (state.phase !== 'EVENT' || !state.eventResult || !itemId) {
         return { state, events: [], combatEvents: [] };
       }
-      const nodeId = state.currentNodeId ?? '';
-      const autoRelicId = state.draftRelicOffer;
-      const relicIds =
-        autoRelicId !== null && !state.relicIds.includes(autoRelicId)
-          ? [...state.relicIds, autoRelicId]
-          : state.relicIds;
-      const events: RunEvent[] =
-        autoRelicId !== null ? [{ type: 'RELIC_ACQUIRED', relicId: autoRelicId }] : [];
-      const runLog =
-        autoRelicId !== null
-          ? [...state.runLog, `Claimed bonus stash: ${autoRelicId}.`, 'Skipped card draft.']
-          : [...state.runLog, 'Skipped card draft.'];
+      const itemSlots = action.replaceSlotIndex === null
+        ? state.itemSlots
+        : packItem(state, itemId, action.replaceSlotIndex);
+      if (!itemSlots) return { state, events: [], combatEvents: [] };
+      const accepted = action.replaceSlotIndex !== null;
       return {
         state: {
-          ...advanceNodeCompleted(state, nodeId),
-          relicIds,
-          runLog,
+          ...state,
+          itemSlots,
+          eventResult: {
+            ...state.eventResult,
+            itemOfferId: null,
+            chips: [...state.eventResult.chips, accepted
+              ? `Packed: ${roster.items.find((item) => item.id === itemId)?.name ?? itemId}`
+              : 'Left the item'],
+          },
         },
-        events,
+        events: accepted ? [{ type: 'ITEM_ACQUIRED', itemId }] : [],
         combatEvents: [],
       };
     }
@@ -2781,6 +2787,23 @@ function dispatchRunInner(
       if (option.opensUpgrade) {
         return {
           state: { ...state, upgradeMode: true, purgeMode: false },
+          events: [],
+          combatEvents: [],
+        };
+      }
+
+      if (option.itemId !== undefined && state.itemSlots.length >= state.maxItemSlots) {
+        return {
+          state: {
+            ...state,
+            eventResult: {
+              title: 'Briefcase Full',
+              summary: 'Swap an item or leave the new one behind.',
+              tone: 'NEUTRAL',
+              chips: [],
+              itemOfferId: option.itemId,
+            },
+          },
           events: [],
           combatEvents: [],
         };
@@ -2878,7 +2901,7 @@ function dispatchRunInner(
     }
 
     case 'DISMISS_EVENT_RESULT': {
-      if (state.phase !== 'EVENT' || state.eventResult === null) {
+      if (state.phase !== 'EVENT' || state.eventResult === null || state.eventResult.itemOfferId) {
         return { state, events: [], combatEvents: [] };
       }
       if (state.eventResult.pendingPurge) {
@@ -2902,7 +2925,7 @@ function dispatchRunInner(
     }
 
     case 'SKIP_EVENT': {
-      if (state.phase !== 'EVENT') {
+      if (state.phase !== 'EVENT' || state.eventResult?.itemOfferId) {
         return { state, events: [], combatEvents: [] };
       }
       const nodeId = state.currentNodeId ?? '';

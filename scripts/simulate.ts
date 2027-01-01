@@ -1,11 +1,12 @@
-import { getCardById, getInstanceCardDef, loadRosterData } from '../src/engine/dataLoader';
+import { getCardById, getInstanceCardDef, getTrialById, loadRosterData } from '../src/engine/dataLoader';
 import { assertCombatInvariants } from '../src/engine/invariants';
 import {
-  previewCardOutcome,
+  previewHandCardOutcome,
+  previewEndTurnOutcome,
   previewEnemyIntent,
-  previewUnplayedFinesSweat,
 } from '../src/engine/preview';
 import { dispatch } from '../src/engine/reducer';
+import { canCutMistrialDeal } from '../src/engine/resolver';
 import { getEffectiveCardCost } from '../src/engine/relics';
 import {
   assertRunInvariants,
@@ -27,6 +28,7 @@ type BotMode = 'GREEDY' | 'SMART';
 interface RunReport {
   won: boolean;
   reachedAct2: boolean;
+  unfinished: boolean;
   trialsWon: number;
   turns: number;
   diedAtTrial: number | null;
@@ -146,21 +148,18 @@ function getIncomingSweatNow(state: CombatState): {
   totalRisk: number;
   isLethal: boolean;
 } {
-  const intent =
-    state.witnessIntents.length > 0
-      ? state.witnessIntents[state.intentIndex % state.witnessIntents.length]
-      : undefined;
+  const intents = state.witnessIntents.length > 0
+    ? state.witnessIntents
+    : getTrialById(roster, state.trialId).intents;
+  const intent = intents[state.intentIndex % intents.length];
   const preview = intent ? previewEnemyIntent(state, intent) : null;
-  const finesSting = previewUnplayedFinesSweat(state, roster);
-  const unblocked = preview?.unblocked ?? 0;
-  const baseSweat = preview?.baseSweat ?? 0;
-  const totalRisk = unblocked + finesSting;
+  const endTurn = previewEndTurnOutcome(state, roster);
   return {
-    unblocked,
-    baseSweat,
-    finesSting,
-    totalRisk,
-    isLethal: totalRisk > 0 && state.sweat + totalRisk >= state.maxSweat,
+    unblocked: preview?.unblocked ?? 0,
+    baseSweat: preview?.baseSweat ?? 0,
+    finesSting: endTurn.finesSweat,
+    totalRisk: endTurn.incomingSweat,
+    isLethal: endTurn.isLethal,
   };
 }
 
@@ -176,7 +175,7 @@ function pickSmartCardIndex(state: CombatState): number {
     .map((inst, idx) => {
       const card = getInstanceCardDef(roster, inst);
       const cost = getEffectiveCardCost(state, card, inst);
-      const preview = previewCardOutcome(state, card, inst);
+      const preview = previewHandCardOutcome(state, card, idx, roster);
       return { inst, idx, card, cost, preview };
     })
     .filter((entry) => entry.cost <= state.energy);
@@ -185,7 +184,9 @@ function pickSmartCardIndex(state: CombatState): number {
 
   // 1. Immediate Victory-First lethal check!
   const lethalWin = playable
-    .filter((e) => e.preview.finalJury >= remainingJury)
+    .filter((e) => e.preview.repeat
+      ? e.preview.repeat.phase === 'VICTORY'
+      : e.preview.finalJury >= remainingJury)
     .sort((a, b) => b.preview.finalJury - a.preview.finalJury)[0];
   if (lethalWin) return lethalWin.idx;
 
@@ -206,12 +207,13 @@ function pickSmartCardIndex(state: CombatState): number {
   for (const e of playable) {
     const { card, cost, preview } = e;
     const fx = card.effects;
+    if (preview.repeat?.phase === 'DEFEAT') continue;
     let score = 0;
 
     // Contempt Fine (SANCTION): play if it saves meaningful Sweat (especially near lethal / CIRCUS)
     if (card.type === 'SANCTION') {
       const playSweat = Math.max(0, fx.sweat ?? 0);
-      const unplayedBase = fx.unplayedEndOfTurnSweat ?? 3;
+      const unplayedBase = fx.unplayedEndOfTurnSweat ?? 0;
       const unplayedSting = state.drama === 100 ? Math.ceil(unplayedBase * 1.5) : unplayedBase;
       const netSaved = unplayedSting - playSweat;
       if (state.sweat + playSweat >= state.maxSweat && !risk.isLethal) {
@@ -229,7 +231,7 @@ function pickSmartCardIndex(state: CombatState): number {
     }
 
     // Avoid self-KO cards when not winning this turn
-    const sweatCost = Math.max(0, fx.sweat ?? 0);
+    const sweatCost = Math.max(0, preview.repeat?.sweat ?? fx.sweat ?? 0);
     if (sweatCost > 0 && state.sweat + sweatCost >= state.maxSweat) {
       continue;
     }
@@ -243,10 +245,10 @@ function pickSmartCardIndex(state: CombatState): number {
 
     // Effective useful block (stops over-valuing past incoming damage unless Folded Note / Stare)
     const dramaBlock = fx.blockFromDramaRatio ? Math.floor(state.drama * fx.blockFromDramaRatio) : 0;
-    const blockGained =
-      Math.max(0, fx.block ?? 0) +
-      dramaBlock +
-      Math.max(0, fx.blockPerSanction ?? 0) * state.sanctionsCount;
+    const blockGained = preview.repeat
+      ? Math.max(0, preview.repeat.block)
+      : Math.max(0, fx.block ?? 0) + dramaBlock +
+        Math.max(0, fx.blockPerSanction ?? 0) * state.sanctionsCount;
     const neededBlock = Math.max(0, risk.unblocked);
     const usefulBlock = Math.min(blockGained, neededBlock);
     const excessBlock = Math.max(0, blockGained - neededBlock);
@@ -269,7 +271,7 @@ function pickSmartCardIndex(state: CombatState): number {
 
     // Exact jury gain from preview (includes Drama, Snooze T3, Judge Rush, Jury Profile, GOTCHA!)
     const juryUrgency = remainingJury <= 24 ? 3.8 : remainingJury <= 45 ? 3.0 : 2.6;
-    score += preview.finalJury * juryUrgency;
+    score += (preview.repeat?.jury ?? preview.finalJury) * juryUrgency;
 
     // Witness Crack halves incoming Sweat + grants +10/+15 Jury!
     if (preview.willCrackWitness) {
@@ -309,7 +311,9 @@ function pickSmartCardIndex(state: CombatState): number {
       fx.sweatCoolFromDramaRatio && state.drama > 0
         ? Math.floor(state.drama * fx.sweatCoolFromDramaRatio)
         : 0;
-    const totalCool = (fx.sweat && fx.sweat < 0 ? Math.abs(fx.sweat) : 0) + dramaCool;
+    const totalCool = preview.repeat
+      ? Math.max(0, -preview.repeat.sweat)
+      : (fx.sweat && fx.sweat < 0 ? Math.abs(fx.sweat) : 0) + dramaCool;
     if (totalCool > 0 && state.sweat > 0) {
       const actualHeal = Math.min(state.sweat, totalCool);
       score += actualHeal * (risk.isLethal ? 8 : state.sweat >= state.maxSweat * 0.4 ? 4.8 : 2.2);
@@ -589,22 +593,14 @@ function runFullDraftedRun(
   let { state } = createRunState(roster, { seed, archetype, difficulty });
   let guard = 0;
   let mistrialDeals = 0;
-  let sanctionsTotal = 0;
-  let lastCombatTrialId: string | null = null;
-  let lastCombatSanctions = 0;
   let neutralPicks = 0;
   let draftChoices = 0;
 
   while (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && guard < 700) {
     guard += 1;
     assertRunInvariants(state);
-
     if (state.phase === 'COMBAT' && state.activeCombat) {
-      if (lastCombatTrialId !== state.activeCombat.trialId) {
-        sanctionsTotal += lastCombatSanctions;
-        lastCombatTrialId = state.activeCombat.trialId;
-      }
-      lastCombatSanctions = state.activeCombat.sanctionsCount;
+      assertCombatInvariants(state.activeCombat, state.deckCardIds.length);
     }
 
     if (state.phase === 'MAP') {
@@ -649,10 +645,9 @@ function runFullDraftedRun(
         const fx = card.effects;
         return (fx.block ?? 0) > 0 || (fx.blockFromDramaRatio ?? 0) > 0 || (fx.sweat ?? 0) < 0 || (fx.sweatCoolFromDramaRatio ?? 0) > 0;
       });
-      const dealThreshold = bot === 'SMART' ? 0.72 : 0.72;
+      const dealThreshold = 0.72;
       const shouldDeal =
-        !c.mistrialDealUsed &&
-        c.energy >= 2 &&
+        canCutMistrialDeal(c) &&
         (bot === 'SMART'
           ? (risk.isLethal && !hasPlayableDefense) ||
             (c.sweat >= Math.ceil(c.maxSweat * dealThreshold) &&
@@ -735,7 +730,9 @@ function runFullDraftedRun(
         state = dispatchRun(state, { type: 'SKIP_DRAFT' }, roster).state;
       }
     } else if (state.phase === 'EVENT') {
-      if (state.eventResult !== null) {
+      if (state.eventResult?.itemOfferId) {
+        state = dispatchRun(state, { type: 'RESOLVE_EVENT_ITEM', replaceSlotIndex: null }, roster).state;
+      } else if (state.eventResult !== null) {
         state = dispatchRun(state, { type: 'DISMISS_EVENT_RESULT' }, roster).state;
       } else if (state.purgeMode) {
         const idx =
@@ -780,11 +777,13 @@ function runFullDraftedRun(
     }
   }
 
-  sanctionsTotal += lastCombatSanctions;
-  const lost = state.phase !== 'RUN_VICTORY';
+  assertRunInvariants(state);
+  if (state.activeCombat) assertCombatInvariants(state.activeCombat, state.deckCardIds.length);
+  const lost = state.phase === 'RUN_DEFEAT';
   return {
     won: state.phase === 'RUN_VICTORY',
     reachedAct2: state.act === 2,
+    unfinished: !lost && state.phase !== 'RUN_VICTORY',
     trialsWon: state.trialsWon,
     turns: state.totalTurns,
     diedAtTrial: lost ? state.trialsWon + 1 : null,
@@ -792,7 +791,8 @@ function runFullDraftedRun(
     upgrades: state.upgradedDeckIndices.length,
     sweatAtEnd: state.sweat,
     mistrialDeals,
-    sanctionsTotal,
+    sanctionsTotal: state.totalSanctions +
+      (state.phase === 'COMBAT' ? (state.activeCombat?.sanctionsCount ?? 0) : 0),
     deckSizeEnd: state.deckCardIds.length,
     neutralPicks,
     draftChoices,
@@ -805,7 +805,7 @@ function runFullDraftedRun(
 function summarizeRunSuite(label: string, bot: BotMode, difficulty: 'STANDARD' | 'SUPREME') {
   console.log(`\n${label}`);
   console.log('-------------------------------------------------------------------------------------------------');
-  console.log('Archetype      | Act1% | Win%  | Avg Trials | Avg Turns | Avg Deck | Sanct | Deaths [T1..T8]');
+  console.log('Archetype      | Act1% | Win%  | Avg Trials | Avg Turns | Avg Deck | Sanct | Unfinished | Deaths by trial');
   console.log('-------------------------------------------------------------------------------------------------');
   const judgeDeaths = new Map<string, number>();
   const witnessDeaths = new Map<string, number>();
@@ -817,27 +817,30 @@ function summarizeRunSuite(label: string, bot: BotMode, difficulty: 'STANDARD' |
     let turnsSum = 0;
     let deckSum = 0;
     let sanctSum = 0;
-    const deathBuckets = [0, 0, 0, 0, 0, 0, 0, 0];
+    let unfinished = 0;
+    const deathBuckets = new Map<number, number>();
 
     for (let s = 1; s <= RUNS_PER_ARCH; s++) {
       const r = runFullDraftedRun(s * 2027, archetype, bot, difficulty);
+      if (r.unfinished) unfinished += 1;
       if (r.won) wins += 1;
       if (r.reachedAct2 || r.won) act1Clears += 1;
       trialsSum += r.trialsWon;
       turnsSum += r.turns;
       deckSum += r.deckSizeEnd;
       sanctSum += r.sanctionsTotal;
-      if (r.diedAtTrial !== null && r.diedAtTrial >= 1 && r.diedAtTrial <= 8) {
-        deathBuckets[r.diedAtTrial - 1]! += 1;
+      if (r.diedAtTrial !== null) {
+        deathBuckets.set(r.diedAtTrial, (deathBuckets.get(r.diedAtTrial) ?? 0) + 1);
       }
       if (r.judgeAtLoss) judgeDeaths.set(r.judgeAtLoss, (judgeDeaths.get(r.judgeAtLoss) ?? 0) + 1);
       if (r.witnessAtLoss)
         witnessDeaths.set(r.witnessAtLoss, (witnessDeaths.get(r.witnessAtLoss) ?? 0) + 1);
     }
 
-    const bucketStr = deathBuckets.map((n) => String(n).padStart(2)).join(' ');
+    const bucketStr = [...deathBuckets].sort(([a], [b]) => a - b)
+      .map(([trial, count]) => `T${trial}=${count}`).join(' ');
     console.log(
-      `${archetype.padEnd(14)} | ${`${Math.round((act1Clears / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | ${(deckSum / RUNS_PER_ARCH).toFixed(1).padStart(8)} | ${(sanctSum / RUNS_PER_ARCH).toFixed(1).padStart(5)} | [${bucketStr}]`,
+      `${archetype.padEnd(14)} | ${`${Math.round((act1Clears / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${`${Math.round((wins / RUNS_PER_ARCH) * 100)}%`.padStart(4)}  | ${(trialsSum / RUNS_PER_ARCH).toFixed(2).padStart(10)} | ${(turnsSum / RUNS_PER_ARCH).toFixed(1).padStart(9)} | ${(deckSum / RUNS_PER_ARCH).toFixed(1).padStart(8)} | ${(sanctSum / RUNS_PER_ARCH).toFixed(1).padStart(5)} | ${String(unfinished).padStart(10)} | ${bucketStr || 'none'}`,
     );
   }
   const topOf = (m: Map<string, number>) =>
@@ -890,4 +893,4 @@ summarizeRunSuite('SUPREME — Greedy Bot (200 runs/archetype)', 'GREEDY', 'SUPR
 summarizeRunSuite('SUPREME — Smart Bot (200 runs/archetype, intent+sequencing+Neutral+skip)', 'SMART', 'SUPREME');
 
 console.log('-----------------------------------------------------------------------------------------');
-console.log('All simulation runs completed with zero invariant violations.');
+console.log('Simulation finished with zero invariant violations. Unfinished runs are reported separately.');

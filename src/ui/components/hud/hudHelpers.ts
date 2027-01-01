@@ -24,11 +24,11 @@ export function sweatRing(
   sweat: number,
   maxSweat: number,
   incomingSweat = 0,
+  lethal = maxSweat > 0 && incomingSweat > 0 && sweat + incomingSweat >= maxSweat,
 ): RingModel {
   const pct = clampPct(sweat, maxSweat);
   const projectedVal = Math.max(sweat, sweat + Math.max(0, incomingSweat));
   const projectedPct = clampPct(projectedVal, maxSweat);
-  const lethal = maxSweat > 0 && incomingSweat > 0 && sweat + incomingSweat >= maxSweat;
   return {
     fraction: pct / 100,
     projectedFraction: projectedPct / 100,

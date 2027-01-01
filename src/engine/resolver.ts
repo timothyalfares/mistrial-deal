@@ -1,16 +1,22 @@
+import type { CardInstance } from '../types/cards';
 import type { BossTwistId } from '../types/trials';
 import {
   computeBaseEnemySweat,
+  computeFineSweat,
+  getTweedWitnessDamage,
+  getUnplayedHandPenalties,
+  isTotalCircusBonusActive,
   computeMistrialDealTerms,
   computeShowmanTierBonus,
   computeWitnessCrackBonus,
   GOTCHA_JURY_PER_EVIDENCE,
 } from './combatMath';
-import type { RosterData } from './dataLoader';
+import type { AnyCardDefinition, RosterData } from './dataLoader';
 import { getInstanceCardDef, getItemById, getTrialById } from './dataLoader';
 import {
   applyRelicContemptReduction,
   applyRelicEndOfTurnSweatReduction,
+  canTriggerShreddedReceipt,
   getEffectiveCardCost,
   getRelicBlockBonus,
   getRelicChaosJuryBonus,
@@ -23,12 +29,6 @@ import {
 import { shuffle } from './rng';
 import type { ActivePrecedent, CombatEvent, CombatState, DispatchResult } from './state';
 import { drawCardsPure, hasRelic, hasWitnessTrait } from './state';
-
-function isTotalCircusBonusActive(state: CombatState): boolean {
-  if (state.drama !== 100) return false;
-  if (state.turn === 1 && hasRelic(state, 'rel_boss_04')) return false;
-  return true;
-}
 
 function getPrecedent(
   state: CombatState,
@@ -129,7 +129,7 @@ function applyDramaDelta(
 
   if (preDrama < 100 && nextDrama === 100) {
     events.push({ type: 'TOTAL_CIRCUS_TRIGGERED', drama: nextDrama });
-    if (hasRelic(state, 'rel_17')) {
+    if (isTotalCircusBonusActive({ ...state, drama: nextDrama }) && hasRelic(state, 'rel_17')) {
       evidenceStacks += 1;
       events.push({
         type: 'RELIC_TRIGGERED',
@@ -137,7 +137,7 @@ function applyDramaDelta(
         detail: '+1 Evidence on TOTAL CIRCUS',
       });
     }
-    if (hasRelic(state, 'rel_11') && !triggeredRelicsThisTurn.includes('rel_11')) {
+    if (isTotalCircusBonusActive({ ...state, drama: nextDrama }) && hasRelic(state, 'rel_11') && !triggeredRelicsThisTurn.includes('rel_11')) {
       energy += 1;
       triggeredRelicsThisTurn = [...triggeredRelicsThisTurn, 'rel_11'];
       events.push({
@@ -205,16 +205,6 @@ function issueSanction(
     });
   }
 
-  if (hasRelic(state, 'rel_09')) {
-    const bonus = state.drama === 100 ? Math.floor(4 * 1.5) : 4;
-    juryScore += bonus;
-    events.push({
-      type: 'RELIC_TRIGGERED',
-      relicId: 'rel_09',
-      detail: `+${bonus} Jury on Sanction`,
-    });
-  }
-
   if (hasRelic(state, 'rel_19')) {
     sweat = Math.max(0, sweat - 2);
     evidenceStacks += 1;
@@ -235,7 +225,7 @@ function issueSanction(
   }
 
   if (state.juryProfileId === 'jury_chaos_lovers') {
-    const bonus = state.drama === 100 ? Math.floor(4 * 1.5) : 4;
+    const bonus = isTotalCircusBonusActive(state) ? 6 : 4;
     juryScore += bonus;
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
@@ -592,24 +582,64 @@ export function resolvePlayCard(
   }
 
   const events: CombatEvent[] = [];
+  const firstPlay = resolveCardEffects(initialState, card, events, {
+    instance,
+    handIndex,
+    effectiveCost,
+  });
+  let { state } = firstPlay;
+
+  if (firstPlay.issuedSanction && state.phase === 'PLAYER_TURN' && canTriggerShreddedReceipt(state)) {
+    state = {
+      ...state,
+      triggeredRelicsThisTurn: [...state.triggeredRelicsThisTurn, 'rel_09'],
+    };
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_09',
+      detail: `${card.name} played again for 0 Energy.`,
+    });
+    state = resolveCardEffects(state, card, events).state;
+  }
+
+  // Keep the physical card out of both draw steps, including any reshuffles.
+  const cleanInstance = instance.redacted ? { ...instance, redacted: false } : instance;
+  if (card.effects.exhaust === true || card.type === 'PRECEDENT') {
+    state = { ...state, exhaustPile: [...state.exhaustPile, cleanInstance] };
+  } else {
+    state = { ...state, discardPile: [...state.discardPile, cleanInstance] };
+  }
+  return { state, events };
+}
+
+function resolveCardEffects(
+  initialState: CombatState,
+  card: AnyCardDefinition,
+  events: CombatEvent[],
+  play?: { instance: CardInstance; handIndex: number; effectiveCost: number },
+): { state: CombatState; issuedSanction: boolean } {
   const effects = card.effects;
   const isFirstPrecedent =
     card.type === 'PRECEDENT' && !initialState.precedentPlayedThisTrial;
 
   // Step 2: Pay cost & remove from hand
-  const handAfterPlay = initialState.hand.filter((_, idx) => idx !== handIndex);
+  const handAfterPlay = play
+    ? initialState.hand.filter((_, idx) => idx !== play.handIndex)
+    : initialState.hand;
   const usedBrokenWatch =
+    play !== undefined &&
     card.cost === 2 &&
     hasRelic(initialState, 'rel_13') &&
     !initialState.triggeredRelicsThisTurn.includes('rel_13');
   const usedDonut =
+    play !== undefined &&
     card.id === 'snc_01' &&
     hasRelic(initialState, 'rel_15') &&
     !initialState.triggeredRelicsThisTrial.includes('rel_15');
   const hadBlockBeforePlay = initialState.block > 0;
   let state: CombatState = {
     ...initialState,
-    energy: initialState.energy - effectiveCost,
+    energy: initialState.energy - (play?.effectiveCost ?? 0),
     hand: handAfterPlay,
     triggeredRelicsThisTurn: usedBrokenWatch
       ? [...initialState.triggeredRelicsThisTurn, 'rel_13']
@@ -632,12 +662,14 @@ export function resolvePlayCard(
       detail: `${card.name} discounted (-1 Energy)`,
     });
   }
-  events.push({
-    type: 'CARD_PLAYED',
-    instanceId: instance.instanceId,
-    cardId: card.id,
-    costPaid: effectiveCost,
-  });
+  if (play) {
+    events.push({
+      type: 'CARD_PLAYED',
+      instanceId: play.instance.instanceId,
+      cardId: card.id,
+      costPaid: play.effectiveCost,
+    });
+  }
 
   // Step 3: Snapshot pre-state
   const preEvidence = state.evidenceStacks;
@@ -713,10 +745,11 @@ export function resolvePlayCard(
     });
     state = applyContemptDelta(state, penalty, false, events);
   }
+  const issuedSanction = state.sanctionsCount > initialState.sanctionsCount;
   if (effects.refundEnergyIfSanctioned !== undefined && state.sanctionsCount > 0) {
     state = { ...state, energy: state.energy + effects.refundEnergyIfSanctioned };
   }
-  if (effects.refundEnergyAtTotalCircus !== undefined && state.drama === 100) {
+  if (effects.refundEnergyAtTotalCircus !== undefined && isTotalCircusBonusActive(state)) {
     state = { ...state, energy: state.energy + effects.refundEnergyAtTotalCircus };
   }
   if (effects.energy !== undefined && effects.energy !== 0) {
@@ -809,13 +842,9 @@ export function resolvePlayCard(
       detail: '+2 extra Witness damage',
     });
   }
-  if (
-    card.type === 'DEFENSE' &&
-    state.block >= 8 &&
-    hasRelic(state, 'rel_23') &&
-    !state.triggeredRelicsThisTurn.includes('rel_23')
-  ) {
-    witnessDelta -= 3;
+  const tweedDamage = getTweedWitnessDamage(state, card.type === 'DEFENSE', state.block);
+  if (tweedDamage > 0) {
+    witnessDelta -= tweedDamage;
     state = {
       ...state,
       triggeredRelicsThisTurn: [...state.triggeredRelicsThisTurn, 'rel_23'],
@@ -939,7 +968,7 @@ export function resolvePlayCard(
       ? Math.floor(Math.max(preDrama, state.drama) * effects.juryFromDramaRatio)
       : 0;
   const totalCircusCardBonus =
-    state.drama === 100 && effects.bonusAtTotalCircus !== undefined
+    isTotalCircusBonusActive(state) && effects.bonusAtTotalCircus !== undefined
       ? effects.bonusAtTotalCircus
       : 0;
   const defenseRelicJuryBonus =
@@ -1082,24 +1111,16 @@ export function resolvePlayCard(
     state = drawCardsPure(state, drawCount);
   }
 
-  // Step 11: Card Destination (PRECEDENT always exhausts into the ruling strip)
-  const cleanInstance = instance.redacted ? { ...instance, redacted: false } : instance;
-  if (effects.exhaust === true || card.type === 'PRECEDENT') {
-    state = { ...state, exhaustPile: [...state.exhaustPile, cleanInstance] };
-  } else {
-    state = { ...state, discardPile: [...state.discardPile, cleanInstance] };
-  }
-
-  // Step 12: Victory / Defeat Check (Victory-First)
+  // Victory-first outcome applies to each play.
   state = {
     ...state,
     cardsPlayedThisTurn: state.cardsPlayedThisTurn + 1,
     lastPlayedCardType: card.type,
-    activeLog: appendActiveLog(state.activeLog, `Played ${card.name}.`),
+    activeLog: appendActiveLog(state.activeLog, play ? `Played ${card.name}.` : `Repeated ${card.name}.`),
   };
   state = checkOutcome(state, events);
 
-  return { state, events };
+  return { state, issuedSanction };
 }
 
 export function resolveUseItem(
@@ -1233,22 +1254,14 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
 
   // Step 1: Unplayed hand penalties (e.g. Contempt Fine snc_01, Gag Notice snc_02)
   let sweat = state.sweat;
-  let unplayedContempt = 0;
-  let nextTurnDrawPenalty = state.nextTurnDrawPenalty;
+  const handPenalties = getUnplayedHandPenalties(state, roster);
   for (const instance of state.hand) {
     const card = getInstanceCardDef(roster, instance);
     const baseSting = card.effects.unplayedEndOfTurnSweat;
     if (baseSting !== undefined && baseSting > 0) {
-      let sting = isTotalCircusBonusActive(state) ? Math.ceil(baseSting * 1.5) : baseSting;
-      sting = applyRelicEndOfTurnSweatReduction(state, sting);
+      const sting = computeFineSweat(state, baseSting);
       sweat += sting;
       events.push({ type: 'UNPLAYED_SANCTION_STING', cardId: card.id, sweatTaken: sting });
-    }
-    if (card.effects.unplayedEndOfTurnContempt) {
-      unplayedContempt += card.effects.unplayedEndOfTurnContempt;
-    }
-    if (card.effects.unplayedNextTurnDrawPenalty) {
-      nextTurnDrawPenalty += card.effects.unplayedNextTurnDrawPenalty;
     }
   }
 
@@ -1266,15 +1279,15 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
   state = {
     ...state,
     sweat,
-    nextTurnDrawPenalty,
+    nextTurnDrawPenalty: state.nextTurnDrawPenalty + handPenalties.drawPenalty,
     discardPile: [
       ...state.discardPile,
       ...state.hand.map((c) => (c.redacted ? { ...c, redacted: false } : c)),
     ],
     hand: [],
   };
-  if (unplayedContempt > 0) {
-    state = applyContemptDelta(state, unplayedContempt, false, events);
+  if (handPenalties.contempt > 0) {
+    state = applyContemptDelta(state, handPenalties.contempt, false, events);
   }
 
   // Step 3: Check Defeat before enemy action
@@ -1398,7 +1411,9 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
       detail: `${state.judgeName ?? 'Judge Velvet'} kept Drama hot at ${nextDrama}!`,
     });
   }
-  const nextIntentIndex = (state.intentIndex + 1) % activeIntents.length;
+  const nextIntentIndex = state.bossPhase === initialState.bossPhase
+    ? (state.intentIndex + 1) % activeIntents.length
+    : state.intentIndex;
   state = {
     ...state,
     drama: nextDrama,
@@ -1508,6 +1523,13 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     cardsPlayedThisTurn: 0,
     lastPlayedCardType: null,
   };
+  if (retainedBlock > 0 && hasRelic(state, 'rel_22')) {
+    state = checkJurorFlips(state, events);
+    state = checkBossTwist(state, events);
+    state = checkBossPhaseShift(state, events);
+    state = checkOutcome(state, events);
+    if (state.phase !== 'PLAYER_TURN') return { state, events };
+  }
   state = drawCardsPure(state, drawCount);
   if (nextPendingRedactions > 0) {
     state = applyHandRedactions(state, nextPendingRedactions, events);

@@ -3,6 +3,10 @@ import type { AnyCardDefinition } from './dataLoader';
 import type { CombatState } from './state';
 import { hasRelic } from './state';
 
+export function canTriggerShreddedReceipt(state: CombatState): boolean {
+  return hasRelic(state, 'rel_09') && !state.triggeredRelicsThisTurn.includes('rel_09');
+}
+
 export function getEffectiveCardCost(
   state: CombatState,
   card: AnyCardDefinition,

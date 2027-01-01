@@ -56,8 +56,8 @@ const ARCHETYPE_INFO: Record<
   CHAOS_GREMLIN: {
     name: 'The Chaos Gremlin',
     shortName: 'Chaos Gremlin',
-    pitch: 'Farm permanent Sanctions to power up.',
-    tag: 'Sanction Scaling',
+    pitch: 'Get Sanctioned and play the offending card again.',
+    tag: 'Say It Again!',
     shortTag: 'Sanctions',
     image: resolveAssetUrl('assets/card_chaos.webp'),
   },

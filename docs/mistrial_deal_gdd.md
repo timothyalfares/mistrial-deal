@@ -45,7 +45,7 @@ Each trial encounter is a turn-based puzzle built around **3 tactical pressure p
 1. **The Investigator:** Methodical Evidence stacking, deck manipulation, and high-multiplier `GOTCHA!` traps.
 2. **The Showman:** High-Drama theatrics, jury-swinging monologues, surfing the edge of `TOTAL CIRCUS`.
 3. **The Stonewall:** Fortifying Block across turns, doubling the wall (*Bury in Paperwork*), and cashing out Block into huge Jury slams (*Stonewall Stare*) or witness-cracking Nerve hits (*Procedural Trap*).
-4. **The Chaos Gremlin:** Self-sabotage and Sanction-scaling—weaponizing 100% Contempt penalties.
+4. **The Chaos Gremlin:** Sequence cards to hit 100% Contempt with the move you want to repeat. Shredded Receipt replays it for free once per turn. Sanctions still add Fines and power up the Gremlin's payoffs.
 
 ## 4. Run Structure & Randomized Courtrooms
 - Branching docket map across escalating trials (Minor Misdemeanors → **two competing Felony courtrooms** → Supreme Showdown).

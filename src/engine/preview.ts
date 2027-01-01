@@ -2,6 +2,9 @@ import type { CardInstance } from '../types/cards';
 import type { AnyCardDefinition, RosterData } from './dataLoader';
 import {
   computeBaseEnemySweat,
+  getTweedWitnessDamage,
+  getUnplayedHandPenalties,
+  isTotalCircusBonusActive,
   computeShowmanTierBonus,
   computeUnplayedFineSweat,
   computeWitnessCrackBonus,
@@ -10,6 +13,7 @@ import {
 import {
   applyRelicContemptReduction,
   applyRelicEndOfTurnSweatReduction,
+  canTriggerShreddedReceipt,
   getEffectiveCardCost,
   getRelicBlockBonus,
   getRelicChaosJuryBonus,
@@ -18,6 +22,7 @@ import {
   getRelicGotchaJuryBonus,
   getRelicWitnessBonusDamage,
 } from './relics';
+import { resolveEndTurn, resolvePlayCard } from './resolver';
 import type { CombatState } from './state';
 import { hasWitnessTrait } from './state';
 import { hasRelic } from './state';
@@ -39,6 +44,41 @@ export interface CardPreview {
   willTriggerTotalCircus: boolean;
   willTriggerSanction: boolean;
   willCrackWitness: boolean;
+  repeat?: {
+    jury: number;
+    block: number;
+    sweat: number;
+    contempt: number;
+    phase: CombatState['phase'];
+  };
+}
+
+export function previewHandCardOutcome(
+  state: CombatState,
+  card: AnyCardDefinition,
+  handIndex: number,
+  roster: RosterData,
+): CardPreview {
+  const instance = state.hand[handIndex];
+  const preview = previewCardOutcome(state, card, instance);
+  if (!preview.willTriggerSanction || state.energy < preview.cost || !canTriggerShreddedReceipt(state)) {
+    return preview;
+  }
+
+  const result = resolvePlayCard(state, handIndex, roster);
+  if (!result.events.some((event) => event.type === 'RELIC_TRIGGERED' && event.relicId === 'rel_09')) {
+    return preview;
+  }
+  return {
+    ...preview,
+    repeat: {
+      jury: result.state.juryScore - state.juryScore,
+      block: result.state.block - state.block,
+      sweat: result.state.sweat - state.sweat,
+      contempt: result.state.contempt,
+      phase: result.state.phase,
+    },
+  };
 }
 
 export function previewCardOutcome(
@@ -64,7 +104,11 @@ export function previewCardOutcome(
   const willTriggerSanction = nextContempt >= 100;
   const projectedSanctions = state.sanctionsCount + (willTriggerSanction ? 1 : 0);
 
-  const preWitnessDramaDelta = (fx.drama ?? 0) + getRelicDramaBonus(state, card);
+  const cardDramaDelta = (fx.drama ?? 0) + getRelicDramaBonus(state, card);
+  const playToCameras = cardDramaDelta > 0
+    ? state.activePrecedents.find((p) => p.id === 'prec_play_to_cameras')
+    : undefined;
+  const preWitnessDramaDelta = cardDramaDelta + Math.max(0, playToCameras?.secondaryAmount ?? 0);
   const dramaBeforeWitness = Math.max(0, Math.min(100, state.drama + preWitnessDramaDelta));
 
   const hadBlockBeforePlay = state.block > 0;
@@ -95,6 +139,7 @@ export function previewCardOutcome(
     blockRatioWitness +
     hasBlockWitnessBonus;
   witnessDelta += getRelicWitnessBonusDamage(state, witnessDelta);
+  witnessDelta -= getTweedWitnessDamage(state, card.type === 'DEFENSE', projectedBlock);
   if (witnessDelta < 0 && hasWitnessTrait(state, 'trait_coached') && state.witnessHitsThisTurn === 0) {
     witnessDelta = Math.min(0, witnessDelta + 2);
   }
@@ -159,11 +204,9 @@ export function previewCardOutcome(
   const precedentBonus =
     (isFirstPrecedent && hasRelic(state, 'rel_boss_03') ? 5 : 0) +
     (isFirstPrecedent && state.judgeRuleId === 'PRECEDENT_COURT' ? 5 : 0);
-  const playToCameras = state.activePrecedents.find((p) => p.id === 'prec_play_to_cameras');
-  const precedentDramaJury =
-    preWitnessDramaDelta > 0 && playToCameras ? playToCameras.amount : 0;
+  const precedentDramaJury = playToCameras?.amount ?? 0;
 
-  const totalCircusAllowed = !(state.turn === 1 && hasRelic(state, 'rel_boss_04'));
+  const totalCircusAllowed = isTotalCircusBonusActive({ ...state, drama: nextDrama });
   const totalCircusCardBonus =
     totalCircusAllowed && nextDrama === 100 && fx.bonusAtTotalCircus !== undefined
       ? fx.bonusAtTotalCircus
@@ -240,6 +283,22 @@ export interface IntentPreview {
   amplifiedByCircus: boolean;
 }
 
+export function previewEndTurnOutcome(state: CombatState, roster: RosterData) {
+  const result = resolveEndTurn(state, roster);
+  const finesSweat = result.events.reduce(
+    (total, event) => total + (event.type === 'UNPLAYED_SANCTION_STING' ? event.sweatTaken : 0),
+    0,
+  );
+  return {
+    incomingSweat: Math.max(0, result.state.sweat - state.sweat),
+    isLethal: state.phase === 'PLAYER_TURN' && result.state.phase === 'DEFEAT',
+    finesSweat,
+    handPenalties: state.phase === 'PLAYER_TURN'
+      ? getUnplayedHandPenalties(state, roster)
+      : { contempt: 0, drawPenalty: 0 },
+  };
+}
+
 export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): IntentPreview {
   const hotHeaded = hasWitnessTrait(state, 'trait_hot_headed');
   const baseSweat = computeBaseEnemySweat(state, intent);
@@ -248,8 +307,7 @@ export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): Int
   if (state.witnessBroken) {
     incoming = Math.floor(incoming * 0.5);
   }
-  const totalCircusAllowed = !(state.turn === 1 && hasRelic(state, 'rel_boss_04'));
-  const amplifiedByCircus = totalCircusAllowed && state.drama === 100 && incoming > 0;
+  const amplifiedByCircus = isTotalCircusBonusActive(state) && incoming > 0;
   if (amplifiedByCircus) {
     incoming = Math.ceil(incoming * 1.5);
   }

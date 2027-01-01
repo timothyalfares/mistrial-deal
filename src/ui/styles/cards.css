@@ -278,6 +278,7 @@
   font-weight: 600;
   line-height: 1.18;
   color: #1c1813;
+  overflow-wrap: anywhere;
 }
 
 .md-fx__num {
@@ -415,7 +416,7 @@
 }
 
 .md-fx__boost-row > span:first-child {
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .md-fx__delta {
@@ -619,7 +620,7 @@
 
 /* Mobile Native Fanned Playing Card */
 .md-card--mobile-fan {
-  height: 100%;
+  min-height: var(--mobile-card-min-height, 176px);
   padding: 4px;
   border-radius: 11px;
   box-shadow:
@@ -663,6 +664,11 @@
   margin: 4px 4px 0;
   border-width: 1.5px;
   border-radius: 4px;
+}
+
+/* Shorten the illustration on cards with more rules text. The card can still grow. */
+.md-card--mobile-fan:has(.md-fx:nth-child(4)) .md-card__art {
+  aspect-ratio: 16 / 9;
 }
 
 .md-card--mobile-fan .md-card__alert {

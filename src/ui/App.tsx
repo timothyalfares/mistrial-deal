@@ -43,7 +43,7 @@ function parseSavedSession(raw: string | null): RunSession | null {
   if (!envelope) return null;
   return {
     runState: envelope.runState,
-    lastCombatEvents: envelope.lastCombatEvents,
+    lastCombatEvents: [],
     actionSeq: envelope.actionSeq,
   };
 }
@@ -376,6 +376,17 @@ function generateInitialSeed(): number {
   return Math.floor(Math.random() * 900_000) + 100;
 }
 
+function cancelPendingSave(
+  pending: { current: RunSession | null },
+  timer: { current: number | null },
+) {
+  pending.current = null;
+  if (timer.current !== null) {
+    window.clearTimeout(timer.current);
+    timer.current = null;
+  }
+}
+
 export function App() {
   const [nextSeed, setNextSeed] = useState<number>(() => generateInitialSeed());
   const [entryScreen, setEntryScreen] = useState<'TITLE' | 'SELECT'>('TITLE');
@@ -388,7 +399,9 @@ export function App() {
   careerRecordRef.current = careerRecord;
   const [lastRecordedMeta, setLastRecordedMeta] = useState<RecordedRunMeta | null>(null);
   const recordedRunKeyRef = useRef<string | null>(null);
-  const pendingSaveJsonRef = useRef<string | null>(null);
+  const pendingSaveRef = useRef<RunSession | null>(null);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
+  const [careerSaveFailed, setCareerSaveFailed] = useState(false);
   const saveTimerRef = useRef<number | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
   const [guideOpen, setGuideOpen] = useState(false);
@@ -434,16 +447,22 @@ export function App() {
     }
   }, [session?.runState.phase, session?.runState.trialsWon, pendingVictory]);
 
+  function clearActiveSave() {
+    cancelPendingSave(pendingSaveRef, saveTimerRef);
+    void platform.clearRun().then((ok) => {
+      setSaveWarning(ok ? null : 'The active save could not be cleared.');
+    });
+  }
+
   useEffect(() => {
     const flushPendingSave = () => {
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      const payload = pendingSaveJsonRef.current;
-      if (payload !== null) {
-        pendingSaveJsonRef.current = null;
-        void platform.saveRun(payload);
+      const pending = pendingSaveRef.current;
+      cancelPendingSave(pendingSaveRef, saveTimerRef);
+      if (pending) {
+        const payload = serializeRunEnvelope(pending.runState, [], pending.actionSeq);
+        void platform.saveRun(payload).then((ok) => {
+          setSaveWarning(ok ? null : 'Run progress could not be saved. The last successful save may still be available.');
+        });
       }
     };
     const onVisibility = () => {
@@ -464,6 +483,8 @@ export function App() {
       if (restored) {
         setSavedSession(restored);
         setNextSeed(restored.runState.seed + 1);
+      } else if (raw) {
+        setSaveWarning('The stored run could not be restored. You can start a new run.');
       }
     });
     void platform.loadCareer().then((raw) => {
@@ -479,12 +500,7 @@ export function App() {
     if (!session) return;
     const { phase, seed, totalTurns } = session.runState;
     if (phase === 'RUN_VICTORY' || phase === 'RUN_DEFEAT') {
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      pendingSaveJsonRef.current = null;
-      void platform.clearRun();
+      clearActiveSave();
       setSavedSession(null);
       const runKey = `${seed}_${phase}_${totalTurns}`;
       if (recordedRunKeyRef.current !== runKey) {
@@ -493,28 +509,22 @@ export function App() {
         careerRecordRef.current = updated.record;
         setCareerRecord(updated.record);
         setLastRecordedMeta(updated.meta);
-        void platform.saveCareer(serializeCareerRecord(updated.record));
+        void platform.saveCareer(serializeCareerRecord(updated.record)).then((ok) => setCareerSaveFailed(!ok));
       }
     } else {
-      const payload = serializeRunEnvelope(session.runState, [], session.actionSeq);
+      cancelPendingSave(pendingSaveRef, saveTimerRef);
+      const writeSave = () => {
+        cancelPendingSave(pendingSaveRef, saveTimerRef);
+        const payload = serializeRunEnvelope(session.runState, [], session.actionSeq);
+        void platform.saveRun(payload).then((ok) => {
+          setSaveWarning(ok ? null : 'Run progress could not be saved. The last successful save may still be available.');
+        });
+      };
       if (phase === 'COMBAT' || pendingVictory !== null) {
-        pendingSaveJsonRef.current = payload;
-        if (saveTimerRef.current !== null) {
-          window.clearTimeout(saveTimerRef.current);
-        }
-        saveTimerRef.current = window.setTimeout(() => {
-          saveTimerRef.current = null;
-          const latest = pendingSaveJsonRef.current;
-          pendingSaveJsonRef.current = null;
-          if (latest !== null) void platform.saveRun(latest);
-        }, 150);
+        pendingSaveRef.current = session;
+        saveTimerRef.current = window.setTimeout(writeSave, 150);
       } else {
-        if (saveTimerRef.current !== null) {
-          window.clearTimeout(saveTimerRef.current);
-          saveTimerRef.current = null;
-        }
-        pendingSaveJsonRef.current = null;
-        void platform.saveRun(payload);
+        writeSave();
       }
     }
   }, [session]);
@@ -543,6 +553,12 @@ export function App() {
 
   function resumeSavedRun() {
     if (!savedSession) return;
+    if (!act2Unlocked && (!savedSession.runState.act1Only || savedSession.runState.act === 2 ||
+        savedSession.runState.phase === 'INTER_ACT')) {
+      setSaveWarning('This run requires the full edition or an Act II preview unlock.');
+      return;
+    }
+    setSaveWarning(null);
     setActClearAcknowledged(false);
     setSession(savedSession);
     setSavedSession(null);
@@ -551,7 +567,7 @@ export function App() {
 
   function discardSave() {
     platform.playSfx('ui_click');
-    void platform.clearRun();
+    clearActiveSave();
     setSavedSession(null);
   }
 
@@ -620,7 +636,7 @@ export function App() {
 
   function abandonRun() {
     platform.playSfx('ui_click');
-    void platform.clearRun();
+    clearActiveSave();
     setSavedSession(null);
     setPendingVictory(null);
     setSession(null);
@@ -629,7 +645,7 @@ export function App() {
 
   function startAnotherRun() {
     platform.playSfx('ui_click');
-    void platform.clearRun();
+    clearActiveSave();
     setSavedSession(null);
     setPendingVictory(null);
     setSession(null);
@@ -783,6 +799,9 @@ export function App() {
             onPurgeCard={(deckIndex) => applyRunAction({ type: 'PURGE_CARD', deckIndex })}
             onUpgradeCard={(deckIndex) => applyRunAction({ type: 'UPGRADE_CARD', deckIndex })}
             onDismissResult={() => applyRunAction({ type: 'DISMISS_EVENT_RESULT' })}
+            onResolveItem={(replaceSlotIndex) =>
+              applyRunAction({ type: 'RESOLVE_EVENT_ITEM', replaceSlotIndex })
+            }
             onSkip={() => applyRunAction({ type: 'SKIP_EVENT' })}
             onPlaySfx={handlePlaySfx}
           />
@@ -833,6 +852,12 @@ export function App() {
   return (
     <div data-act={session?.runState.act ?? 1}>
       {content}
+      {(saveWarning || careerSaveFailed) && (
+        <div className="save-notice" role="status">
+          {saveWarning && <div>{saveWarning}</div>}
+          {careerSaveFailed && <div>Career progress could not be saved.</div>}
+        </div>
+      )}
       {guideOpen && (
         <QuickGuideModal
           onClose={closeGuide}

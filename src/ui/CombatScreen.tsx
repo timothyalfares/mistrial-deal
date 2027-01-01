@@ -1,10 +1,11 @@
+import { isTotalCircusBonusActive } from '../engine/combatMath';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCardById, getInstanceCardDef, getTrialById, loadRosterData } from '../engine/dataLoader';
 import {
   getWitnessCrackBonus,
-  previewCardOutcome,
+  previewHandCardOutcome,
   previewEnemyIntent,
-  previewUnplayedFinesSweat,
+  previewEndTurnOutcome,
 } from '../engine/preview';
 import { dispatch } from '../engine/reducer';
 import { getEffectiveCardCost } from '../engine/relics';
@@ -284,7 +285,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       const effectiveCost = getEffectiveCardCost(state, card, instance);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
       const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
-      const preview = isFinished ? undefined : previewCardOutcome(state, card, instance);
+      const preview = isFinished ? undefined : previewHandCardOutcome(state, card, handIndex, roster);
       const offset = handIndex - mid;
       const fanStyle = {
         '--card-rot': `${(offset * 1.9).toFixed(2)}deg`,
@@ -301,7 +302,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         gotchaReady: isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD,
         circusActionLabel: (
           state.drama === 100
-            ? card.effects.refundEnergyAtTotalCircus
+            ? card.effects.refundEnergyAtTotalCircus && isTotalCircusBonusActive(state)
               ? 'ENCORE!'
               : card.effects.cashOutDrama
                 ? 'CASH OUT!'
@@ -331,7 +332,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     const inst = state.hand[handIndex];
     if (inst) {
       const cardDef = getInstanceCardDef(roster, inst);
-      const effectiveCost = getEffectiveCardCost(state, cardDef);
+      const effectiveCost = getEffectiveCardCost(state, cardDef, inst);
       setPlayedGhost({ seq: actionSeq + 1, card: cardDef, cost: effectiveCost });
     }
     if (externalCombat) {
@@ -382,7 +383,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
 
   const keydownRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keydownRef.current = (e: KeyboardEvent) => {
-    if (isMobile) return;
+    if (isMobile || e.defaultPrevented) return;
     if (openPile !== null) {
       if (e.key === 'Escape') setOpenPile(null);
       return;
@@ -395,7 +396,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       if (e.key === 'Escape') setConfirmAbandon(false);
       return;
     }
-    if (e.repeat) return;
+    if (e.repeat || document.querySelector('[aria-modal="true"]')) return;
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -465,9 +466,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
       Boolean(nextIntent?.stripBlock) ||
       Boolean(nextIntent?.drainEvidence) ||
       Boolean(nextIntent?.healWitness));
-  const fineStingTotal = previewUnplayedFinesSweat(state, roster);
-  const endTurnSweatRisk = (intentPreview?.unblocked ?? 0) + fineStingTotal;
-  const isLethalTurn = endTurnSweatRisk > 0 && state.sweat + endTurnSweatRisk >= state.maxSweat;
+  const endTurnPreview = previewEndTurnOutcome(state, roster);
+  const { incomingSweat: endTurnSweatRisk, isLethal: isLethalTurn, finesSweat: fineStingTotal } = endTurnPreview;
   const { threshold: dealThreshold, penalty: dealPenalty } = getMistrialDealTerms(state);
   const crackBonus = getWitnessCrackBonus(state);
   const dramaBadge = getDramaTierBadge(state.drama, state.archetype);
@@ -500,6 +500,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           trial={trial}
           nextIntent={nextIntent}
           intentPreview={intentPreview}
+          endTurnPreview={endTurnPreview}
           witnessQuote={witnessQuote}
           latestBanner={latestBanner}
           stamps={stamps}
@@ -984,7 +985,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <SweatBar
                 sweat={state.sweat}
                 maxSweat={state.maxSweat}
-                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
+                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
                 bump={meterBump.sweat}
                 compact
                 onClick={() => setInspect({ kind: 'SWEAT' })}
@@ -1060,6 +1061,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 tone={endTurnTone(isLethalTurn, fineStingTotal)}
                 fineStingTotal={fineStingTotal}
                 incomingSweat={endTurnSweatRisk}
+                handPenalties={endTurnPreview.handPenalties}
                 disabled={!isPlayerTurn}
                 onClick={handleEndTurn}
               />
@@ -1092,7 +1094,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <SweatBar
                 sweat={state.sweat}
                 maxSweat={state.maxSweat}
-                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk)}
+                model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
                 bump={meterBump.sweat}
                 onClick={() => setInspect({ kind: 'SWEAT' })}
               >
@@ -1161,6 +1163,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 tone={endTurnTone(isLethalTurn, fineStingTotal)}
                 fineStingTotal={fineStingTotal}
                 incomingSweat={endTurnSweatRisk}
+                handPenalties={endTurnPreview.handPenalties}
                 disabled={!isPlayerTurn}
                 keyHint="E"
                 onClick={handleEndTurn}

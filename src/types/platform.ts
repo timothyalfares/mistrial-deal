@@ -57,10 +57,10 @@ export interface Act2Entitlement {
 }
 
 export interface PlatformService {
-  saveRun(serializedState: string): Promise<void>;
+  saveRun(serializedState: string): Promise<boolean>;
   loadRun(): Promise<string | null>;
-  clearRun(): Promise<void>;
-  saveCareer(serializedCareer: string): Promise<void>;
+  clearRun(): Promise<boolean>;
+  saveCareer(serializedCareer: string): Promise<boolean>;
   loadCareer(): Promise<string | null>;
   playSfx(sfxId: SfxId | string, options?: PlaySfxOptions): void;
   triggerHaptic(type: 'light' | 'medium' | 'heavy'): void;

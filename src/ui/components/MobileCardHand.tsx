@@ -1,3 +1,4 @@
+import { isTotalCircusBonusActive } from '../../engine/combatMath';
 import {
   type CSSProperties,
   type PointerEvent,
@@ -10,7 +11,7 @@ import {
 import type { AnyCardDefinition, RosterData } from '../../engine/dataLoader';
 import { getInstanceCardDef } from '../../engine/dataLoader';
 import type { CardPreview } from '../../engine/preview';
-import { previewCardOutcome } from '../../engine/preview';
+import { previewHandCardOutcome } from '../../engine/preview';
 import { getEffectiveCardCost } from '../../engine/relics';
 import type { CombatState } from '../../engine/state';
 import type { PlaySfxOptions, SfxId } from '../../types/platform';
@@ -110,7 +111,7 @@ export function MobileCardHand({
   const handKey = state.hand.map((c) => c.instanceId).join('|');
 
   const handCards = useMemo(() => {
-    return state.hand.map((instance) => {
+    return state.hand.map((instance, handIndex) => {
       const card = getInstanceCardDef(roster, instance);
       const effectiveCost = getEffectiveCardCost(state, card, instance);
       const playable = isPlayerTurn && state.energy >= effectiveCost;
@@ -118,13 +119,13 @@ export function MobileCardHand({
       const gotchaReady = isGotchaPayoff && state.evidenceStacks >= GOTCHA_GLOW_THRESHOLD;
       const circusActionLabel: 'CASH OUT!' | 'ENCORE!' | null =
         state.drama === 100
-          ? card.effects.refundEnergyAtTotalCircus
+          ? card.effects.refundEnergyAtTotalCircus && isTotalCircusBonusActive(state)
             ? 'ENCORE!'
             : card.effects.cashOutDrama
               ? 'CASH OUT!'
               : null
           : null;
-      const preview = previewCardOutcome(state, card, instance);
+      const preview = previewHandCardOutcome(state, card, handIndex, roster);
       const targetsWitness =
         (card.effects.witness !== undefined && card.effects.witness < 0) ||
         (card.effects.witnessPerSanction !== undefined && card.effects.witnessPerSanction < 0);
@@ -259,7 +260,7 @@ export function MobileCardHand({
   const count = state.hand.length;
   const baseCardWidth = isCompactSE ? 114 : isLargeMobile ? 136 : count <= 3 ? 118 : 126;
   const cardWidth = baseCardWidth;
-  const cardHeight = isCompactSE ? 176 : isLargeMobile ? 212 : 198;
+  const minCardHeight = isCompactSE ? 176 : isLargeMobile ? 212 : 198;
   const focusScale = isCompactSE ? 1.24 : 1.3;
   const focusLift = isCompactSE ? -46 : -60;
 
@@ -269,7 +270,7 @@ export function MobileCardHand({
       : Math.min(10.5, Math.max(0, count - 1) * 2.4);
   const rad = (maxHalfSpread * Math.PI) / 180;
   const rotExtraHalf =
-    Math.max(0, Math.cos(rad) * (cardWidth / 2) + Math.sin(rad) * (cardHeight / 2) - cardWidth / 2);
+    Math.max(0, Math.cos(rad) * (cardWidth / 2) + Math.sin(rad) * (minCardHeight / 2) - cardWidth / 2);
   const availWidth = Math.max(240, stageWidth - 24 - rotExtraHalf * 2);
   const maxSpan = Math.max(0, availWidth - cardWidth);
   const idealStep = cardWidth * (count <= 3 ? 1.03 : 0.84);
@@ -476,6 +477,7 @@ export function MobileCardHand({
     <section
       ref={stageRef}
       className="m-hand-stage"
+      style={{ '--mobile-card-min-height': `${minCardHeight}px` } as CSSProperties}
       aria-label="Card hand"
       onClick={() => {
         if (focusedIndex !== null) onFocusChange(null);
@@ -534,7 +536,6 @@ export function MobileCardHand({
 
             const slotStyle: CSSProperties = {
               width: `${cardWidth}px`,
-              height: `${cardHeight}px`,
               zIndex,
               transform: restTransform,
             };

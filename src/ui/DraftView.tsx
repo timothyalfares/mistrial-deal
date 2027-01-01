@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
-import { getCardById, getItemById, getRelicById } from '../engine/dataLoader';
+import { getCardById, getRelicById } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
 import { CardView } from './components/CardView';
 import { DeckViewerModal } from './components/DeckViewerModal';
 import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
+import { ItemRewardChoices } from './components/ItemRewardChoices';
 import { KeywordChips } from './components/KeywordChips';
 import { useIsMobile } from './useIsMobile';
 
@@ -44,11 +45,7 @@ export function DraftView({
     runState.draftRelicOffer !== null
       ? getRelicById(roster, runState.draftRelicOffer)
       : undefined;
-  const bonusItem =
-    runState.draftItemOffer !== null
-      ? getItemById(roster, runState.draftItemOffer)
-      : undefined;
-  const itemsFull = runState.itemSlots.length >= runState.maxItemSlots;
+  const itemOffer = runState.draftItemOffer;
 
   const selectedCard =
     selectedCardId !== null && runState.draftOffer.includes(selectedCardId)
@@ -124,45 +121,15 @@ export function DraftView({
             </div>
           )}
 
-          {bonusItem && onClaimItem && (
-            <div className="callout-banner callout-banner--item">
-              <div>
-                <div className="callout-banner__kicker">Briefcase Item Found</div>
-                <div className="callout-banner__text">
-                  <strong>{bonusItem.name}</strong> — {bonusItem.description}
-                </div>
-              </div>
-              <div className="callout-banner__actions">
-                {!itemsFull ? (
-                  <button
-                    type="button"
-                    className="btn btn--gold btn--sm"
-                    onClick={() => onClaimItem()}
-                  >
-                    Pack Item
-                  </button>
-                ) : (
-                  runState.itemSlots.map((slotItemId, idx) => {
-                    const existing = getItemById(roster, slotItemId);
-                    return (
-                      <button
-                        key={`${slotItemId}-${idx}`}
-                        type="button"
-                        className="btn btn--sm"
-                        onClick={() => onClaimItem(idx)}
-                      >
-                        Swap {existing?.name.split(' ')[0] ?? `Slot ${idx + 1}`}
-                      </button>
-                    );
-                  })
-                )}
-                {onSkipItem && (
-                  <button type="button" className="btn btn--ghost btn--sm" onClick={onSkipItem}>
-                    Leave
-                  </button>
-                )}
-              </div>
-            </div>
+          {itemOffer && onClaimItem && onSkipItem && (
+            <ItemRewardChoices
+              itemId={itemOffer}
+              itemSlots={runState.itemSlots}
+              maxItemSlots={runState.maxItemSlots}
+              roster={roster}
+              onPack={onClaimItem}
+              onLeave={onSkipItem}
+            />
           )}
 
           <div className="draft-cards-row">
@@ -183,7 +150,7 @@ export function DraftView({
                   <CardView
                     card={card}
                     effectiveCost={card.cost}
-                    playable
+                    playable={itemOffer === null}
                     selected={isMobile && selectedCardId === cardId}
                     onClick={() => handleCardTap(cardId)}
                   />
@@ -197,12 +164,13 @@ export function DraftView({
         <footer className="run-footer">
           {isMobile && selectedCard ? (
             <>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={onSkip}>
+              <button type="button" className="btn btn--ghost btn--sm" disabled={itemOffer !== null} onClick={onSkip}>
                 Skip
               </button>
               <button
                 type="button"
                 className="btn btn--primary btn--sm"
+                disabled={itemOffer !== null}
                 onClick={() => onPickCard(selectedCard.id)}
               >
                 Add &ldquo;{selectedCard.name}&rdquo;
@@ -228,7 +196,7 @@ export function DraftView({
                   );
                 })}
               </div>
-              <button type="button" className="btn btn--sm" onClick={onSkip}>
+              <button type="button" className="btn btn--sm" disabled={itemOffer !== null} onClick={onSkip}>
                 Skip Draft →
               </button>
             </>

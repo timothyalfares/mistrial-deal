@@ -38,12 +38,17 @@ export function ActClearOverlay({ stats, act2Unlocked, onContinue }: ActClearOve
     ['Trials won', String(stats.trialsWon)],
     ['Total turns', String(stats.totalTurns)],
     ['Sanctions', String(stats.totalSanctions)],
-    ['Boss verdict', `${stats.bossJury} / ${stats.bossTargetJury}`],
-    ['Boss turns', String(stats.bossTurns)],
     ['Deck', `${stats.deckSize} cards (${stats.upgradedCards} upgraded)`],
     ['Relics', String(stats.relicCount)],
-    ['Sweat cleared', String(stats.sweatCleared)],
   ];
+
+  if (stats.bossTargetJury > 0) {
+    rows.push(
+      ['Boss verdict', `${stats.bossJury} / ${stats.bossTargetJury}`],
+      ['Boss turns', String(stats.bossTurns)],
+      ['Sweat cleared', String(stats.sweatCleared)],
+    );
+  }
 
   return (
     <div className="trial-win-overlay" role="dialog" aria-modal="true" aria-label="Act I cleared">

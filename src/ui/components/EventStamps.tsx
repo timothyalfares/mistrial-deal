@@ -174,7 +174,7 @@ export function extractStampsFromEvents(
         const name = relicNames.get(event.relicId) ?? event.relicId;
         stamps.push({
           id,
-          label: name,
+          label: event.relicId === 'rel_09' ? 'SAY IT AGAIN!' : name,
           detail: event.detail,
           tone: 'relic',
         });
@@ -196,7 +196,11 @@ export function EventStamps({ stamps }: EventStampsProps) {
   if (stamps.length === 0) return null;
 
   const bigStamp = stamps.find((s) => s.tone !== 'relic');
-  const secondaryToasts = stamps.filter((s) => s.id !== bigStamp?.id).slice(0, 2);
+  const toasts = stamps.filter((s) => s.id !== bigStamp?.id);
+  const replayToast = toasts.find((s) => s.label === 'SAY IT AGAIN!');
+  const secondaryToasts = replayToast
+    ? [replayToast, ...toasts.filter((s) => s.id !== replayToast.id)].slice(0, 2)
+    : toasts.slice(0, 2);
 
   return (
     <div className="stamps-layer" aria-live="assertive">

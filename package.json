@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "simulate": "tsx scripts/simulate.ts",
+    "simulate": "node --import tsx scripts/simulate.ts",
     "audit:power": "tsx scripts/auditPower.ts"
   },
   "dependencies": {

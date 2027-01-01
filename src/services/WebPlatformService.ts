@@ -402,11 +402,12 @@ export class WebPlatformService implements PlatformService {
     }
   }
 
-  async saveRun(serializedState: string): Promise<void> {
+  async saveRun(serializedState: string): Promise<boolean> {
     try {
       window.localStorage.setItem(STORAGE_KEY, serializedState);
+      return true;
     } catch {
-      // ignore storage quota errors
+      return false;
     }
   }
 
@@ -418,19 +419,21 @@ export class WebPlatformService implements PlatformService {
     }
   }
 
-  async clearRun(): Promise<void> {
+  async clearRun(): Promise<boolean> {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      return true;
     } catch {
-      // ignore storage errors
+      return false;
     }
   }
 
-  async saveCareer(serializedCareer: string): Promise<void> {
+  async saveCareer(serializedCareer: string): Promise<boolean> {
     try {
       window.localStorage.setItem(CAREER_KEY, serializedCareer);
+      return true;
     } catch {
-      // ignore storage quota errors
+      return false;
     }
   }
 

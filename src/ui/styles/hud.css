@@ -1031,6 +1031,7 @@
   flex: 1 1 0;
   min-width: 0;
   max-width: 146px;
+  height: auto;
   margin-left: 0;
   transform: none !important;
   display: flex;
@@ -1039,7 +1040,7 @@
 .combat-stage--landscape .combat-hand--landscape .md-card--compact {
   width: 100%;
   min-height: 72px;
-  height: 100%;
+  height: auto;
   border-top: 3px solid var(--card-accent, var(--hud-brass));
 }
 

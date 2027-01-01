@@ -2,10 +2,37 @@ import type { RosterData } from './dataLoader';
 import { getInstanceCardDef } from './dataLoader';
 import { applyRelicEndOfTurnSweatReduction } from './relics';
 import type { CombatState } from './state';
-import { getClosingArgumentsSweatBonus, getShowmanTierBonus, hasWitnessTrait } from './state';
+import { getClosingArgumentsSweatBonus, getShowmanTierBonus, hasRelic, hasWitnessTrait } from './state';
 import type { EnemyIntent } from '../types/trials';
 
 export const GOTCHA_JURY_PER_EVIDENCE = 2;
+
+export function isTotalCircusBonusActive(
+  state: Pick<CombatState, 'drama' | 'turn' | 'relicIds'>,
+): boolean {
+  return state.drama === 100 && (state.turn !== 1 || !state.relicIds.includes('rel_boss_04'));
+}
+
+export function getTweedWitnessDamage(state: CombatState, isDefense: boolean, block: number): number {
+  return isDefense && block >= 8 && hasRelic(state, 'rel_23') &&
+    !state.triggeredRelicsThisTurn.includes('rel_23') ? 3 : 0;
+}
+
+export function computeFineSweat(state: CombatState, baseSting: number): number {
+  const sting = isTotalCircusBonusActive(state) ? Math.ceil(baseSting * 1.5) : baseSting;
+  return applyRelicEndOfTurnSweatReduction(state, sting);
+}
+
+export function getUnplayedHandPenalties(state: CombatState, roster: RosterData) {
+  let contempt = 0;
+  let drawPenalty = 0;
+  for (const instance of state.hand) {
+    const { effects } = getInstanceCardDef(roster, instance);
+    contempt += effects.unplayedEndOfTurnContempt ?? 0;
+    drawPenalty += effects.unplayedNextTurnDrawPenalty ?? 0;
+  }
+  return { contempt, drawPenalty };
+}
 
 /**
  * Pure stateless combat math shared by both `preview.ts` and `resolver.ts`
@@ -27,7 +54,7 @@ export function computeShowmanTierBonus(
 export function computeWitnessCrackBonus(
   state: Pick<
     CombatState,
-    'juryProfileId' | 'judgeRuleId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama'
+    'juryProfileId' | 'judgeRuleId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama' | 'turn' | 'relicIds'
   >,
 ): number {
   let baseCrack = state.juryProfileId === 'jury_paralegals' ? 15 : 10;
@@ -37,7 +64,7 @@ export function computeWitnessCrackBonus(
   if (state.judgeRuleId === 'BURDEN_SHIFT') {
     baseCrack += 5;
   }
-  return state.drama === 100 ? Math.floor(baseCrack * 1.5) : baseCrack;
+  return isTotalCircusBonusActive(state) ? Math.floor(baseCrack * 1.5) : baseCrack;
 }
 
 export function computeUnplayedFineSweat(state: CombatState, roster: RosterData): number {
@@ -46,9 +73,7 @@ export function computeUnplayedFineSweat(state: CombatState, roster: RosterData)
     const card = getInstanceCardDef(roster, instance);
     const baseSting = card.effects.unplayedEndOfTurnSweat;
     if (baseSting !== undefined && baseSting > 0) {
-      let sting = state.drama === 100 ? Math.ceil(baseSting * 1.5) : baseSting;
-      sting = applyRelicEndOfTurnSweatReduction(state, sting);
-      total += sting;
+      total += computeFineSweat(state, baseSting);
     }
   }
   return total;

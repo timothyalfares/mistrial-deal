@@ -316,7 +316,7 @@ function validateItemEffects(value: unknown, label: string): ItemEffects {
   return effects;
 }
 
-function validateIntent(value: unknown, label: string): EnemyIntent {
+export function validateIntent(value: unknown, label: string): EnemyIntent {
   if (!isRecord(value)) {
     throw new Error(`Invalid roster data: expected object for ${label}`);
   }
@@ -349,6 +349,43 @@ function validateIntent(value: unknown, label: string): EnemyIntent {
   }
   return intent;
 }
+
+export function validateEventOutcome(value: unknown, label: string): CourthouseEventOutcome {
+  if (!isRecord(value)) {
+    throw new Error(`Invalid roster data: expected object for ${label}`);
+  }
+  const tone = assertString(value['tone'], `${label}.tone`);
+  if (!VALID_EVENT_TONES.has(tone)) {
+    throw new Error(`Invalid roster data: unknown tone "${tone}" in ${label}`);
+  }
+  const out: CourthouseEventOutcome = {
+    title: assertString(value['title'], `${label}.title`),
+    summary: assertString(value['summary'], `${label}.summary`),
+    tone: tone as CourthouseEventOutcome['tone'],
+  };
+  const numKeys = ['sweatDelta', 'maxSweatDelta', 'fallbackMaxSweatIfRested'] as const;
+  for (const key of numKeys) {
+    if (value[key] !== undefined) out[key] = assertNumber(value[key], `${label}.${key}`);
+  }
+  const boolKeys = [
+    'clearSweat',
+    'grantRandomRelic',
+    'grantRandomRareCard',
+    'grantRandomItem',
+    'notarizeRandomCard',
+    'opensPurge',
+  ] as const;
+  for (const key of boolKeys) {
+    if (value[key] !== undefined) {
+      if (typeof value[key] !== 'boolean') {
+        throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
+      }
+      out[key] = value[key];
+    }
+  }
+  return out;
+}
+
 
 export function validateRosterData(raw: unknown): RosterData {
   if (!isRecord(raw)) {
@@ -785,41 +822,6 @@ export function validateRosterData(raw: unknown): RosterData {
     return def;
   });
 
-function validateEventOutcome(value: unknown, label: string): CourthouseEventOutcome {
-  if (!isRecord(value)) {
-    throw new Error(`Invalid roster data: expected object for ${label}`);
-  }
-  const tone = assertString(value['tone'], `${label}.tone`);
-  if (!VALID_EVENT_TONES.has(tone)) {
-    throw new Error(`Invalid roster data: unknown tone "${tone}" in ${label}`);
-  }
-  const out: CourthouseEventOutcome = {
-    title: assertString(value['title'], `${label}.title`),
-    summary: assertString(value['summary'], `${label}.summary`),
-    tone: tone as CourthouseEventOutcome['tone'],
-  };
-  const numKeys = ['sweatDelta', 'maxSweatDelta', 'fallbackMaxSweatIfRested'] as const;
-  for (const key of numKeys) {
-    if (value[key] !== undefined) out[key] = assertNumber(value[key], `${label}.${key}`);
-  }
-  const boolKeys = [
-    'clearSweat',
-    'grantRandomRelic',
-    'grantRandomRareCard',
-    'grantRandomItem',
-    'notarizeRandomCard',
-    'opensPurge',
-  ] as const;
-  for (const key of boolKeys) {
-    if (value[key] !== undefined) {
-      if (typeof value[key] !== 'boolean') {
-        throw new Error(`Invalid roster data: expected boolean for ${label}.${key}`);
-      }
-      out[key] = value[key];
-    }
-  }
-  return out;
-}
 
   const courthouseEventsRaw = raw['courthouseEvents'];
   if (!Array.isArray(courthouseEventsRaw) || courthouseEventsRaw.length === 0) {

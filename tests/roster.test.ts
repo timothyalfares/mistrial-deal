@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadRosterData } from '../src/engine/dataLoader';
+import { getInstanceCardDef, loadRosterData } from '../src/engine/dataLoader';
 import { assertCombatInvariants } from '../src/engine/invariants';
+import { previewHandCardOutcome } from '../src/engine/preview';
 import { dispatch } from '../src/engine/reducer';
 import type { CombatState } from '../src/engine/state';
 import { createCombatState } from '../src/engine/state';
@@ -139,11 +140,80 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(r2.state.evidenceStacks).toBe(5); // 3 + 2 (no bonus second time)
   });
 
-  it('rel_09 Shredded Receipt: +4 Jury whenever a Sanction triggers', () => {
-    const start = makeState(['cha_01'], { relicIds: ['rel_09'], contempt: 80 });
+  it('Shredded Receipt repeats a Sanction-triggering card with no Energy left', () => {
+    const start = makeState(['cha_02'], { relicIds: ['rel_09'], contempt: 85, energy: 1 });
+    const instance = start.hand[0]!;
+    const preview = previewHandCardOutcome(start, getInstanceCardDef(roster, instance), 0, roster);
     const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(res.state.sanctionsCount).toBe(1);
-    expect(res.state.juryScore).toBe(4);
+    expect(res.state.juryScore).toBe(14);
+    expect(res.state.energy).toBe(0);
+    expect(res.state.contempt).toBe(35);
+    expect(res.state.cardsPlayedThisTurn).toBe(2);
+    expect(res.state.discardPile.map((card) => card.cardId)).toEqual(['snc_01', 'cha_02']);
+    expect(preview.repeat).toMatchObject({ jury: 14, contempt: 35 });
+    expect(start.hand).toEqual([instance]);
+    assertCombatInvariants(res.state, 1);
+  });
+
+  it('Shredded Receipt works once per turn, including when Strict Procedure causes the Sanction', () => {
+    const start = makeState(['inv_01', 'cha_02'], {
+      relicIds: ['rel_09'],
+      contempt: 97,
+      judgeRuleId: 'STRICT_PROCEDURE',
+      lastPlayedCardType: 'SETUP',
+    });
+    const first = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
+    expect(first.sanctionsCount).toBe(1);
+    expect(first.contempt).toBe(8);
+    expect(first.evidenceStacks).toBe(4);
+
+    const second = dispatch({ ...first, contempt: 85 }, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(second.state.sanctionsCount).toBe(2);
+    expect(second.state.juryScore - first.juryScore).toBe(7);
+    expect(second.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
+    const next = dispatch(second.state, { type: 'END_TURN' }, roster).state;
+    expect(next.triggeredRelicsThisTurn).not.toContain('rel_09');
+  });
+
+  it('Shredded Receipt repeats the upgraded effects and exhausts the physical card once', () => {
+    const instance = { instanceId: 'r_1', cardId: 'neu_12', upgraded: true, redacted: true };
+    const start = makeState(['neu_12'], { relicIds: ['rel_09'], hand: [instance], contempt: 90 });
+    const effects = getInstanceCardDef(roster, instance).effects;
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.energy).toBe(start.energy - 1 + 2 * effects.energy!);
+    expect(res.state.nextTurnEnergyPenalty).toBe(2 * (effects.nextTurnEnergyPenalty ?? 0));
+    expect(res.state.contempt).toBe(effects.contempt);
+    expect(res.state.exhaustPile).toEqual([{ ...instance, redacted: false }]);
+    expect(res.state.hand.map((card) => card.cardId)).toEqual(['snc_01']);
+    assertCombatInvariants(res.state, 1);
+  });
+
+  it('Shredded Receipt skips the repeat when the triggering play already won', () => {
+    const start = makeState(['cha_02'], { relicIds: ['rel_09'], contempt: 85, targetJuryScore: 7 });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.phase).toBe('VICTORY');
+    expect(res.state.juryScore).toBe(7);
+    expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
+    assertCombatInvariants(res.state, 1);
+  });
+
+  it('Cite Bird Law draws twice without drawing itself from a reshuffle', () => {
+    const start = makeState(['cha_06'], {
+      relicIds: ['rel_09'],
+      contempt: 80,
+      drawPile: [
+        { instanceId: 'draw_1', cardId: 'cha_02' },
+        { instanceId: 'draw_2', cardId: 'cha_07' },
+      ],
+      discardPile: [{ instanceId: 'discard_1', cardId: 'cha_03' }],
+    });
+    const res = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res.state.hand.map((card) => card.cardId).sort()).toEqual([
+      'cha_02', 'cha_03', 'cha_07', 'snc_01',
+    ]);
+    expect(res.state.discardPile).toEqual(start.hand);
+    assertCombatInvariants(res.state, 4);
   });
 
   it('rel_10 Courtroom Sketch: start trial with +25 Drama', () => {
