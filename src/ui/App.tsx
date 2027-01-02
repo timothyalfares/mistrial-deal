@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createEmptyCareerRecord,
+  isArchetypeUnlocked,
   parseCareerRecord,
   recordRunOutcome,
   serializeCareerRecord,
@@ -405,6 +406,13 @@ export function App() {
   const saveTimerRef = useRef<number | null>(null);
   const [muted, setMuted] = useState<boolean>(() => platform.isMuted());
   const [guideOpen, setGuideOpen] = useState(false);
+  const [guideSeen, setGuideSeen] = useState<boolean>(() => Boolean(platform.hasSeenGuide?.()));
+  const [seenArchTips, setSeenArchTips] = useState<Partial<Record<Archetype, boolean>>>(() => ({
+    INVESTIGATOR: Boolean(platform.hasSeenArchetypeTip?.('INVESTIGATOR')),
+    SHOWMAN: Boolean(platform.hasSeenArchetypeTip?.('SHOWMAN')),
+    STONEWALL: Boolean(platform.hasSeenArchetypeTip?.('STONEWALL')),
+    CHAOS_GREMLIN: Boolean(platform.hasSeenArchetypeTip?.('CHAOS_GREMLIN')),
+  }));
   const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [entitlementTick, setEntitlementTick] = useState(0);
 
@@ -433,19 +441,17 @@ export function App() {
   const closeGuide = () => {
     platform.playSfx('ui_click');
     setGuideOpen(false);
+    setGuideSeen(true);
     platform.markGuideSeen?.();
   };
-
-  useEffect(() => {
-    if (
-      session?.runState.phase === 'COMBAT' &&
-      session.runState.trialsWon === 0 &&
-      pendingVictory === null &&
-      !platform.hasSeenGuide?.()
-    ) {
-      setGuideOpen(true);
-    }
-  }, [session?.runState.phase, session?.runState.trialsWon, pendingVictory]);
+  const completeCoreTutorial = () => {
+    setGuideSeen(true);
+    platform.markGuideSeen?.();
+  };
+  const completeArchetypeTip = (arch: Archetype) => {
+    setSeenArchTips((prev) => (prev[arch] ? prev : { ...prev, [arch]: true }));
+    platform.markArchetypeTipSeen?.(arch);
+  };
 
   function clearActiveSave() {
     cancelPendingSave(pendingSaveRef, saveTimerRef);
@@ -530,6 +536,10 @@ export function App() {
   }, [session]);
 
   function startNewRun(archetype: Archetype, difficulty: RunDifficulty = 'STANDARD') {
+    if (!isArchetypeUnlocked(careerRecordRef.current, archetype, { act1Only: !act2Unlocked })) {
+      platform.playSfx('error_buzz');
+      return;
+    }
     const seed = nextSeed;
     setNextSeed((s) => s + 1);
     const created = createRunState(roster, {
@@ -716,6 +726,16 @@ export function App() {
               muted,
               onToggleMute: toggleMute,
               ...(pendingVictory ? {} : { onOpenGuide: openGuide }),
+              ...(!pendingVictory && runState.trialsWon === 0
+                ? {
+                    inlineTutorial: {
+                      showCoreTutorial: !guideSeen,
+                      showArchetypeTip: !seenArchTips[runState.archetype],
+                      onCompleteCoreTutorial: completeCoreTutorial,
+                      onCompleteArchetypeTip: completeArchetypeTip,
+                    },
+                  }
+                : {}),
               onPlaySfx: handlePlaySfx,
               onHaptic: handleHaptic,
               onPlayCard: pendingVictory

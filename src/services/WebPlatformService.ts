@@ -1,3 +1,4 @@
+import type { Archetype } from '../types/cards';
 import type { Act2Entitlement, PlatformService, PlaySfxOptions, SfxId } from '../types/platform';
 import { getBuildEdition, hasAct2AccessCodeConfigured } from '../engine/edition';
 
@@ -2636,6 +2637,22 @@ export class WebPlatformService implements PlatformService {
   markGuideSeen(): void {
     try {
       window.localStorage.setItem(GUIDE_KEY, '1');
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  hasSeenArchetypeTip(archetype: Archetype): boolean {
+    try {
+      return window.localStorage.getItem(`mistrial_deal_arch_tip_v1_${archetype}`) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  markArchetypeTipSeen(archetype: Archetype): void {
+    try {
+      window.localStorage.setItem(`mistrial_deal_arch_tip_v1_${archetype}`, '1');
     } catch {
       // ignore storage quota errors
     }

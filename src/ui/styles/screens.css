@@ -1955,7 +1955,6 @@
   --arch-ink: #cca3ff;
 }
 
-.dossier-card:hover,
 .dossier-card:focus-visible {
   transform: translateY(-5px);
   border-color: var(--arch-accent);
@@ -1964,6 +1963,18 @@
     0 4px 0 rgba(8, 10, 15, 0.8),
     0 0 0 1px var(--arch-accent);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dossier-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--arch-accent);
+    box-shadow:
+      0 16px 32px rgba(0, 0, 0, 0.52),
+      0 4px 0 rgba(8, 10, 15, 0.8),
+      0 0 0 1px var(--arch-accent);
+    outline: none;
+  }
 }
 
 .dossier-card__stripe {
@@ -1990,9 +2001,14 @@
   transition: transform 280ms var(--ease-spring);
 }
 
-.dossier-card:hover .dossier-card__art-img,
 .dossier-card:focus-visible .dossier-card__art-img {
   transform: scale(1.05);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dossier-card:hover .dossier-card__art-img {
+    transform: scale(1.05);
+  }
 }
 
 .dossier-card__art-scrim {
@@ -2126,10 +2142,16 @@
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.dossier-card:hover .dossier-card__cta,
 .dossier-card:focus-visible .dossier-card__cta {
   background: var(--arch-accent);
   color: #0e1015;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dossier-card:hover .dossier-card__cta {
+    background: var(--arch-accent);
+    color: #0e1015;
+  }
 }
 
 /* ─── Docket Map — Modern Case Progression Board ─── */
@@ -4809,7 +4831,7 @@
     display: none;
   }
   .run-main--select {
-    padding: 12px 14px 14px;
+    padding: 12px 14px 24px;
     gap: 12px;
   }
   .run-intro--select {
@@ -4825,6 +4847,10 @@
   }
   .archetype-grid .dossier-card {
     border-radius: var(--radius-md);
+    animation: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
   .archetype-grid .dossier-card__art {
     height: 62px;
@@ -4867,28 +4893,45 @@
     font-size: 0.625rem;
   }
   .archetype-grid .dossier-card__cta {
-    display: none;
-  }
-  .archetype-grid .dossier-card--selected .dossier-card__cta,
-  .archetype-grid .dossier-card--supreme-locked .dossier-card__cta {
     display: flex;
+    align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 5px 8px;
+    height: 28px;
+    padding: 0 8px;
     font-size: 0.62rem;
+    font-weight: 700;
     letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+    transition: background-color 120ms ease, color 120ms ease;
   }
   .archetype-grid .dossier-card--selected .dossier-card__cta {
     background: var(--arch-accent);
     border-top-color: transparent;
     color: #0e1015;
-    font-weight: 800;
+    font-weight: 700;
   }
   .archetype-grid .dossier-card:hover,
   .archetype-grid .dossier-card:focus-visible {
     transform: none;
+    border-color: var(--hairline-dark-strong);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), 0 3px 0 rgba(8, 10, 15, 0.72);
   }
-  .archetype-grid .dossier-card--selected {
+  .archetype-grid .dossier-card:hover .dossier-card__art-img,
+  .archetype-grid .dossier-card:focus-visible .dossier-card__art-img {
+    transform: none;
+  }
+  .archetype-grid .dossier-card:not(.dossier-card--selected):hover .dossier-card__cta,
+  .archetype-grid .dossier-card:not(.dossier-card--selected):focus-visible .dossier-card__cta {
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-muted);
+  }
+  .archetype-grid .dossier-card--selected,
+  .archetype-grid .dossier-card--selected:hover,
+  .archetype-grid .dossier-card--selected:focus-visible {
     border-color: var(--arch-accent);
     box-shadow:
       0 0 0 1.5px var(--arch-accent),
@@ -4908,6 +4951,15 @@
     background: rgba(12, 14, 21, 0.98);
     border-top: 1px solid var(--hairline-dark-strong);
     box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.5);
+  }
+  .m-defender-dock--none {
+    --dock-accent: var(--bg-surface-elevated);
+    --dock-dim: var(--bg-surface-elevated);
+    --dock-ink: var(--text-muted);
+  }
+  .m-defender-dock--none .m-defender-dock__cta {
+    color: var(--text-muted);
+    border: 1px solid var(--hairline-dark-strong);
   }
   .m-defender-dock--INVESTIGATOR {
     --dock-accent: var(--accent-gold);
@@ -4933,7 +4985,7 @@
     width: 100%;
     height: 48px;
     padding: 0 18px;
-    border: none;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: var(--dock-accent);
     color: #0e1015;
@@ -4950,7 +5002,9 @@
       0 3px 0 rgba(8, 10, 15, 0.82),
       0 0 18px color-mix(in srgb, var(--dock-accent) 30%, transparent);
     cursor: pointer;
-    transition: transform 150ms var(--ease-spring), filter 140ms ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
   }
   .m-defender-dock__cta:active {
     transform: scale(0.98);
@@ -6306,4 +6360,184 @@
   color: #fff1d1;
   font-size: 0.8rem;
   pointer-events: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   INLINE COMBAT TUTORIAL — Non-Blocking Courtroom Coach Strip & Pulses
+   ═══════════════════════════════════════════════════════════════════════ */
+.inline-tutorial-slot {
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 18;
+}
+
+.inline-tutorial-slot--desktop {
+  padding: 6px 16px 0;
+  flex-shrink: 0;
+}
+
+.inline-tutorial-slot--mobile {
+  padding: 0 10px 4px;
+  flex-shrink: 0;
+}
+
+.inline-tutorial {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 19, 30, 0.94);
+  border: 1.5px solid rgba(232, 170, 36, 0.65);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(232, 170, 36, 0.16);
+  color: var(--text-bright);
+  animation: inlineTutorialIn 200ms var(--ease-spring) both;
+}
+
+.inline-tutorial--arch {
+  border-color: rgba(126, 192, 247, 0.7);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(126, 192, 247, 0.18);
+}
+
+.inline-tutorial--compact {
+  padding: 7px 10px;
+  gap: 8px;
+}
+
+.inline-tutorial__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-gold-dim);
+  color: var(--accent-gold);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.inline-tutorial--arch .inline-tutorial__icon {
+  background: rgba(126, 192, 247, 0.16);
+  color: #7ec0f7;
+}
+
+.inline-tutorial__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inline-tutorial__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-tutorial__kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.inline-tutorial--arch .inline-tutorial__kicker {
+  color: #7ec0f7;
+}
+
+.inline-tutorial__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inline-tutorial__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.inline-tutorial__dot--active {
+  background: var(--accent-gold);
+}
+
+.inline-tutorial__text {
+  font-size: 0.78rem;
+  line-height: 1.32;
+  color: var(--text-soft);
+}
+
+.inline-tutorial__text strong {
+  color: var(--text-bright);
+}
+
+.inline-tutorial--compact .inline-tutorial__text {
+  font-size: 0.72rem;
+  line-height: 1.28;
+}
+
+.inline-tutorial__dismiss {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline-dark-strong);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-bright);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.inline-tutorial__dismiss:active {
+  transform: scale(0.96);
+}
+
+@keyframes inlineTutorialIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tutorialRingPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(232, 170, 36, 0.78), 0 0 14px rgba(232, 170, 36, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(232, 170, 36, 0.95), 0 0 22px rgba(232, 170, 36, 0.55);
+  }
+}
+
+.tutorial-pulse {
+  border-radius: var(--radius-sm);
+  animation: tutorialRingPulse 1.5s ease-in-out infinite;
+}
+
+.m-fan-slot--tutorial .md-card,
+.combat-hand-slot--tutorial .md-card {
+  box-shadow:
+    0 0 0 2px rgba(232, 170, 36, 0.9),
+    0 0 20px rgba(232, 170, 36, 0.42);
 }

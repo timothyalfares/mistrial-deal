@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyCareerRecord,
+  getArchetypeUnlockHint,
+  isArchetypeUnlocked,
   MAX_RECENT_RUNS,
   parseCareerRecord,
   recordRunOutcome,
@@ -83,7 +85,11 @@ describe('Batch 3A — Persistent Career Record', () => {
     const active = createRunState(roster, { seed: 999, archetype: 'CHAOS_GREMLIN' }).state;
     const res = recordRunOutcome(empty, active, 5000);
     expect(res.record).toBe(empty);
-    expect(res.meta).toEqual({ isNewBestTurns: false, isNewBestStreak: false });
+    expect(res.meta).toEqual({
+      isNewBestTurns: false,
+      isNewBestStreak: false,
+      newlyUnlockedArchetypes: [],
+    });
   });
 
   it('caps recentRuns at MAX_RECENT_RUNS (newest first)', () => {
@@ -113,5 +119,64 @@ describe('Batch 3A — Persistent Career Record', () => {
     expect(parseCareerRecord(null)).toEqual(createEmptyCareerRecord());
     expect(parseCareerRecord('{broken')).toEqual(createEmptyCareerRecord());
     expect(parseCareerRecord(JSON.stringify({ version: 99 }))).toEqual(createEmptyCareerRecord());
+  });
+
+  it('unlocks Investigator and Stonewall at start, Showman after 1 Act I clear, and Chaos Gremlin after 1 full win (or 2 Act I clears in act1Only)', () => {
+    const fresh = createEmptyCareerRecord();
+    expect(isArchetypeUnlocked(fresh, 'INVESTIGATOR')).toBe(true);
+    expect(isArchetypeUnlocked(fresh, 'STONEWALL')).toBe(true);
+    expect(isArchetypeUnlocked(fresh, 'SHOWMAN')).toBe(false);
+    expect(isArchetypeUnlocked(fresh, 'CHAOS_GREMLIN')).toBe(false);
+    expect(getArchetypeUnlockHint('SHOWMAN')).toBe('Clear Act I to unlock');
+    expect(getArchetypeUnlockHint('CHAOS_GREMLIN')).toBe('Win a full run to unlock');
+    expect(getArchetypeUnlockHint('CHAOS_GREMLIN', { act1Only: true })).toBe(
+      'Clear Act I twice to unlock',
+    );
+
+    // Reaching Act II then losing still counts as 1 Act I clear -> unlocks Showman!
+    const act2Defeat = {
+      ...mockEndedRun(201, 'INVESTIGATOR', 'RUN_DEFEAT', 30, 6),
+      act: 2 as const,
+    };
+    const afterAct1Clear = recordRunOutcome(fresh, act2Defeat, 1000);
+    expect(afterAct1Clear.meta.newlyUnlockedArchetypes).toEqual(['SHOWMAN']);
+    expect(isArchetypeUnlocked(afterAct1Clear.record, 'SHOWMAN')).toBe(true);
+    expect(isArchetypeUnlocked(afterAct1Clear.record, 'CHAOS_GREMLIN')).toBe(false);
+
+    // Winning a full 2-Act run unlocks Chaos Gremlin!
+    const fullWin = {
+      ...mockEndedRun(202, 'STONEWALL', 'RUN_VICTORY', 42, 11),
+      act: 2 as const,
+    };
+    const afterWin = recordRunOutcome(afterAct1Clear.record, fullWin, 2000);
+    expect(afterWin.meta.newlyUnlockedArchetypes).toEqual(['CHAOS_GREMLIN']);
+    expect(isArchetypeUnlocked(afterWin.record, 'CHAOS_GREMLIN')).toBe(true);
+
+    // In act1Only mode, 2 Act I clears unlock Chaos Gremlin
+    const act1DemoWin1 = {
+      ...mockEndedRun(301, 'INVESTIGATOR', 'RUN_VICTORY', 20, 5),
+      act: 1 as const,
+      act1Only: true,
+    };
+    const demo1 = recordRunOutcome(fresh, act1DemoWin1, 3000);
+    expect(demo1.meta.newlyUnlockedArchetypes).toEqual(['SHOWMAN']);
+    expect(isArchetypeUnlocked(demo1.record, 'CHAOS_GREMLIN', { act1Only: true })).toBe(false);
+
+    const act1DemoWin2 = {
+      ...mockEndedRun(302, 'STONEWALL', 'RUN_VICTORY', 22, 5),
+      act: 1 as const,
+      act1Only: true,
+    };
+    const demo2 = recordRunOutcome(demo1.record, act1DemoWin2, 4000);
+    expect(demo2.meta.newlyUnlockedArchetypes).toEqual(['CHAOS_GREMLIN']);
+    expect(isArchetypeUnlocked(demo2.record, 'CHAOS_GREMLIN', { act1Only: true })).toBe(true);
+
+    // Returning players who already have runs with Showman/Chaos stay unlocked
+    const legacy = recordRunOutcome(
+      fresh,
+      mockEndedRun(401, 'CHAOS_GREMLIN', 'RUN_DEFEAT', 8, 1),
+      5000,
+    ).record;
+    expect(isArchetypeUnlocked(legacy, 'CHAOS_GREMLIN')).toBe(true);
   });
 });

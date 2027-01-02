@@ -40,6 +40,8 @@ import {
   type SeatStatus,
 } from './components/hud/hudHelpers';
 import { IntentBadge } from './components/hud/IntentBadge';
+import { InlineTutorialBanner } from './components/hud/InlineTutorialBanner';
+import type { InlineTutorialStep } from './components/hud/inlineTutorial';
 import { MistrialDealSheet } from './components/hud/MistrialDealSheet';
 import { StatusRibbon } from './components/hud/StatusRibbon';
 import { SweatBar } from './components/hud/SweatBar';
@@ -77,6 +79,8 @@ interface MobileCombatViewProps {
   juice: CombatJuiceState;
   dealReady: boolean;
   suppressInitialDeal?: boolean;
+  tutorialStep?: InlineTutorialStep | null;
+  onDismissTutorial?: () => void;
   runLabel?: string;
   act?: 1 | 2;
   showBag?: boolean;
@@ -115,6 +119,8 @@ export function MobileCombatView({
   juice,
   dealReady,
   suppressInitialDeal = false,
+  tutorialStep = null,
+  onDismissTutorial,
   act = 1,
   showBag = true,
   muted,
@@ -241,7 +247,7 @@ export function MobileCombatView({
           setDetail('JURY');
         }}
         goalHint={
-          showGoalHint && state.turn === 1 ? (
+          showGoalHint && state.turn === 1 && !tutorialStep ? (
             <span
               className="hud-goal-hint"
               role="status"
@@ -319,7 +325,11 @@ export function MobileCombatView({
         </div>
 
         <div className="m-stand-row">
-          <div className="m-stand-ring" role="group" aria-label="Drama meter">
+          <div
+            className={`m-stand-ring ${tutorialStep?.target === 'DRAMA' ? 'tutorial-pulse' : ''}`}
+            role="group"
+            aria-label="Drama meter"
+          >
             <VitalRing
               kind="drama"
               label={isTotalCircus ? 'Circus!' : 'Drama'}
@@ -380,7 +390,11 @@ export function MobileCombatView({
                 {state.witnessBroken && <span className="portrait-cracked-stamp">CRACKED</span>}
               </div>
               {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
-                <div className="witness-intent-anchor witness-intent-anchor--mobile">
+                <div
+                  className={`witness-intent-anchor witness-intent-anchor--mobile ${
+                    tutorialStep?.target === 'INTENT' ? 'tutorial-pulse' : ''
+                  }`}
+                >
                   <IntentBadge
                     intentName={nextIntent.name}
                     intentPreview={intentPreview}
@@ -424,7 +438,11 @@ export function MobileCombatView({
             </div>
           </button>
 
-          <div className="m-stand-ring" role="group" aria-label="Contempt meter">
+          <div
+            className={`m-stand-ring ${tutorialStep?.target === 'CONTEMPT' ? 'tutorial-pulse' : ''}`}
+            role="group"
+            aria-label="Contempt meter"
+          >
             <VitalRing
               kind="contempt"
               label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
@@ -465,6 +483,11 @@ export function MobileCombatView({
 
       {/* ═══ ZONE 3: Thumb Zone (Fanned Playing-Card Hand + Unified Tactical Console) ═══ */}
       <div className="m-thumb-zone">
+        {tutorialStep && !dragCue?.active && onDismissTutorial && (
+          <div className="inline-tutorial-slot inline-tutorial-slot--mobile">
+            <InlineTutorialBanner step={tutorialStep} compact onDismiss={onDismissTutorial} />
+          </div>
+        )}
         <MobileCardHand
           state={state}
           roster={roster}
@@ -474,6 +497,7 @@ export function MobileCombatView({
           onPlayCard={handlePlayCardWithHint}
           onDragCueChange={handleDragCueChange}
           suppressInitialDeal={suppressInitialDeal}
+          tutorialCardIndex={tutorialStep?.highlightCardIndex ?? null}
           {...(onPlaySfx ? { onPlaySfx } : {})}
           {...(onHaptic ? { onHaptic } : {})}
         />
@@ -493,15 +517,23 @@ export function MobileCombatView({
             >
               <FloatingPopups popups={juice.popups} slot="sweat" />
             </SweatBar>
-            <ResourceTokens
-              block={state.block}
-              evidence={state.evidenceStacks}
-              evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
-              onEvidenceClick={() => {
-                onPlaySfx?.('modal_open');
-                setDetail('EVIDENCE');
-              }}
-            />
+            <div
+              className={
+                tutorialStep?.target === 'EVIDENCE' || tutorialStep?.target === 'BLOCK'
+                  ? 'tutorial-pulse'
+                  : ''
+              }
+            >
+              <ResourceTokens
+                block={state.block}
+                evidence={state.evidenceStacks}
+                evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+                onEvidenceClick={() => {
+                  onPlaySfx?.('modal_open');
+                  setDetail('EVIDENCE');
+                }}
+              />
+            </div>
             {!state.mistrialDealUsed && (
               <DealStamp
                 ready={dealReady}
@@ -557,14 +589,16 @@ export function MobileCombatView({
                 }}
               />
             )}
-            <EndTurnPlate
-              tone={endTurnTone(isLethalTurn, fineStingTotal)}
-              fineStingTotal={fineStingTotal}
-              incomingSweat={endTurnSweatRisk}
-              handPenalties={endTurnPreview.handPenalties}
-              disabled={!isPlayerTurn}
-              onClick={onEndTurn}
-            />
+            <div className={tutorialStep?.target === 'END_TURN' ? 'tutorial-pulse' : ''}>
+              <EndTurnPlate
+                tone={endTurnTone(isLethalTurn, fineStingTotal)}
+                fineStingTotal={fineStingTotal}
+                incomingSweat={endTurnSweatRisk}
+                handPenalties={endTurnPreview.handPenalties}
+                disabled={!isPlayerTurn}
+                onClick={onEndTurn}
+              />
+            </div>
           </div>
         </footer>
       </div>

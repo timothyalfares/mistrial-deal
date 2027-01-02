@@ -1,6 +1,14 @@
 import type { CareerRecord, RecordedRunMeta } from '../engine/career';
 import { getTotalTrialCount, type RunState } from '../engine/run';
+import type { Archetype } from '../types/cards';
 import { GavelIcon } from './components/Icons';
+
+const ARCHETYPE_LABELS: Record<Archetype, string> = {
+  INVESTIGATOR: 'The Investigator',
+  SHOWMAN: 'The Showman',
+  STONEWALL: 'The Stonewall',
+  CHAOS_GREMLIN: 'The Chaos Gremlin',
+};
 
 interface RunSummaryViewProps {
   runState: RunState;
@@ -91,6 +99,19 @@ export function RunSummaryView({
 
           {calloutParts.length > 0 && (
             <div className="verdict-career-callout tnum">{calloutParts.join(' · ')}</div>
+          )}
+
+          {recordedMeta && recordedMeta.newlyUnlockedArchetypes.length > 0 && (
+            <div className="verdict-teaser" role="status">
+              <span className="verdict-teaser__kicker">New Defender Unlocked!</span>
+              <p className="verdict-teaser__text">
+                {recordedMeta.newlyUnlockedArchetypes
+                  .map((arch) => ARCHETYPE_LABELS[arch])
+                  .join(' & ')}{' '}
+                {recordedMeta.newlyUnlockedArchetypes.length > 1 ? 'are' : 'is'} now ready on Pick
+                Your Defender!
+              </p>
+            </div>
           )}
 
           {won && (

@@ -58,6 +58,11 @@ import {
   type SeatStatus,
 } from './components/hud/hudHelpers';
 import { IntentBadge } from './components/hud/IntentBadge';
+import { InlineTutorialBanner } from './components/hud/InlineTutorialBanner';
+import {
+  type InlineTutorialConfig,
+  useInlineTutorial,
+} from './components/hud/inlineTutorial';
 import { StatusRibbon } from './components/hud/StatusRibbon';
 import { SweatBar } from './components/hud/SweatBar';
 import { useGoalHint } from './components/hud/useGoalHint';
@@ -164,6 +169,7 @@ export interface CombatScreenProps {
     muted?: boolean;
     onToggleMute?: () => void;
     onOpenGuide?: () => void;
+    inlineTutorial?: InlineTutorialConfig;
     onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
     onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
     onPlayCard: (handIndex: number) => void;
@@ -490,6 +496,19 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
     ? externalCombat.runLabel.replace(/^[A-Z ]+·\s*/, '')
     : trial.tier;
 
+  const { step: tutorialStep, dismissStep: dismissTutorialStep } = useInlineTutorial(
+    state,
+    events,
+    actionSeq,
+    roster,
+    nextIntent,
+    externalCombat?.inlineTutorial,
+  );
+  const handleDismissTutorial = () => {
+    externalCombat?.onPlaySfx?.('ui_click');
+    dismissTutorialStep();
+  };
+
   if (isMobile) {
   return (
       <>
@@ -508,6 +527,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           juice={juice}
           dealReady={dealReady}
           suppressInitialDeal={isLayoutFlip}
+          tutorialStep={tutorialStep}
+          onDismissTutorial={handleDismissTutorial}
           {...(externalCombat ? { runLabel: externalCombat.runLabel } : {})}
           act={externalCombat?.act ?? 1}
           showBag={externalCombat?.act1Only !== true}
@@ -567,7 +588,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   }
 
   const dramaRingNode = (
-    <div className="d-vitals-left" role="group" aria-label="Drama gauge">
+    <div
+      className={`d-vitals-left ${tutorialStep?.target === 'DRAMA' ? 'tutorial-pulse' : ''}`}
+      role="group"
+      aria-label="Drama gauge"
+    >
       <VitalRing
         kind="drama"
         label={isTotalCircus ? 'Circus!' : 'Drama'}
@@ -588,7 +613,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
   );
 
   const contemptRingNode = (
-    <div className="d-vitals-right" role="group" aria-label="Contempt gauge">
+    <div
+      className={`d-vitals-right ${tutorialStep?.target === 'CONTEMPT' ? 'tutorial-pulse' : ''}`}
+      role="group"
+      aria-label="Contempt gauge"
+    >
       <VitalRing
         kind="contempt"
         label={state.sanctionsCount > 0 ? `Cont S${state.sanctionsCount}` : 'Contempt'}
@@ -642,7 +671,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
           setInspect({ kind: 'JURY' });
         }}
         goalHint={
-          showGoalHint && state.turn === 1 ? (
+          showGoalHint && state.turn === 1 && !tutorialStep ? (
             <span
               className="hud-goal-hint"
               role="status"
@@ -778,6 +807,16 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         </div>
       )}
 
+      {tutorialStep && (
+        <div className="inline-tutorial-slot inline-tutorial-slot--desktop">
+          <InlineTutorialBanner
+            step={tutorialStep}
+            compact={isLandscape}
+            onDismiss={handleDismissTutorial}
+          />
+        </div>
+      )}
+
       {/* Open Center Courtroom Stage */}
       <main className="combat-arena">
         {/* Left Relic Rail */}
@@ -842,7 +881,11 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               </div>
 
               {nextIntent && intentPreview && (intentHasSweat || intentHasPressure) && (
-                <div className="witness-intent-anchor">
+                <div
+                  className={`witness-intent-anchor ${
+                    tutorialStep?.target === 'INTENT' ? 'tutorial-pulse' : ''
+                  }`}
+                >
                   <IntentBadge
                     intentName={nextIntent.name}
                     intentPreview={intentPreview}
@@ -1070,7 +1113,13 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         </>
       ) : (
         <footer className="combat-desk d-console">
-          <div className="d-console-tray">
+          <div
+            className={`d-console-tray ${
+              tutorialStep?.target === 'EVIDENCE' || tutorialStep?.target === 'BLOCK'
+                ? 'tutorial-pulse'
+                : ''
+            }`}
+          >
             <FloatingPopups popups={juice.popups} slot="desk" />
             <ResourceTokens
               block={state.block}
@@ -1123,7 +1172,15 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 <div className="hand-empty">Empty · End Turn →</div>
               ) : (
                 handCards.map((entry) => (
-                  <div key={entry.instanceId} className="combat-hand-slot" style={entry.fanStyle}>
+                  <div
+                    key={entry.instanceId}
+                    className={`combat-hand-slot ${
+                      tutorialStep?.highlightCardIndex === entry.handIndex
+                        ? 'combat-hand-slot--tutorial'
+                        : ''
+                    }`}
+                    style={entry.fanStyle}
+                  >
                     <CardView
                       card={entry.card}
                       effectiveCost={entry.effectiveCost}
@@ -1159,15 +1216,17 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   />
                 )}
               </div>
-              <EndTurnPlate
-                tone={endTurnTone(isLethalTurn, fineStingTotal)}
-                fineStingTotal={fineStingTotal}
-                incomingSweat={endTurnSweatRisk}
-                handPenalties={endTurnPreview.handPenalties}
-                disabled={!isPlayerTurn}
-                keyHint="E"
-                onClick={handleEndTurn}
-              />
+              <div className={tutorialStep?.target === 'END_TURN' ? 'tutorial-pulse' : ''}>
+                <EndTurnPlate
+                  tone={endTurnTone(isLethalTurn, fineStingTotal)}
+                  fineStingTotal={fineStingTotal}
+                  incomingSweat={endTurnSweatRisk}
+                  handPenalties={endTurnPreview.handPenalties}
+                  disabled={!isPlayerTurn}
+                  keyHint="E"
+                  onClick={handleEndTurn}
+                />
+              </div>
             </div>
           </div>
         </footer>

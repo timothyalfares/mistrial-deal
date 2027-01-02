@@ -40,6 +40,52 @@ export function isSupremeUnlocked(
   return (arch.federalWins ?? 0) > 0;
 }
 
+export function getTotalAct1Clears(record: CareerRecord): number {
+  let sum = 0;
+  for (const arch of ARCHETYPES) {
+    sum += record.byArchetype[arch].act1Clears ?? 0;
+  }
+  return Math.max(sum, record.totalWins);
+}
+
+export function isArchetypeUnlocked(
+  record: CareerRecord,
+  archetype: Archetype,
+  options?: { act1Only?: boolean },
+): boolean {
+  if (archetype === 'INVESTIGATOR' || archetype === 'STONEWALL') {
+    return true;
+  }
+  // Preserve access for existing players who already played this defender
+  if ((record.byArchetype[archetype]?.runs ?? 0) > 0) {
+    return true;
+  }
+  const act1Clears = getTotalAct1Clears(record);
+  if (archetype === 'SHOWMAN') {
+    return act1Clears >= 1;
+  }
+  if (archetype === 'CHAOS_GREMLIN') {
+    if (options?.act1Only) {
+      return act1Clears >= 2;
+    }
+    return record.totalWins >= 1;
+  }
+  return true;
+}
+
+export function getArchetypeUnlockHint(
+  archetype: Archetype,
+  options?: { act1Only?: boolean },
+): string | null {
+  if (archetype === 'SHOWMAN') {
+    return 'Clear Act I to unlock';
+  }
+  if (archetype === 'CHAOS_GREMLIN') {
+    return options?.act1Only ? 'Clear Act I twice to unlock' : 'Win a full run to unlock';
+  }
+  return null;
+}
+
 export interface CareerRecord {
   version: 1;
   totalRuns: number;
@@ -54,6 +100,7 @@ export interface CareerRecord {
 export interface RecordedRunMeta {
   isNewBestTurns: boolean;
   isNewBestStreak: boolean;
+  newlyUnlockedArchetypes: Archetype[];
 }
 
 const ARCHETYPES: readonly Archetype[] = [
@@ -91,13 +138,13 @@ export function recordRunOutcome(
   if (runState.phase !== 'RUN_VICTORY' && runState.phase !== 'RUN_DEFEAT') {
     return {
       record,
-      meta: { isNewBestTurns: false, isNewBestStreak: false },
+      meta: { isNewBestTurns: false, isNewBestStreak: false, newlyUnlockedArchetypes: [] },
     };
   }
   if (runState.isPractice) {
     return {
       record,
-      meta: { isNewBestTurns: false, isNewBestStreak: false },
+      meta: { isNewBestTurns: false, isNewBestStreak: false, newlyUnlockedArchetypes: [] },
     };
   }
 
@@ -177,9 +224,16 @@ export function recordRunOutcome(
     recentRuns: [entry, ...record.recentRuns].slice(0, MAX_RECENT_RUNS),
   };
 
+  const unlockOpts = { act1Only: runState.act1Only === true };
+  const newlyUnlockedArchetypes = ARCHETYPES.filter(
+    (arch) =>
+      !isArchetypeUnlocked(record, arch, unlockOpts) &&
+      isArchetypeUnlocked(nextRecord, arch, unlockOpts),
+  );
+
   return {
     record: nextRecord,
-    meta: { isNewBestTurns, isNewBestStreak },
+    meta: { isNewBestTurns, isNewBestStreak, newlyUnlockedArchetypes },
   };
 }
 

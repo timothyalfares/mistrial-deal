@@ -1,3 +1,5 @@
+import type { Archetype } from '../types/cards';
+
 export type SfxId =
   | 'card_play'
   | 'card_draw'
@@ -66,6 +68,8 @@ export interface PlatformService {
   triggerHaptic(type: 'light' | 'medium' | 'heavy'): void;
   hasSeenGuide?(): boolean;
   markGuideSeen?(): void;
+  hasSeenArchetypeTip?(archetype: Archetype): boolean;
+  markArchetypeTipSeen?(archetype: Archetype): void;
   getAct2Entitlement?(): Act2Entitlement;
   hasAct2AccessCodeUnlock?(): boolean;
   setAct2AccessCodeUnlock?(unlocked: boolean): void;

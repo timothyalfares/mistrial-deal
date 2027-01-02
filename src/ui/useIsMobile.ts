@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export function useIsMobile(breakpointPx = 760): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.innerWidth <= breakpointPx;
+    return window.matchMedia(`(max-width: ${breakpointPx}px)`).matches;
   });
 
   useEffect(() => {

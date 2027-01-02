@@ -36,6 +36,7 @@ interface MobileCardHandProps {
   onPlayCard: (handIndex: number) => void;
   onDragCueChange: (cue: MobileDragCue | null) => void;
   suppressInitialDeal?: boolean;
+  tutorialCardIndex?: number | null;
   onPlaySfx?: (sfxId: SfxId, options?: PlaySfxOptions) => void;
   onHaptic?: (type: 'light' | 'medium' | 'heavy') => void;
 }
@@ -77,6 +78,7 @@ export function MobileCardHand({
   onPlayCard,
   onDragCueChange,
   suppressInitialDeal = false,
+  tutorialCardIndex = null,
   onPlaySfx,
   onHaptic,
 }: MobileCardHandProps) {
@@ -546,6 +548,9 @@ export function MobileCardHand({
               isFocused ? 'm-fan-slot--focused' : '',
               isDimmedNeighbor ? 'm-fan-slot--neighbor' : '',
               shakingIndex === handIndex ? 'm-fan-slot--shake' : '',
+              tutorialCardIndex === handIndex && playable && !isDragging
+                ? 'm-fan-slot--tutorial'
+                : '',
             ]
               .filter(Boolean)
               .join(' ');

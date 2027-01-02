@@ -1,5 +1,10 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { isSupremeUnlocked, type CareerRecord } from '../engine/career';
+import {
+  getArchetypeUnlockHint,
+  isArchetypeUnlocked,
+  isSupremeUnlocked,
+  type CareerRecord,
+} from '../engine/career';
 import type { RosterData } from '../engine/dataLoader';
 import { getCardById, getRelicById } from '../engine/dataLoader';
 import type { RunDifficulty } from '../engine/run';
@@ -100,9 +105,7 @@ export function ArchetypeSelect({
   onPlaySfx,
 }: ArchetypeSelectProps) {
   const isMobile = useIsMobile(640);
-  const [selectedArch, setSelectedArch] = useState<Archetype>(
-    roster.archetypes[0] ?? 'INVESTIGATOR',
-  );
+  const [selectedArch, setSelectedArch] = useState<Archetype | null>(null);
   const [difficulty, setDifficulty] = useState<RunDifficulty>('STANDARD');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [pendingOverwrite, setPendingOverwrite] = useState<{
@@ -111,8 +114,27 @@ export function ArchetypeSelect({
   } | null>(null);
 
   const act1Only = !act2Unlocked;
-  const selectedInfo = ARCHETYPE_INFO[selectedArch];
+  const orderedArchetypes = useMemo<Archetype[]>(() => {
+    const preferred: Archetype[] = ['INVESTIGATOR', 'STONEWALL', 'SHOWMAN', 'CHAOS_GREMLIN'];
+    const present = preferred.filter((a) => roster.archetypes.includes(a));
+    for (const a of roster.archetypes) {
+      if (!present.includes(a)) present.push(a);
+    }
+    return present;
+  }, [roster]);
+  const isUnlocked = (arch: Archetype): boolean =>
+    careerRecord !== undefined
+      ? isArchetypeUnlocked(careerRecord, arch, { act1Only })
+      : arch === 'INVESTIGATOR' || arch === 'STONEWALL';
+  const selectedInfo = selectedArch ? ARCHETYPE_INFO[selectedArch] : null;
+  const selectedArchUnlocked = selectedArch !== null && isUnlocked(selectedArch);
+  const selectedArchUnlockHint =
+    selectedArch !== null && !selectedArchUnlocked
+      ? (getArchetypeUnlockHint(selectedArch, { act1Only }) ?? 'Locked')
+      : null;
   const canPlaySupremeSelected =
+    selectedArch !== null &&
+    selectedArchUnlocked &&
     careerRecord !== undefined &&
     isSupremeUnlocked(careerRecord, selectedArch, { act1Only });
   const effectiveDifficulty: RunDifficulty =
@@ -126,6 +148,10 @@ export function ArchetypeSelect({
   }, [roster]);
 
   function requestStartRun(arch: Archetype, diff: RunDifficulty) {
+    if (!isUnlocked(arch)) {
+      onPlaySfx?.('error_buzz');
+      return;
+    }
     if (savedRunLabel) {
       setPendingOverwrite({ archetype: arch, difficulty: diff });
       return;
@@ -134,11 +160,14 @@ export function ArchetypeSelect({
   }
 
   function handleCardClick(arch: Archetype) {
+    const archUnlocked = isUnlocked(arch);
     const archSupreme =
-      careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch, { act1Only });
+      archUnlocked &&
+      careerRecord !== undefined &&
+      isSupremeUnlocked(careerRecord, arch, { act1Only });
     if (isMobile) {
       if (arch === selectedArch) {
-        if (difficulty === 'SUPREME' && !archSupreme) {
+        if (!archUnlocked || (difficulty === 'SUPREME' && !archSupreme)) {
           onPlaySfx?.('error_buzz');
           return;
         }
@@ -149,7 +178,7 @@ export function ArchetypeSelect({
       setSelectedArch(arch);
       return;
     }
-    if (difficulty === 'SUPREME' && !archSupreme) {
+    if (!archUnlocked || (difficulty === 'SUPREME' && !archSupreme)) {
       onPlaySfx?.('error_buzz');
       return;
     }
@@ -158,7 +187,7 @@ export function ArchetypeSelect({
 
   function handleCardKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (!isMobile) return;
-    const count = roster.archetypes.length;
+    const count = orderedArchetypes.length;
     if (count === 0) return;
 
     let nextIndex: number | null = null;
@@ -170,7 +199,7 @@ export function ArchetypeSelect({
 
     if (nextIndex === null) return;
     event.preventDefault();
-    const nextArch = roster.archetypes[nextIndex];
+    const nextArch = orderedArchetypes[nextIndex];
     if (!nextArch) return;
     setSelectedArch(nextArch);
     const parent = event.currentTarget.parentElement;
@@ -316,7 +345,7 @@ export function ArchetypeSelect({
             role={isMobile ? 'radiogroup' : undefined}
             aria-label={isMobile ? 'Pick Your Defender' : undefined}
           >
-            {roster.archetypes.map((arch, index) => {
+            {orderedArchetypes.map((arch, index) => {
               const info = ARCHETYPE_INFO[arch];
               const starter = roster.starterDecks[arch];
               const relic = getRelicById(roster, starter.startingRelicId);
@@ -324,22 +353,36 @@ export function ArchetypeSelect({
               const deckSummary = deckSummaries.get(arch) ?? '';
               const archStats = careerRecord?.byArchetype[arch];
               const hasRecord = archStats !== undefined && archStats.runs > 0;
+              const archUnlocked = isUnlocked(arch);
+              const archUnlockHint = !archUnlocked
+                ? (getArchetypeUnlockHint(arch, { act1Only }) ?? 'Locked')
+                : null;
               const archSupremeUnlocked =
-                careerRecord !== undefined && isSupremeUnlocked(careerRecord, arch, { act1Only });
+                archUnlocked &&
+                careerRecord !== undefined &&
+                isSupremeUnlocked(careerRecord, arch, { act1Only });
               const archSupremeWins = archStats?.supremeWins ?? 0;
-              const supremeLockedHere = difficulty === 'SUPREME' && !archSupremeUnlocked;
+              const supremeLockedHere = archUnlocked && difficulty === 'SUPREME' && !archSupremeUnlocked;
+              const lockedHere = !archUnlocked || supremeLockedHere;
+              const lockBannerText = archUnlockHint ?? (supremeLockedHere ? 'Win Standard to unlock' : null);
 
               return (
                 <button
                   key={arch}
                   type="button"
-                  disabled={!isMobile && supremeLockedHere}
+                  disabled={!isMobile && lockedHere}
                   role={isMobile ? 'radio' : undefined}
                   aria-checked={isMobile ? isSelected : undefined}
-                  tabIndex={isMobile ? (isSelected ? 0 : -1) : undefined}
+                  tabIndex={
+                    isMobile
+                      ? isSelected || (selectedArch === null && index === 0)
+                        ? 0
+                        : -1
+                      : undefined
+                  }
                   className={`dossier-card dossier-card--${arch} ${
                     isSelected ? 'dossier-card--selected' : ''
-                  } ${supremeLockedHere ? 'dossier-card--supreme-locked' : ''}`}
+                  } ${lockedHere ? 'dossier-card--supreme-locked' : ''}`}
                   style={{ '--deal-delay': `${index * 55}ms` } as CSSProperties}
                   onClick={() => handleCardClick(arch)}
                   onKeyDown={(e) => handleCardKeyDown(e, index)}
@@ -374,8 +417,8 @@ export function ArchetypeSelect({
                         </span>
                       )}
                     </div>
-                    {supremeLockedHere && (
-                      <div className="dossier-card__supreme-lock">Win Standard to unlock</div>
+                    {lockBannerText && (
+                      <div className="dossier-card__supreme-lock">{lockBannerText}</div>
                     )}
                     <p className="dossier-card__pitch">{info.pitch}</p>
                     <div className="dossier-card__deck tnum">{deckSummary}</div>
@@ -389,19 +432,19 @@ export function ArchetypeSelect({
                   <div className="dossier-card__cta">
                     <span>
                       {isMobile
-                        ? supremeLockedHere
+                        ? lockedHere
                           ? 'Locked'
                           : isSelected
                             ? '✓ Selected'
-                            : ''
-                        : supremeLockedHere
-                          ? 'Locked — Win Standard'
+                            : 'Select'
+                        : lockedHere
+                          ? `Locked — ${lockBannerText}`
                           : difficulty === 'SUPREME' && archSupremeUnlocked
                             ? 'Take Supreme Appeal'
                             : 'Take the Case'}
                     </span>
                     <span aria-hidden="true">
-                      {supremeLockedHere ? '🔒' : isMobile ? '' : '→'}
+                      {lockedHere ? '🔒' : isMobile ? '' : '→'}
                     </span>
                   </div>
                 </button>
@@ -427,22 +470,41 @@ export function ArchetypeSelect({
         </main>
 
         {/* Mobile-only Sticky Action Bar */}
-        <footer className={`m-defender-dock m-defender-dock--${selectedArch}`}>
+        <footer
+          className={`m-defender-dock ${
+            selectedArch ? `m-defender-dock--${selectedArch}` : 'm-defender-dock--none'
+          }`}
+        >
           <button
             type="button"
             className="m-defender-dock__cta"
-            disabled={difficulty === 'SUPREME' && !canPlaySupremeSelected}
-            onClick={() => requestStartRun(selectedArch, effectiveDifficulty)}
+            disabled={
+              selectedArch === null ||
+              !selectedArchUnlocked ||
+              (difficulty === 'SUPREME' && !canPlaySupremeSelected)
+            }
+            onClick={() => {
+              if (!selectedArch || !selectedArchUnlocked) return;
+              requestStartRun(selectedArch, effectiveDifficulty);
+            }}
           >
             <span>
-              {difficulty === 'SUPREME' && !canPlaySupremeSelected
-                ? 'Locked · Win Standard'
-                : effectiveDifficulty === 'SUPREME'
-                  ? `Supreme · ${selectedInfo.shortName}`
-                  : `Take Case · ${selectedInfo.shortName}`}
+              {selectedInfo === null
+                ? 'Select a Defender'
+                : !selectedArchUnlocked
+                  ? `Locked · ${selectedArchUnlockHint}`
+                  : difficulty === 'SUPREME' && !canPlaySupremeSelected
+                    ? 'Locked · Win Standard'
+                    : effectiveDifficulty === 'SUPREME'
+                      ? `Supreme · ${selectedInfo.shortName}`
+                      : `Take Case · ${selectedInfo.shortName}`}
             </span>
             <span aria-hidden="true">
-              {difficulty === 'SUPREME' && !canPlaySupremeSelected ? '🔒' : '→'}
+              {selectedInfo === null
+                ? ''
+                : !selectedArchUnlocked || (difficulty === 'SUPREME' && !canPlaySupremeSelected)
+                  ? '🔒'
+                  : '→'}
             </span>
           </button>
         </footer>
