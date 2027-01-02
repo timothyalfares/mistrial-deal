@@ -222,7 +222,7 @@ export function TitleScreen({
       <footer className="title-footer">
         <span>4 Public Defenders</span>
         <span className="title-footer__dot" aria-hidden="true" />
-        <span>{act2Unlocked ? '58 Cards' : '48 Cards'}</span>
+        <span>{act2Unlocked ? '66 Cards' : '56 Cards'}</span>
         <span className="title-footer__dot" aria-hidden="true" />
         <span>{act2Unlocked ? '29 Stash Items' : '20 Stash Items'}</span>
         {act2Unlocked && (

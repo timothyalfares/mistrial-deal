@@ -83,6 +83,15 @@ const CARD_ART_OVERRIDES: Partial<Record<string, string>> = {
   neu_13: 'assets/cards/neu_13.jpg',
   neu_14: 'assets/cards/neu_14.jpg',
   snc_02: 'assets/cards/snc_02.jpg',
+  // Wave 5 — Second-path archetype expansion (66/66 complete!)
+  inv_12: 'assets/cards/inv_12.jpg',
+  inv_13: 'assets/cards/inv_13.jpg',
+  sho_12: 'assets/cards/sho_12.jpg',
+  sho_13: 'assets/cards/sho_13.jpg',
+  sto_12: 'assets/cards/sto_12.jpg',
+  sto_13: 'assets/cards/sto_13.jpg',
+  cha_12: 'assets/cards/cha_12.jpg',
+  cha_13: 'assets/cards/cha_13.jpg',
 };
 
 export function getCardArtSrc(card: AnyCardDefinition): string {

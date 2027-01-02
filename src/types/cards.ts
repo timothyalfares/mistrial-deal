@@ -54,6 +54,10 @@ export interface CardEffects {
   witnessIfHasBlock?: number;
   blockThreshold?: number;
   juryIfBlockAtLeast?: number;
+  juryIfWitnessCracked?: number;
+  dramaThreshold?: number;
+  blockIfDramaAtLeast?: number;
+  blockIfHoldingSanction?: number;
   unplayedEndOfTurnSweat?: number;
   unplayedEndOfTurnContempt?: number;
   unplayedNextTurnDrawPenalty?: number;

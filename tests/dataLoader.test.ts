@@ -20,7 +20,7 @@ describe('ROSTER_DATA.json validation', () => {
     expect(roster.meta.cardCount).toBe(roster.cards.length);
     expect(roster.meta.relicCount).toBe(roster.relics.length);
     expect(roster.meta.trialCount).toBe(roster.trials.length);
-    expect(roster.cards).toHaveLength(58);
+    expect(roster.cards).toHaveLength(66);
     expect(roster.sanctionCards).toHaveLength(2);
     expect(roster.relics).toHaveLength(29);
     expect(roster.items).toHaveLength(8);

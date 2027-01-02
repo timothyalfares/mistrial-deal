@@ -97,6 +97,15 @@ function pickGreedyCardIndex(state: CombatState): number {
       if (fx.juryIfBlockAtLeast && projectedBlock >= (fx.blockThreshold ?? 0)) {
         score += fx.juryIfBlockAtLeast * 2.5;
       }
+      if (fx.juryIfWitnessCracked && state.witnessBroken) {
+        score += fx.juryIfWitnessCracked * 2.5;
+      }
+      if (fx.blockIfDramaAtLeast && state.drama + (fx.drama ?? 0) >= (fx.dramaThreshold ?? 0)) {
+        score += fx.blockIfDramaAtLeast * blockWeight;
+      }
+      if (fx.blockIfHoldingSanction && state.hand.some((c) => c.cardId.startsWith('snc_'))) {
+        score += fx.blockIfHoldingSanction * blockWeight;
+      }
       if (fx.block && fx.block > 0) score += fx.block * blockWeight;
       if (fx.blockFromDramaRatio) score += Math.floor(state.drama * fx.blockFromDramaRatio) * blockWeight;
       if (fx.juryFromDramaRatio) score += Math.floor(state.drama * fx.juryFromDramaRatio) * 2.5;
@@ -104,7 +113,11 @@ function pickGreedyCardIndex(state: CombatState): number {
         score += Math.min(state.sweat, Math.floor(state.drama * fx.sweatCoolFromDramaRatio)) * 3;
       }
       if (fx.refundEnergyAtTotalCircus && state.drama === 100) score += 28;
-      if (fx.witness && fx.witness < 0) score += Math.abs(fx.witness) * 1.8;
+      if (fx.witness && fx.witness < 0 && !state.witnessBroken) {
+        const wDmg = Math.min(state.witnessCredibility, Math.abs(fx.witness));
+        score += wDmg * 2.0;
+        if (wDmg >= state.witnessCredibility) score += 20;
+      }
       if (fx.draw && fx.draw > 0) score += fx.draw * 6;
       if (fx.drama && fx.drama > 0 && state.drama < 100) score += fx.drama * 0.4;
       if (fx.contempt && fx.contempt > 0 && state.archetype === 'CHAOS_GREMLIN') {
@@ -247,8 +260,10 @@ function pickSmartCardIndex(state: CombatState): number {
     const dramaBlock = fx.blockFromDramaRatio ? Math.floor(state.drama * fx.blockFromDramaRatio) : 0;
     const blockGained = preview.repeat
       ? Math.max(0, preview.repeat.block)
-      : Math.max(0, fx.block ?? 0) + dramaBlock +
-        Math.max(0, fx.blockPerSanction ?? 0) * state.sanctionsCount;
+      : fx.cashOutBlock
+        ? 0
+        : Math.max(0, preview.finalBlock > 0 ? preview.finalBlock : (fx.block ?? 0) + dramaBlock +
+            Math.max(0, fx.blockPerSanction ?? 0) * state.sanctionsCount);
     const neededBlock = Math.max(0, risk.unblocked);
     const usefulBlock = Math.min(blockGained, neededBlock);
     const excessBlock = Math.max(0, blockGained - neededBlock);
@@ -301,9 +316,41 @@ function pickSmartCardIndex(state: CombatState): number {
       }
     }
 
-    // Stonewall Stare sequencing: play AFTER other Block cards (unless already stacked >=10 Block)
+    // Stonewall Stare & Cash-Out Block sequencing
+    const hasAffordableNonCashoutStare = playable.some(
+      (other) =>
+        other.idx !== e.idx &&
+        (other.card.effects.juryFromBlockRatio ?? 0) > 0 &&
+        !other.card.effects.cashOutBlock &&
+        other.cost <= state.energy - cost,
+    );
     if (fx.juryFromBlockRatio && hasAffordableBlockCard && state.energy >= cost + 1 && state.block < 10) {
       score -= 28;
+    }
+    if (fx.cashOutBlock) {
+      const totalBlockUsed = state.block + (fx.block ?? 0);
+      if (totalBlockUsed <= 0) {
+        score -= 40;
+      } else {
+        if (hasAffordableNonCashoutStare) {
+          score -= 35; // always fire Stonewall Stare BEFORE cashing out Block!
+        }
+        // Estimate remaining Block we can still play AFTER cashing out (e.g. 0E Snap Objection)
+        const followUpBlock = playable
+          .filter((other) => other.idx !== e.idx && !other.card.effects.cashOutBlock && other.cost <= state.energy - cost)
+          .reduce((best, other) => Math.max(best, other.card.effects.block ?? 0), 0);
+        const effEnemySweat = preview.willCrackWitness ? Math.floor(risk.baseSweat * 0.5) : risk.baseSweat;
+        const exposedSweat = Math.max(0, effEnemySweat - followUpBlock);
+        const alreadyExposed = risk.unblocked;
+        const extraSweatTaken = Math.max(0, exposedSweat - alreadyExposed);
+        if (state.sweat + exposedSweat + risk.finesSting >= state.maxSweat && preview.finalJury < remainingJury) {
+          continue; // don't suicide by dropping Block to 0 when not winning!
+        }
+        score -= extraSweatTaken * blockUrgency;
+        if ((state.retainAllBlockThisTurn || (state.retainBlockCapThisTurn ?? 0) > 0) && preview.finalJury < remainingJury) {
+          score -= 20; // don't blow up a Fortress wall we just paid to retain!
+        }
+      }
     }
 
     // Sweat healing (including Drama Cash-Out cool)

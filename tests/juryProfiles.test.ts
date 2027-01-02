@@ -26,7 +26,7 @@ describe('Batch 2A — Universal Jury Profiles & Feature Flag', () => {
       seed: 10,
       archetype: 'STONEWALL',
       trialId: 'trial_01',
-      deckCardIds: ['sto_05'],
+      deckCardIds: ['neu_03'],
       relicIds: [],
       juryProfileId: 'jury_true_crime',
     });
@@ -34,11 +34,11 @@ describe('Batch 2A — Universal Jury Profiles & Feature Flag', () => {
 
     const armed = {
       ...init.state,
-      witnessCredibility: 6, // sto_05 breaks 6 Nerve -> exact CRACK
+      witnessCredibility: 9, // neu_03 Sharp Question breaks 9 Nerve -> exact CRACK
       judgeRuleId: null,
-      hand: [{ instanceId: 'g1', cardId: 'sto_05' }],
+      hand: [{ instanceId: 'g1', cardId: 'neu_03' }],
     };
-    const card = getCardById(roster, 'sto_05');
+    const card = getCardById(roster, 'neu_03');
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 

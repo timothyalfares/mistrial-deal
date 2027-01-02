@@ -52,11 +52,17 @@ export function extractCardKeywords(card: AnyCardDefinition, redacted = false): 
   if (redacted || fx.clearRedactions) keys.push('REDACT');
   if ('isGotchaPayoff' in card && card.isGotchaPayoff) keys.push('GOTCHA');
   if (fx.bonusAtTotalCircus || fx.refundEnergyAtTotalCircus) keys.push('CIRCUS');
-  if (card.type === 'SANCTION' || fx.juryPerSanction || fx.blockPerSanction || fx.witnessPerSanction) {
+  if (
+    card.type === 'SANCTION' ||
+    fx.juryPerSanction ||
+    fx.blockPerSanction ||
+    fx.witnessPerSanction ||
+    fx.blockIfHoldingSanction
+  ) {
     keys.push('SANCTION');
   }
   if (fx.exhaust) keys.push('EXHAUST');
-  if (fx.witness && fx.witness <= -6) keys.push('CRACK');
+  if ((fx.witness && fx.witness <= -6) || fx.juryIfWitnessCracked) keys.push('CRACK');
   return keys.map((k) => KEYWORD_DEFS[k]!).filter(Boolean);
 }
 

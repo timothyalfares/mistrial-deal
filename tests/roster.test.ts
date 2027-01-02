@@ -41,10 +41,10 @@ function makeState(
   };
 }
 
-describe('Full roster coverage (58 cards + 2 sanctions)', () => {
-  it('resolves every single one of the 58 cards + 2 sanctions cleanly with valid invariants', () => {
+describe('Full roster coverage (66 cards + 2 sanctions)', () => {
+  it('resolves every single one of the 66 cards + 2 sanctions cleanly with valid invariants', () => {
     const allIds = [...roster.cards.map((c) => c.id), ...roster.sanctionCards.map((c) => c.id)];
-    expect(allIds).toHaveLength(60);
+    expect(allIds).toHaveLength(68);
 
     for (const cardId of allIds) {
       const state = makeState([cardId], {
@@ -370,6 +370,76 @@ describe('Full relic coverage (all 20 relics)', () => {
       relicIds: ['rel_20'],
     });
     expect(init.state.maxSweat).toBe(55);
+  });
+
+  it('inv_13 Press the Advantage: deals +8 bonus Jury when Witness is Cracked (with preview parity)', () => {
+    const uncracked = makeState(['inv_13'], { witnessBroken: false });
+    const prevUncracked = previewHandCardOutcome(uncracked, getInstanceCardDef(roster, uncracked.hand[0]!), 0, roster);
+    const resUncracked = dispatch(uncracked, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resUncracked.state.juryScore).toBe(6);
+    expect(resUncracked.state.evidenceStacks).toBe(1);
+    expect(prevUncracked.finalJury).toBe(6);
+
+    const cracked = makeState(['inv_13'], { witnessBroken: true });
+    const prevCracked = previewHandCardOutcome(cracked, getInstanceCardDef(roster, cracked.hand[0]!), 0, roster);
+    const resCracked = dispatch(cracked, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resCracked.state.juryScore).toBe(14);
+    expect(prevCracked.finalJury).toBe(14);
+  });
+
+  it('sto_12 Motion to Dismiss & sto_13 Summary Judgment: cash out Block for burst Jury/Nerve with preview parity', () => {
+    const dismissStart = makeState(['sto_12'], { archetype: 'STONEWALL', block: 10 });
+    const prevDismiss = previewHandCardOutcome(dismissStart, getInstanceCardDef(roster, dismissStart.hand[0]!), 0, roster);
+    const resDismiss = dispatch(dismissStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resDismiss.state.juryScore).toBe(15); // floor(10 * 1.5)
+    expect(resDismiss.state.block).toBe(0);
+    expect(prevDismiss.finalJury).toBe(15);
+    expect(prevDismiss.finalBlock).toBe(0);
+
+    const summaryStart = makeState(['sto_13'], {
+      archetype: 'STONEWALL',
+      block: 10,
+      energy: 2,
+      witnessCredibility: 20,
+    });
+    const prevSummary = previewHandCardOutcome(summaryStart, getInstanceCardDef(roster, summaryStart.hand[0]!), 0, roster);
+    const resSummary = dispatch(summaryStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resSummary.state.juryScore).toBe(20); // 10 * 2
+    expect(resSummary.state.witnessCredibility).toBe(10); // 20 - 10
+    expect(resSummary.state.block).toBe(0);
+    expect(prevSummary.finalJury).toBe(20);
+    expect(prevSummary.witnessDelta).toBe(-10);
+    expect(prevSummary.finalBlock).toBe(0);
+  });
+
+  it('sho_13 Steal the Spotlight: grants +5 Block only when Drama is at least 50 (with preview parity)', () => {
+    const lowDrama = makeState(['sho_13'], { archetype: 'SHOWMAN', drama: 45, block: 0 });
+    const prevLow = previewHandCardOutcome(lowDrama, getInstanceCardDef(roster, lowDrama.hand[0]!), 0, roster);
+    const resLow = dispatch(lowDrama, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resLow.state.block).toBe(0);
+    expect(prevLow.finalBlock).toBe(0);
+
+    const highDrama = makeState(['sho_13'], { archetype: 'SHOWMAN', drama: 50, block: 0 });
+    const prevHigh = previewHandCardOutcome(highDrama, getInstanceCardDef(roster, highDrama.hand[0]!), 0, roster);
+    const resHigh = dispatch(highDrama, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resHigh.state.block).toBe(5);
+    expect(prevHigh.finalBlock).toBe(5);
+  });
+
+  it('cha_13 Paper Airplane: grants +5 Block only while holding a Sanction card in hand (with preview parity)', () => {
+    const noFine = makeState(['cha_13', 'cha_02'], { archetype: 'CHAOS_GREMLIN', block: 0 });
+    const prevNo = previewHandCardOutcome(noFine, getInstanceCardDef(roster, noFine.hand[0]!), 0, roster);
+    const resNo = dispatch(noFine, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resNo.state.juryScore).toBe(7);
+    expect(resNo.state.block).toBe(0);
+    expect(prevNo.finalBlock).toBe(0);
+
+    const withFine = makeState(['cha_13', 'snc_01'], { archetype: 'CHAOS_GREMLIN', block: 0 });
+    const prevYes = previewHandCardOutcome(withFine, getInstanceCardDef(roster, withFine.hand[0]!), 0, roster);
+    const resYes = dispatch(withFine, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(resYes.state.juryScore).toBe(7);
+    expect(resYes.state.block).toBe(5);
+    expect(prevYes.finalBlock).toBe(5);
   });
 
   it('all relic, item, boss twist, and event descriptions use consistent plain-English terminology', () => {

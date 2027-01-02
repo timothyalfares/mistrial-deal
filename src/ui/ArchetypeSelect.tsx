@@ -444,7 +444,7 @@ export function ArchetypeSelect({
                             ? '✓ Selected'
                             : 'Select'
                         : lockedHere
-                          ? `Locked — ${lockBannerText}`
+                          ? 'Locked'
                           : difficulty === 'SUPREME' && archSupremeUnlocked
                             ? 'Take Supreme Appeal'
                             : 'Take the Case'}

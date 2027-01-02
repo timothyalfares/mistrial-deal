@@ -112,6 +112,24 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       tone: 'jury',
     });
   }
+  if (fx.juryIfWitnessCracked !== undefined && fx.juryIfWitnessCracked > 0) {
+    items.push({
+      text: `If Cracked: +${fx.juryIfWitnessCracked} Jury`,
+      tone: 'jury',
+    });
+  }
+  if (fx.blockIfDramaAtLeast !== undefined && fx.blockIfDramaAtLeast > 0) {
+    items.push({
+      text: `At ${fx.dramaThreshold ?? 0}+ Drama: +${fx.blockIfDramaAtLeast} Block`,
+      tone: 'block',
+    });
+  }
+  if (fx.blockIfHoldingSanction !== undefined && fx.blockIfHoldingSanction > 0) {
+    items.push({
+      text: `If holding Sanction: +${fx.blockIfHoldingSanction} Block`,
+      tone: 'block',
+    });
+  }
   if (
     fx.bonusAtTotalCircus !== undefined &&
     fx.bonusAtTotalCircus > 0 &&

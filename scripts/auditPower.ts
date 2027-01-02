@@ -67,6 +67,9 @@ function countEffectLines(card: CardDefinition): number {
     'juryIfHasBlock',
     'witnessIfHasBlock',
     'juryIfBlockAtLeast',
+    'juryIfWitnessCracked',
+    'blockIfDramaAtLeast',
+    'blockIfHoldingSanction',
     'clearRedactions',
     'installPrecedent',
   ];
@@ -159,6 +162,11 @@ function scoreCard(card: CardDefinition): CardAuditResult {
   if (fx.juryIfHasBlock) add('J|B', fx.juryIfHasBlock * 0.75);
   if (fx.witnessIfHasBlock) add('W|B', Math.abs(fx.witnessIfHasBlock) * 0.75 * 0.7);
   if (fx.juryIfBlockAtLeast) add(`J|B≥${fx.blockThreshold ?? 0}`, fx.juryIfBlockAtLeast * 0.7);
+  if (fx.juryIfWitnessCracked) add('J|Crk', fx.juryIfWitnessCracked * 0.55);
+  if (fx.blockIfDramaAtLeast) {
+    add(`B|D≥${fx.dramaThreshold ?? 0}`, fx.blockIfDramaAtLeast * 1.3 * 0.7);
+  }
+  if (fx.blockIfHoldingSanction) add('B|Snc', fx.blockIfHoldingSanction * 1.3 * 0.55);
   if (fx.juryFromDramaRatio) add('J/D(75)', Math.floor(75 * fx.juryFromDramaRatio) * 1.0);
   if (fx.blockFromDramaRatio) add('B/D(75)', Math.floor(75 * fx.blockFromDramaRatio) * 1.3);
   if (fx.sweatCoolFromDramaRatio) add('Sw/D(75)', Math.floor(75 * fx.sweatCoolFromDramaRatio) * 1.5);

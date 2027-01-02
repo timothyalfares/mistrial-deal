@@ -247,7 +247,7 @@ describe('Core combat mechanics', () => {
     expect(buryRes.state.block).toBe(24); // (7 + 5) * 2
     expect(buryRes.state.exhaustPile.some((c) => c.cardId === 'sto_07')).toBe(true);
 
-    // Motion to Delay (sto_03): +12 Block, retain ALL unused Block into next turn
+    // Motion to Delay (sto_03): +10 Block, retain ALL unused Block into next turn
     const delayStart = setupCombat({
       archetype: 'STONEWALL',
       block: 10,
@@ -255,14 +255,14 @@ describe('Core combat mechanics', () => {
       handIds: ['sto_03'],
     });
     const afterDelay = dispatch(delayStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(afterDelay.state.block).toBe(22);
+    expect(afterDelay.state.block).toBe(20);
     expect(afterDelay.state.retainAllBlockThisTurn).toBe(true);
     const nextTurn = dispatch(afterDelay.state, { type: 'END_TURN' }, roster);
-    // Trial 1 first intent is 8 Sweat -> 22 - 8 = 14 retained!
-    expect(nextTurn.state.block).toBe(14);
+    // Trial 1 first intent is 8 Sweat -> 20 - 8 = 12 retained!
+    expect(nextTurn.state.block).toBe(12);
     expect(nextTurn.state.retainAllBlockThisTurn).toBe(false);
 
-    // Request Sidebar (sto_02): +6 Block, retain up to 5 unused Block
+    // Request Sidebar (sto_02): +6 Block, retain up to 6 unused Block
     const sidebarStart = setupCombat({
       archetype: 'STONEWALL',
       block: 15,
@@ -271,10 +271,10 @@ describe('Core combat mechanics', () => {
     });
     const afterSidebar = dispatch(sidebarStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     const sidebarNext = dispatch(afterSidebar.state, { type: 'END_TURN' }, roster);
-    // 21 - 8 = 13 unused -> capped to 5
-    expect(sidebarNext.state.block).toBe(5);
+    // 21 - 8 = 13 unused -> capped to 6
+    expect(sidebarNext.state.block).toBe(6);
 
-    // Procedural Trap (sto_08): +4 Block, spend all Block -> break Nerve equal to Block (1×)
+    // Procedural Trap (sto_08): +4 Block, spend all Block -> break 2× Block as Nerve
     const trapStart = setupCombat({
       archetype: 'STONEWALL',
       block: 10,
@@ -284,23 +284,17 @@ describe('Core combat mechanics', () => {
     });
     const trapRes = dispatch(trapStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(trapRes.state.block).toBe(0);
-    expect(trapRes.state.witnessCredibility).toBe(30 - 14); // 30 - 14 = 16
+    expect(trapRes.state.witnessCredibility).toBe(30 - 28); // 14 Block * 2 = 28 -> 2 remaining
     expect(trapRes.state.juryScore).toBe(0);
 
-    // Hearsay! (sto_05): 0E attack with Block >= 6 Jury bonus (+5)
-    const hearsayNo = dispatch(
+    // Snap Objection (sto_05): 0E +5 Block (bridge for Fortress or re-shield after Cash-Out)
+    const snapRes = dispatch(
       setupCombat({ archetype: 'STONEWALL', block: 0, energy: 0, handIds: ['sto_05'] }),
       { type: 'PLAY_CARD', handIndex: 0 },
       roster,
     );
-    expect(hearsayNo.state.juryScore).toBe(0);
-    const hearsayYes = dispatch(
-      setupCombat({ archetype: 'STONEWALL', block: 6, energy: 0, handIds: ['sto_05'] }),
-      { type: 'PLAY_CARD', handIndex: 0 },
-      roster,
-    );
-    expect(hearsayYes.state.block).toBe(6);
-    expect(hearsayYes.state.juryScore).toBe(5);
+    expect(snapRes.state.block).toBe(5);
+    expect(snapRes.state.energy).toBe(0);
   });
 
   it('Victory takes precedence over Defeat on simultaneous threshold hit', () => {

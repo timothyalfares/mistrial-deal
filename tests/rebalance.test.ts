@@ -35,7 +35,7 @@ describe('Playtest rebalance rules', () => {
     }
   });
 
-  it('keeps card wording friendly across all 58 cards and sanctions (no programmer math symbols)', () => {
+  it('keeps card wording friendly across all 66 cards and sanctions (no programmer math symbols)', () => {
     for (const card of [...roster.cards, ...roster.sanctionCards]) {
       const lines = formatCardEffects(card);
       expect(lines.length).toBeGreaterThan(0);

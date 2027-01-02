@@ -115,13 +115,25 @@ export function previewCardOutcome(
     fx.blockFromDramaRatio !== undefined
       ? Math.floor(dramaBeforeWitness * fx.blockFromDramaRatio)
       : 0;
+  const dramaThresholdBlockGain =
+    fx.blockIfDramaAtLeast !== undefined &&
+    dramaBeforeWitness >= (fx.dramaThreshold ?? 0)
+      ? fx.blockIfDramaAtLeast
+      : 0;
+  const holdingSanctionBlockGain =
+    fx.blockIfHoldingSanction !== undefined &&
+    state.hand.some((c) => c.cardId.startsWith('snc_'))
+      ? fx.blockIfHoldingSanction
+      : 0;
   const sanctionBlockGain = willTriggerSanction
     ? (hasRelic(state, 'rel_19') ? 2 : 0) + (hasRelic(state, 'rel_boss_05') ? 3 : 0)
     : 0;
   const rawBlockGain =
     baseBlock +
     (fx.blockPerSanction ?? 0) * state.sanctionsCount +
-    dramaBlockGain;
+    dramaBlockGain +
+    dramaThresholdBlockGain +
+    holdingSanctionBlockGain;
   let projectedBlock = state.block + rawBlockGain;
   if (fx.multiplyBlock !== undefined && fx.multiplyBlock > 1) {
     projectedBlock = Math.floor(projectedBlock * fx.multiplyBlock);
@@ -196,6 +208,10 @@ export function previewCardOutcome(
     projectedBlock >= (fx.blockThreshold ?? 0)
       ? fx.juryIfBlockAtLeast
       : 0;
+  const witnessCrackedJuryBonus =
+    fx.juryIfWitnessCracked !== undefined && (state.witnessBroken || willCrackWitness)
+      ? fx.juryIfWitnessCracked
+      : 0;
   const dramaRatioJury =
     fx.juryFromDramaRatio !== undefined
       ? Math.floor(Math.max(state.drama, nextDrama) * fx.juryFromDramaRatio)
@@ -233,6 +249,7 @@ export function previewCardOutcome(
     blockRatioJury +
     hasBlockJuryBonus +
     blockThresholdJuryBonus +
+    witnessCrackedJuryBonus +
     dramaRatioJury +
     gotchaBonusJury +
     showmanTierBonus +

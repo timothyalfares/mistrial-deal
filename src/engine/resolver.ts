@@ -690,15 +690,27 @@ function resolveCardEffects(
     }
   }
 
-  // Step 5: Block & Self-Sweat (including Drama Cash-Out scaling)
+  // Step 5: Block & Self-Sweat (including Drama Cash-Out & conditional bonuses)
   const dramaBlockGain =
     effects.blockFromDramaRatio !== undefined
       ? Math.floor(state.drama * effects.blockFromDramaRatio)
       : 0;
+  const dramaThresholdBlockGain =
+    effects.blockIfDramaAtLeast !== undefined &&
+    state.drama >= (effects.dramaThreshold ?? 0)
+      ? effects.blockIfDramaAtLeast
+      : 0;
+  const holdingSanctionBlockGain =
+    effects.blockIfHoldingSanction !== undefined &&
+    state.hand.some((c) => c.cardId.startsWith('snc_'))
+      ? effects.blockIfHoldingSanction
+      : 0;
   const blockGain =
     (effects.block ?? 0) +
     (effects.blockPerSanction ?? 0) * state.sanctionsCount +
-    dramaBlockGain;
+    dramaBlockGain +
+    dramaThresholdBlockGain +
+    holdingSanctionBlockGain;
   let block = state.block + blockGain;
   if (effects.multiplyBlock !== undefined && effects.multiplyBlock > 1) {
     block = Math.floor(block * effects.multiplyBlock);
@@ -946,6 +958,10 @@ function resolveCardEffects(
     state.block >= (effects.blockThreshold ?? 0)
       ? effects.juryIfBlockAtLeast
       : 0;
+  const witnessCrackedJuryBonus =
+    effects.juryIfWitnessCracked !== undefined && state.witnessBroken
+      ? effects.juryIfWitnessCracked
+      : 0;
   const dramaRatioJury =
     effects.juryFromDramaRatio !== undefined
       ? Math.floor(Math.max(preDrama, state.drama) * effects.juryFromDramaRatio)
@@ -1007,6 +1023,7 @@ function resolveCardEffects(
     blockRatioJury +
     hasBlockJuryBonus +
     blockThresholdJuryBonus +
+    witnessCrackedJuryBonus +
     dramaRatioJury +
     (gotchaTriggered ? gotchaBonusJury : 0) +
     showmanTierBonus +
