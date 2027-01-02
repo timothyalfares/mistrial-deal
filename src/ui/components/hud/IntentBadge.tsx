@@ -88,7 +88,7 @@ export function IntentBadge({
             <span className="hud-intent-row hud-intent-row--drama tnum">
               <span className="hud-intent-dot hud-intent-dot--drama" />
               <strong>+{intentPreview.dramaDelta}</strong>
-              <span className="hud-intent-unit">{compact ? 'Dr' : 'Drama'}</span>
+              <span className="hud-intent-unit">Drama</span>
             </span>
           )}
 
@@ -96,7 +96,7 @@ export function IntentBadge({
             <span className="hud-intent-row hud-intent-row--contempt tnum">
               <span className="hud-intent-dot hud-intent-dot--contempt" />
               <strong>+{intentPreview.contemptDelta}</strong>
-              <span className="hud-intent-unit">{compact ? 'Ct' : 'Contempt'}</span>
+              <span className="hud-intent-unit">Contempt</span>
             </span>
           )}
 

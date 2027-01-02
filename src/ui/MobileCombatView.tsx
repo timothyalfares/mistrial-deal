@@ -326,6 +326,12 @@ export function MobileCombatView({
           )}
         </div>
 
+        {tutorialStep && !dragCue?.active && onDismissTutorial && (
+          <div className="inline-tutorial-slot inline-tutorial-slot--mobile">
+            <InlineTutorialBanner step={tutorialStep} compact onDismiss={onDismissTutorial} />
+          </div>
+        )}
+
         <div className="m-stand-row">
           <div
             className={`m-stand-ring ${tutorialStep?.target === 'DRAMA' ? 'tutorial-pulse' : ''}`}
@@ -485,11 +491,6 @@ export function MobileCombatView({
 
       {/* ═══ ZONE 3: Thumb Zone (Fanned Playing-Card Hand + Unified Tactical Console) ═══ */}
       <div className="m-thumb-zone">
-        {tutorialStep && !dragCue?.active && onDismissTutorial && (
-          <div className="inline-tutorial-slot inline-tutorial-slot--mobile">
-            <InlineTutorialBanner step={tutorialStep} compact onDismiss={onDismissTutorial} />
-          </div>
-        )}
         <MobileCardHand
           state={state}
           roster={roster}
@@ -693,6 +694,9 @@ export function MobileCombatView({
               Nerve · {state.witnessCredibility}/{state.maxWitnessCredibility}
             </span>
             <span>0 → <strong>CRACK</strong> (+{crackBonus} Jury, next hit ×0.5)</span>
+            <span>
+              Lowered only by Nerve-breaking cards (e.g., <em>Sharp Question</em>, <em>Lead the Witness</em>). Optional — filling Jury still wins!
+            </span>
             {state.witnessTraitName && state.witnessTraitSummary && (
               <span>
                 <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}

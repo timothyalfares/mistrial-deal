@@ -474,9 +474,10 @@
   align-items: flex-end;
 }
 
-/* Desktop HUD places Drama/Contempt rings near the witness stand and SweatBar at bottom-left.
-   Float Sweat delta popups upward above the SweatBar so they never clip at the bottom edge. */
-.combat-stage .float-layer--sweat {
+/* Desktop & mobile portrait HUD place SweatBar at the bottom console.
+   Float Sweat delta popups upward above the SweatBar so they never overlap Energy/Piles or clip. */
+.combat-stage .float-layer--sweat,
+.m-combat .float-layer--sweat {
   top: auto;
   bottom: calc(100% + 10px);
   left: 0;
@@ -894,6 +895,15 @@
   letter-spacing: 0.08em;
   color: #ff9c8a;
   white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .turn-banner {
+    top: max(48px, calc(var(--safe-top) + 46px));
+    padding: 4px 16px;
+    font-size: 0.86rem;
+    letter-spacing: 0.11em;
+  }
 }
 
 @keyframes turnBannerSweep {

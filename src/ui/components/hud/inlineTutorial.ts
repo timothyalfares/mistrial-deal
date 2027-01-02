@@ -378,23 +378,15 @@ export function useInlineTutorial(
       return;
     }
 
-    setArchCardsPlayedWhileVisible((prev) => {
-      const next = prev + 1;
-      if (next >= 2 && !archCompletedRef.current) {
-        archCompletedRef.current = true;
-        config?.onCompleteArchetypeTip(state.archetype);
-      }
-      return next;
-    });
+    setArchCardsPlayedWhileVisible((prev) => prev + 1);
   }, [actionSeq, events, showArch, showCore, state.turn, state.archetype, config]);
 
-  // Also clear archetype tip once the trial ends so it doesn't leak if completed on victory
+  // Complete archetype tip after playing 2 cards while visible, or when winning after 1+ card
   useEffect(() => {
+    if (!showArch || archCompletedRef.current) return;
     if (
-      archCardsPlayedWhileVisible > 0 &&
-      state.phase === 'VICTORY' &&
-      showArch &&
-      !archCompletedRef.current
+      archCardsPlayedWhileVisible >= 2 ||
+      (archCardsPlayedWhileVisible > 0 && state.phase === 'VICTORY')
     ) {
       archCompletedRef.current = true;
       config?.onCompleteArchetypeTip(state.archetype);

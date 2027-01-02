@@ -870,9 +870,18 @@
     font-size: 0.7rem;
   }
   .stamp-queue {
-    top: 118px;
-    right: 10px;
-    max-width: calc(100vw - 20px);
+    top: max(54px, calc(var(--safe-top) + 52px));
+    right: 8px;
+    max-width: min(246px, calc(100vw - 16px));
+  }
+  .stamp-toast {
+    padding: 6px 10px;
+  }
+  .stamp-toast-label {
+    font-size: 0.62rem;
+  }
+  .stamp-toast-detail {
+    font-size: 0.66rem;
   }
 }
 

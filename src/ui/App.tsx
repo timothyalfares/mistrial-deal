@@ -490,13 +490,20 @@ export function App() {
         setSavedSession(restored);
         setNextSeed(restored.runState.seed + 1);
       } else if (raw) {
-        setSaveWarning('The stored run could not be restored. You can start a new run.');
+        void platform.clearRun();
+        setSaveWarning('An older saved run could not be restored and was cleared.');
       }
     });
     void platform.loadCareer().then((raw) => {
       setCareerRecord(parseCareerRecord(raw));
     });
   }, []);
+
+  useEffect(() => {
+    if (!saveWarning) return;
+    const timer = window.setTimeout(() => setSaveWarning(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [saveWarning]);
 
   useEffect(() => {
     if (session?.runState.phase !== 'INTER_ACT') setActClearAcknowledged(false);
@@ -553,6 +560,7 @@ export function App() {
       lastCombatEvents: created.combatEvents,
       actionSeq: 0,
     };
+    setSaveWarning(null);
     setSavedSession(null);
     setPendingVictory(null);
     setLastRecordedMeta(null);
@@ -647,6 +655,7 @@ export function App() {
   function abandonRun() {
     platform.playSfx('ui_click');
     clearActiveSave();
+    setSaveWarning(null);
     setSavedSession(null);
     setPendingVictory(null);
     setSession(null);
@@ -656,6 +665,7 @@ export function App() {
   function startAnotherRun() {
     platform.playSfx('ui_click');
     clearActiveSave();
+    setSaveWarning(null);
     setSavedSession(null);
     setPendingVictory(null);
     setSession(null);
@@ -876,8 +886,21 @@ export function App() {
       {content}
       {(saveWarning || careerSaveFailed) && (
         <div className="save-notice" role="status">
-          {saveWarning && <div>{saveWarning}</div>}
-          {careerSaveFailed && <div>Career progress could not be saved.</div>}
+          <div className="save-notice__text">
+            {saveWarning && <div>{saveWarning}</div>}
+            {careerSaveFailed && <div>Career progress could not be saved.</div>}
+          </div>
+          <button
+            type="button"
+            className="save-notice__close"
+            aria-label="Dismiss notice"
+            onClick={() => {
+              setSaveWarning(null);
+              setCareerSaveFailed(false);
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
       {guideOpen && (

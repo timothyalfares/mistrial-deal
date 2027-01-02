@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AnyCardDefinition } from '../../engine/dataLoader';
 
 interface KeywordDef {
@@ -67,12 +67,36 @@ interface KeywordChipsProps {
 
 export function KeywordChips({ card, redacted = false }: KeywordChipsProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const keywords = extractCardKeywords(card, redacted);
+
+  useEffect(() => {
+    setActiveId(null);
+  }, [card.id]);
+
+  useEffect(() => {
+    if (!activeId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setActiveId(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveId(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeId]);
+
   if (keywords.length === 0) return null;
   const active = keywords.find((k) => k.id === activeId) ?? null;
 
   return (
-    <div className="keyword-chips" aria-label="Card keywords">
+    <div ref={rootRef} className="keyword-chips" aria-label="Card keywords">
       <div className="keyword-chips__row">
         {keywords.map((kw) => (
           <button
@@ -80,7 +104,10 @@ export function KeywordChips({ card, redacted = false }: KeywordChipsProps) {
             type="button"
             className={`keyword-chip ${activeId === kw.id ? 'keyword-chip--active' : ''}`}
             aria-pressed={activeId === kw.id}
-            onClick={() => setActiveId((prev) => (prev === kw.id ? null : kw.id))}
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveId((prev) => (prev === kw.id ? null : kw.id));
+            }}
           >
             {kw.label}
           </button>

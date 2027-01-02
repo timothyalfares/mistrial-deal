@@ -175,6 +175,9 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             Nerve · {state.witnessCredibility}/{state.maxWitnessCredibility}
           </span>
           <span>0 → <strong>CRACK</strong> (+{crackBonus} Jury, next hit ×0.5)</span>
+          <span>
+            Lowered only by Nerve-breaking cards (e.g., <em>Sharp Question</em>, <em>Lead the Witness</em>). Optional — filling Jury still wins!
+          </span>
           {state.witnessTraitName && state.witnessTraitSummary && (
             <span>
               <strong>{state.witnessTraitName}:</strong> {state.witnessTraitSummary}

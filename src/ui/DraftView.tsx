@@ -8,6 +8,7 @@ import { DetailModal } from './components/DetailModal';
 import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 import { ItemRewardChoices } from './components/ItemRewardChoices';
 import { KeywordChips } from './components/KeywordChips';
+import { formatCardEffectItems } from './formatCard';
 import { useIsMobile } from './useIsMobile';
 
 interface DraftViewProps {
@@ -76,7 +77,7 @@ export function DraftView({
             <div>
               <h1 className="brand-title">Trial Won — Draft Evidence</h1>
               <p className="brand-sub">
-                {isMobile ? 'Swipe & tap a tactic to add to your deck' : 'Add 1 tactic to your case file'}
+                {isMobile ? 'Tap a tactic to inspect, then add to your deck' : 'Add 1 tactic to your case file'}
               </p>
             </div>
           </div>
@@ -150,7 +151,15 @@ export function DraftView({
                   <span
                     className={`draft-card-badge draft-card-badge--${rarity.toLowerCase()}`}
                   >
-                    {isNeutral ? `${rarity} · Neutral` : isWildcard ? `${rarity} · Wildcard` : rarity}
+                    {isNeutral
+                      ? isMobile
+                        ? 'Neutral'
+                        : `${rarity} · Neutral`
+                      : isWildcard
+                        ? isMobile
+                          ? 'Wildcard'
+                          : `${rarity} · Wildcard`
+                        : rarity}
                   </span>
                   <CardView
                     card={card}
@@ -159,11 +168,26 @@ export function DraftView({
                     selected={isMobile && selectedCardId === cardId}
                     onClick={() => handleCardTap(cardId)}
                   />
-                  <KeywordChips card={card} />
+                  {!isMobile && <KeywordChips card={card} />}
                 </div>
               );
             })}
           </div>
+
+          {isMobile && selectedCard && (
+            <div className="draft-mobile-inspector" role="region" aria-label="Selected card details">
+              <div className="draft-mobile-inspector__head">
+                <strong>{selectedCard.name}</strong>
+                <span className="draft-mobile-inspector__cost tnum">{selectedCard.cost} Energy</span>
+              </div>
+              <p className="draft-mobile-inspector__desc">
+                {formatCardEffectItems(selectedCard)
+                  .map((item) => item.text)
+                  .join(' · ')}
+              </p>
+              <KeywordChips card={selectedCard} />
+            </div>
+          )}
         </main>
 
         <footer className="run-footer">

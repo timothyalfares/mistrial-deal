@@ -195,6 +195,7 @@ export function DocketMapView({
   onPlaySfx,
 }: DocketMapViewProps) {
   const [deckOpen, setDeckOpen] = useState(false);
+  const [sweatOpen, setSweatOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
@@ -304,13 +305,18 @@ export function DocketMapView({
     [selectableIds, nodeById],
   );
 
-  // Smoothly scroll vertically to keep the next selectable row in view
+  // Scroll only when the next selectable stop is outside the comfortable viewport band
+  // (avoids pushing the top Stop prompt underneath the sticky header on early rows)
   useEffect(() => {
     if (runState.completedNodeIds.length === 0) return;
     const raf = window.requestAnimationFrame(() => {
       const target = shellInnerRef.current?.querySelector<HTMLElement>('.wall-pin--available');
-      if (target && typeof target.scrollIntoView === 'function') {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!target || typeof target.scrollIntoView !== 'function') return;
+      const rect = target.getBoundingClientRect();
+      const topSafe = 132;
+      const bottomSafe = window.innerHeight - 110;
+      if (rect.top < topSafe || rect.bottom > bottomSafe) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     });
     return () => window.cancelAnimationFrame(raf);
@@ -460,19 +466,25 @@ export function DocketMapView({
           </div>
 
           <div className="docket-hdr-status">
-            <span
-              className={`docket-stat-pill docket-stat-pill--sweat tnum ${
+            <button
+              type="button"
+              className={`docket-stat-pill docket-stat-pill--sweat docket-stat-pill--btn tnum ${
                 runState.sweat >= Math.ceil(runState.maxSweat * 0.35)
                   ? 'docket-stat-pill--warn'
                   : ''
               }`}
-              title={`${runState.difficulty === 'SUPREME' ? '35%' : '45%'} of your Sweat cools off after each trial. Take a Recess to cool the rest.`}
+              title={`${runState.difficulty === 'SUPREME' ? '35%' : '45%'} of your Sweat cools off after each trial. Lose at ${runState.maxSweat}.`}
+              aria-label={`Sweat ${runState.sweat} of ${runState.maxSweat}. Tap for Sweat rules.`}
+              onClick={() => {
+                onPlaySfx?.('modal_open');
+                setSweatOpen(true);
+              }}
             >
               <FlameIcon size={12} />
               <span>
                 Sweat {runState.sweat}/{runState.maxSweat}
               </span>
-            </span>
+            </button>
 
             <button
               type="button"
@@ -842,6 +854,11 @@ export function DocketMapView({
                 </span>
               </button>
             )}
+            {!runState.act1Only && runState.relicIds.length > 0 && (
+              <span className="docket-footer-sep" aria-hidden="true">
+                Stash
+              </span>
+            )}
             {runState.relicIds.map((id) => {
               const relic = getRelicById(roster, id);
               return (
@@ -898,6 +915,35 @@ export function DocketMapView({
           roster={roster}
           onClose={() => setDeckOpen(false)}
         />
+      )}
+
+      {sweatOpen && (
+        <DetailModal
+          kicker="Composure"
+          title={`Sweat ${runState.sweat} / ${runState.maxSweat}`}
+          onClose={() => setSweatOpen(false)}
+        >
+          <div className="detail-section">
+            <span className="detail-label">Danger Limit</span>
+            <span>
+              Sweat is your danger meter — if it reaches <strong>{runState.maxSweat}/{runState.maxSweat}</strong>{' '}
+              during a trial, you lose the run.
+            </span>
+          </div>
+          <div className="detail-section">
+            <span className="detail-label">Cooling Off</span>
+            <span>
+              <strong>{runState.difficulty === 'SUPREME' ? '35%' : '45%'}</strong> of your Sweat
+              cools automatically after each trial win. Visit a <strong>Recess</strong> stop on the
+              docket to cool off even more.
+            </span>
+          </div>
+          <div className="guide-actions">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSweatOpen(false)}>
+              Got it
+            </button>
+          </div>
+        </DetailModal>
       )}
 
       {FEATURES.caseHeat && heatOpen && (
