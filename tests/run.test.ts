@@ -228,8 +228,15 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
     expect(entered.state.activeCombat?.judgeRuleId).toBe(m1?.judgeRuleId);
     expect(entered.state.activeCombat?.judgeName).toBe(m1?.judgeName);
     expect(entered.state.activeCombat?.judgeRuleSummary).toBe(m1?.judgeRuleSummary);
-    expect(entered.state.activeCombat?.juryProfileId).toBe(m1?.juryProfileId);
-    expect(entered.state.activeCombat?.juryProfileName).toBe(m1?.juryProfileName);
+    expect(entered.state.activeCombat?.juryProfileId).toBe(
+      FEATURES.juryProfiles ? m1?.juryProfileId : null,
+    );
+    expect(entered.state.activeCombat?.juryProfileName).toBe(
+      FEATURES.juryProfiles ? m1?.juryProfileName : null,
+    );
+    if (!FEATURES.juryProfiles) {
+      expect(init.state.mapNodes.every((n) => n.juryProfileId === undefined)).toBe(true);
+    }
     expect(entered.state.activeCombat?.jurorSeats.map((s) => s.typeId)).toEqual(
       FEATURES.jurorSeatPerks ? m1?.jurorSeatIds : [],
     );

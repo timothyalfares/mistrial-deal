@@ -247,7 +247,9 @@ function withJuryProfile(
   jury: JuryProfileDefinition | undefined,
   jurorSeatIds?: JurorTypeId[],
 ): DocketNode {
-  if (!jury) return node;
+  if (!FEATURES.juryProfiles || !jury) {
+    return jurorSeatIds !== undefined ? { ...node, jurorSeatIds } : node;
+  }
   return {
     ...node,
     juryProfileId: jury.id,
@@ -354,24 +356,14 @@ export function buildDocketMap(
   roster: RosterData,
   rngState: number,
   difficulty: RunDifficulty = 'STANDARD',
-  archetype?: Archetype,
+  _archetype?: Archetype,
 ): { nodes: DocketNode[]; nextRngState: number } {
   const act1Judges = roster.judges.filter((j) => !ACT2_JUDGE_IDS.has(j.id));
   const judgePool = act1Judges.length > 0 ? act1Judges : roster.judges;
   const firstRoll = shuffle(judgePool, rngState);
   const secondRoll = shuffle(judgePool, firstRoll.nextState);
-  const juryCandidates =
-    archetype !== undefined && archetype !== 'SHOWMAN'
-      ? roster.juryProfiles.filter((j) => j.id !== 'jury_tabloid')
-      : roster.juryProfiles;
-  const juryRoll = shuffle(
-    juryCandidates.length > 0 ? juryCandidates : roster.juryProfiles,
-    secondRoll.nextState,
-  );
-  const juryRoll2 = shuffle(
-    juryCandidates.length > 0 ? juryCandidates : roster.juryProfiles,
-    juryRoll.nextState,
-  );
+  const juryRoll = shuffle(roster.juryProfiles, secondRoll.nextState);
+  const juryRoll2 = shuffle(roster.juryProfiles, juryRoll.nextState);
   const seatsM1 = rollJurorSeats(roster, juryRoll2.nextState);
   const seatsB1 = rollJurorSeats(roster, seatsM1.nextRngState);
   const traitRoll = shuffle(roster.witnessTraits, seatsB1.nextRngState);
@@ -1055,21 +1047,33 @@ function applyRelicAcquisition(
   state: RunState,
   relicId: string,
   roster: RosterData,
-): { relicIds: string[]; maxItemSlots: number; itemSlots: string[]; rngState: number; bonusItemId: string | null } {
+): {
+  relicIds: string[];
+  deckCardIds: string[];
+  maxItemSlots: number;
+  itemSlots: string[];
+  rngState: number;
+  bonusItemId: string | null;
+  bonusCardId: string | null;
+} {
   if (state.relicIds.includes(relicId)) {
     return {
       relicIds: state.relicIds,
+      deckCardIds: state.deckCardIds,
       maxItemSlots: state.maxItemSlots,
       itemSlots: state.itemSlots,
       rngState: state.rngState,
       bonusItemId: null,
+      bonusCardId: null,
     };
   }
   const relicIds = [...state.relicIds, relicId];
+  let deckCardIds = state.deckCardIds;
   let maxItemSlots = state.maxItemSlots;
   let itemSlots = state.itemSlots;
   let rngState = state.rngState;
   let bonusItemId: string | null = null;
+  let bonusCardId: string | null = null;
   if (relicId === 'rel_24') {
     maxItemSlots = Math.max(maxItemSlots, 3);
     if (itemSlots.length < maxItemSlots) {
@@ -1081,7 +1085,21 @@ function applyRelicAcquisition(
       }
     }
   }
-  return { relicIds, maxItemSlots, itemSlots, rngState, bonusItemId };
+  if (relicId === 'rel_boss_03') {
+    const alreadyHasPrecedent = deckCardIds.some(
+      (id) => roster.cards.find((c) => c.id === id)?.type === 'PRECEDENT',
+    );
+    if (!alreadyHasPrecedent) {
+      const precedentCard = roster.cards.find(
+        (c) => c.archetype === state.archetype && c.type === 'PRECEDENT',
+      );
+      if (precedentCard) {
+        deckCardIds = [...deckCardIds, precedentCard.id];
+        bonusCardId = precedentCard.id;
+      }
+    }
+  }
+  return { relicIds, deckCardIds, maxItemSlots, itemSlots, rngState, bonusItemId, bonusCardId };
 }
 
 function packItem(state: RunState, itemId: string, replaceSlotIndex?: number): string[] | null {
@@ -1264,7 +1282,7 @@ export function buildAct2DocketMap(
   roster: RosterData,
   rngState: number,
   difficulty: RunDifficulty = 'STANDARD',
-  archetype?: Archetype,
+  _archetype?: Archetype,
 ): { nodes: DocketNode[]; nextRngState: number } {
   const LAST_ROW = 5;
   const pickTrialId = (preferred: string, fallback: string) =>
@@ -1281,14 +1299,7 @@ export function buildAct2DocketMap(
   let curRng = rngState;
   const judgeRoll = shuffle(roster.judges, curRng);
   curRng = judgeRoll.nextState;
-  const juryCandidates =
-    archetype !== undefined && archetype !== 'SHOWMAN'
-      ? roster.juryProfiles.filter((j) => j.id !== 'jury_tabloid')
-      : roster.juryProfiles;
-  const juryRoll = shuffle(
-    juryCandidates.length > 0 ? juryCandidates : roster.juryProfiles,
-    curRng,
-  );
+  const juryRoll = shuffle(roster.juryProfiles, curRng);
   curRng = juryRoll.nextState;
   const traitRoll = shuffle(roster.witnessTraits, curRng);
   curRng = traitRoll.nextState;
@@ -1895,8 +1906,17 @@ export function createSkipToAct2RunState(
   let phase: RunPhase = 'MAP';
   let rngState = rolledDeck.nextRngState;
 
+  const deckCardIds = [...rolledDeck.cardIds];
   if (options.bossRelicId && roster.relics.some((r) => r.id === options.bossRelicId)) {
     relicIds.push(options.bossRelicId);
+    if (options.bossRelicId === 'rel_boss_03') {
+      const precedentCard = roster.cards.find(
+        (c) => c.archetype === options.archetype && c.type === 'PRECEDENT',
+      );
+      if (precedentCard && !deckCardIds.includes(precedentCard.id)) {
+        deckCardIds.push(precedentCard.id);
+      }
+    }
   } else {
     const bossPool = shuffle(
       roster.relics.filter((r) => r.tier === 'BOSS').map((r) => r.id),
@@ -1922,7 +1942,7 @@ export function createSkipToAct2RunState(
     isPractice: true,
     caseHeat: 0,
     phase,
-    deckCardIds: rolledDeck.cardIds,
+    deckCardIds,
     upgradedDeckIndices: [],
     relicIds,
     sweat: 0,
@@ -2235,9 +2255,13 @@ function dispatchRunInner(
           ...(node.judgeRuleSummary !== undefined
             ? { judgeRuleSummary: node.judgeRuleSummary }
             : {}),
-          ...(node.juryProfileId !== undefined ? { juryProfileId: node.juryProfileId } : {}),
-          ...(node.juryProfileName !== undefined ? { juryProfileName: node.juryProfileName } : {}),
-          ...(node.juryProfileSummary !== undefined
+          ...(FEATURES.juryProfiles && node.juryProfileId !== undefined
+            ? { juryProfileId: node.juryProfileId }
+            : {}),
+          ...(FEATURES.juryProfiles && node.juryProfileName !== undefined
+            ? { juryProfileName: node.juryProfileName }
+            : {}),
+          ...(FEATURES.juryProfiles && node.juryProfileSummary !== undefined
             ? { juryProfileSummary: node.juryProfileSummary }
             : {}),
           ...(node.juryTargetMultiplier !== undefined ||
@@ -2614,6 +2638,9 @@ function dispatchRunInner(
         { type: 'BOSS_RELIC_PICKED', relicId: action.relicId },
         { type: 'ACT_2_STARTED', seed: state.seed },
       ];
+      const bonusPrecedentName = acq.bonusCardId
+        ? roster.cards.find((c) => c.id === acq.bonusCardId)?.name
+        : undefined;
       return {
         state: {
           ...state,
@@ -2622,6 +2649,7 @@ function dispatchRunInner(
           phase: 'MAP',
           sweat: 0,
           relicIds: acq.relicIds,
+          deckCardIds: acq.deckCardIds,
           maxItemSlots: acq.maxItemSlots,
           itemSlots: acq.itemSlots,
           act2BossRelicOffer: [],
@@ -2640,7 +2668,9 @@ function dispatchRunInner(
           draftItemOffer: null,
           runLog: [
             ...state.runLog,
-            `Claimed Federal Boss Relic: ${action.relicId}. Entered Act II (Federal Appeals).`,
+            bonusPrecedentName
+              ? `Claimed Federal Boss Relic: ${action.relicId} (+${bonusPrecedentName}). Entered Act II (Federal Appeals).`
+              : `Claimed Federal Boss Relic: ${action.relicId}. Entered Act II (Federal Appeals).`,
           ],
         },
         events: evs,

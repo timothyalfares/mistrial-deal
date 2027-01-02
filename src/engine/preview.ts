@@ -6,6 +6,7 @@ import {
   getUnplayedHandPenalties,
   isTotalCircusBonusActive,
   computeShowmanTierBonus,
+  computeTabloidDramaJuryBonus,
   computeUnplayedFineSweat,
   computeWitnessCrackBonus,
   GOTCHA_JURY_PER_EVIDENCE,
@@ -158,10 +159,9 @@ export function previewCardOutcome(
 
   const isGotchaPayoff = 'isGotchaPayoff' in card && card.isGotchaPayoff === true;
   const willTriggerGotcha = isGotchaPayoff && state.evidenceStacks > 0;
-  const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
   const juryPerEv = fx.gotchaJuryPerEvidence ?? GOTCHA_JURY_PER_EVIDENCE;
   const gotchaBonusJury = willTriggerGotcha
-    ? state.evidenceStacks * juryPerEv + getRelicGotchaJuryBonus(state) + juryGotchaBonus
+    ? state.evidenceStacks * juryPerEv + getRelicGotchaJuryBonus(state)
     : 0;
 
   let evidenceDelta = fx.evidence ?? 0;
@@ -174,12 +174,11 @@ export function previewCardOutcome(
   }
 
   const isShowman = 'archetype' in card && card.archetype === 'SHOWMAN';
-  const isStonewall = 'archetype' in card && card.archetype === 'STONEWALL';
-  const isChaosGremlin = 'archetype' in card && card.archetype === 'CHAOS_GREMLIN';
   const showmanTierBonus = computeShowmanTierBonus(state, nextDrama, isShowman, fx.jury ?? 0);
   const juryArchetypeBonus =
-    (state.juryProfileId === 'jury_paralegals' && isStonewall ? 2 : 0) +
-    (state.juryProfileId === 'jury_chaos_lovers' && isChaosGremlin ? 3 : 0);
+    computeTabloidDramaJuryBonus(state, nextDrama) +
+    (state.juryProfileId === 'jury_paralegals' && card.type === 'DEFENSE' ? 2 : 0) +
+    (state.juryProfileId === 'jury_chaos_lovers' && card.cost >= 2 ? 3 : 0);
   const impatientBonus =
     (state.juryProfileId === 'jury_impatient' && state.cardsPlayedThisTurn === 0 ? 2 : 0) +
     (state.mediaFirstCardBonusJury > 0 && state.cardsPlayedThisTurn === 0
@@ -202,9 +201,11 @@ export function previewCardOutcome(
       ? Math.floor(Math.max(state.drama, nextDrama) * fx.juryFromDramaRatio)
       : 0;
   const isFirstPrecedent = card.type === 'PRECEDENT' && !state.precedentPlayedThisTrial;
+  const isFirstBigPlayForJudge =
+    state.judgeRuleId === 'PRECEDENT_COURT' && !state.precedentCourtTriggered && card.cost >= 2;
   const precedentBonus =
     (isFirstPrecedent && hasRelic(state, 'rel_boss_03') ? 5 : 0) +
-    (isFirstPrecedent && state.judgeRuleId === 'PRECEDENT_COURT' ? 5 : 0);
+    (isFirstBigPlayForJudge ? 5 : 0);
   const precedentDramaJury = playToCameras?.amount ?? 0;
 
   const totalCircusAllowed = isTotalCircusBonusActive({ ...state, drama: nextDrama });

@@ -695,7 +695,7 @@ function runFullDraftedRun(
         idx >= 0 ? { type: 'PLAY_CARD' as const, handIndex: idx } : { type: 'END_TURN' as const };
       state = dispatchRun(state, { type: 'COMBAT_ACTION', action }, roster).state;
     } else if (state.phase === 'INTER_ACT') {
-      const pref = ['rel_boss_01', 'rel_boss_02', 'rel_boss_04', 'rel_boss_05', 'rel_boss_03'];
+      const pref = ['rel_boss_01', 'rel_boss_02', 'rel_boss_03', 'rel_boss_04', 'rel_boss_05'];
       const chosen =
         bot === 'SMART'
           ? (pref.find((id) => state.act2BossRelicOffer.includes(id)) ??

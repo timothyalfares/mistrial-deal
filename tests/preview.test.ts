@@ -221,7 +221,7 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
     expect(circusSting).toBe(5);
   });
 
-  it('getWitnessCrackBonus reflects jury_paralegals, trait_smug, and TOTAL CIRCUS', () => {
+  it('getWitnessCrackBonus reflects jury_true_crime, trait_smug, and TOTAL CIRCUS', () => {
     const base = createCombatState(roster, {
       seed: 14,
       archetype: 'INVESTIGATOR',
@@ -231,15 +231,15 @@ describe('Live combat preview parity (src/engine/preview.ts)', () => {
 
     expect(getWitnessCrackBonus({ ...base, juryProfileId: null, witnessTraitId: null, drama: 0 })).toBe(8);
     expect(
-      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: null, drama: 0 }),
+      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_true_crime', witnessTraitId: null, drama: 0 }),
     ).toBe(12);
     expect(
-      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_paralegals', witnessTraitId: 'trait_smug', drama: 0 }),
+      getWitnessCrackBonus({ ...base, juryProfileId: 'jury_true_crime', witnessTraitId: 'trait_smug', drama: 0 }),
     ).toBe(17);
     expect(
       getWitnessCrackBonus({
         ...base,
-        juryProfileId: 'jury_paralegals',
+        juryProfileId: 'jury_true_crime',
         witnessTraitId: 'trait_smug',
         drama: 100,
       }),

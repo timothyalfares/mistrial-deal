@@ -259,6 +259,10 @@ function sanitizeCombatState(
       typeof raw['precedentPlayedThisTrial'] === 'boolean'
         ? raw['precedentPlayedThisTrial']
         : false,
+    precedentCourtTriggered:
+      typeof raw['precedentCourtTriggered'] === 'boolean'
+        ? raw['precedentCourtTriggered']
+        : false,
   } as CombatState;
 }
 

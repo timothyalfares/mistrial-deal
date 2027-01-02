@@ -43,16 +43,16 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
     ).toBe(true);
   });
 
-  it('True-Crime Podcast trims Witness Max Poise by 20% and grants +1 Evidence', () => {
+  it('True-Crime Podcast trims Witness Max Nerve by 20% universally (no dead Evidence)', () => {
     const init = createCombatState(roster, {
       seed: 2,
-      archetype: 'INVESTIGATOR',
+      archetype: 'SHOWMAN',
       trialId: 'trial_01',
       relicIds: [],
       mediaHeadlineId: 'news_podcast',
     });
     expect(init.state.maxWitnessCredibility).toBe(Math.round(18 * 0.8));
-    expect(init.state.evidenceStacks).toBe(1);
+    expect(init.state.evidenceStacks).toBe(0);
   });
 
   it('Bad Review starts at +15 Contempt with +1 Energy on Turn 1 only', () => {
@@ -69,7 +69,7 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
     expect(next.state.energy).toBe(3); // Turn 2 returns to base maxEnergy
   });
 
-  it('Snack Scandal opens at +20 Contempt and +10 Drama', () => {
+  it('Snack Scandal opens at +20 Contempt, +10 Drama, and +4 Jury', () => {
     const init = createCombatState(roster, {
       seed: 4,
       archetype: 'CHAOS_GREMLIN',
@@ -79,18 +79,39 @@ describe('Batch 2B — Surprise Breaking News Media Headlines', () => {
     });
     expect(init.state.contempt).toBe(20);
     expect(init.state.drama).toBe(10);
+    expect(init.state.juryScore).toBe(4);
   });
 
-  it('Prosecutor Ex starts with +2 Evidence and +8 Jury head start', () => {
+  it('Prosecutor Ex opens at +6 Jury and +10 Contempt (universal, no dead Evidence)', () => {
     const init = createCombatState(roster, {
       seed: 5,
-      archetype: 'INVESTIGATOR',
+      archetype: 'STONEWALL',
       trialId: 'trial_01',
       relicIds: [],
       mediaHeadlineId: 'news_prosecutor_ex',
     });
-    expect(init.state.evidenceStacks).toBe(2);
-    expect(init.state.juryScore).toBe(8);
+    expect(init.state.evidenceStacks).toBe(0);
+    expect(init.state.juryScore).toBe(6);
+    expect(init.state.contempt).toBe(10);
+  });
+
+  it('Leak Scandal opens at +10 Contempt and trims Witness Max Nerve by 15% (no dead Evidence)', () => {
+    const init = createCombatState(roster, {
+      seed: 7,
+      archetype: 'SHOWMAN',
+      trialId: 'trial_01',
+      relicIds: [],
+      mediaHeadlineId: 'news_leak_scandal',
+    });
+    expect(init.state.contempt).toBe(10);
+    expect(init.state.maxWitnessCredibility).toBe(Math.round(18 * 0.85));
+    expect(init.state.evidenceStacks).toBe(0);
+  });
+
+  it('no media headline grants archetype-locked Evidence', () => {
+    for (const h of roster.mediaHeadlines) {
+      expect(h.startingEvidence ?? 0, `${h.id} grants dead Evidence`).toBe(0);
+    }
   });
 
   it('VIP Watching boosts Target Jury +10% and grants +1 Jury on the first card each turn (matching preview)', () => {

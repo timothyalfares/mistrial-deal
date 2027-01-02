@@ -1,36 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import { getCardById, loadRosterData } from '../src/engine/dataLoader';
+import { FEATURES } from '../src/engine/features';
 import { previewCardOutcome } from '../src/engine/preview';
 import { dispatch } from '../src/engine/reducer';
+import { createRunState } from '../src/engine/run';
 import { createCombatState } from '../src/engine/state';
 
 const roster = loadRosterData();
 
-describe('Batch 2A — Jury Profiles', () => {
-  it('True-Crime Addicts boosts GOTCHA! Jury by +4 and scales target Jury +10%', () => {
+describe('Batch 2A — Universal Jury Profiles & Feature Flag', () => {
+  it('feature flag keeps Jury Profiles off on new runs by default', () => {
+    expect(FEATURES.juryProfiles).toBe(false);
+    const { state } = createRunState(roster, { seed: 42, archetype: 'INVESTIGATOR' });
+    const trialNodes = state.mapNodes.filter((n) => n.kind === 'TRIAL');
+    expect(trialNodes.length).toBeGreaterThan(0);
+    for (const node of trialNodes) {
+      expect(node.juryProfileId).toBeUndefined();
+      expect(node.juryProfileName).toBeUndefined();
+      expect(node.juryProfileSummary).toBeUndefined();
+    }
+  });
+
+  it('True-Crime Addicts boosts Witness Crack to +12 Jury for any archetype and scales target +8%', () => {
     const init = createCombatState(roster, {
       seed: 10,
-      archetype: 'INVESTIGATOR',
+      archetype: 'STONEWALL',
       trialId: 'trial_01',
-      deckCardIds: ['inv_06'],
+      deckCardIds: ['sto_05'],
       relicIds: [],
       juryProfileId: 'jury_true_crime',
     });
-    expect(init.state.targetJuryScore).toBe(Math.round(58 * 1.1));
+    expect(init.state.targetJuryScore).toBe(Math.round(58 * 1.08));
 
     const armed = {
       ...init.state,
-      evidenceStacks: 2,
+      witnessCredibility: 6, // sto_05 breaks 6 Nerve -> exact CRACK
       judgeRuleId: null,
-      hand: [{ instanceId: 'g1', cardId: 'inv_06' }],
+      hand: [{ instanceId: 'g1', cardId: 'sto_05' }],
     };
-    const card = getCardById(roster, 'inv_06');
+    const card = getCardById(roster, 'sto_05');
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // base 4 + (2 * 2) + 4 (True-Crime Addicts) = 12
+    expect(res.state.witnessBroken).toBe(true);
     expect(res.state.juryScore).toBe(12);
-    expect(preview.finalJury).toBe(12);
+    expect(preview.willCrackWitness).toBe(true);
     expect(
       res.events.some(
         (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_true_crime',
@@ -38,85 +52,97 @@ describe('Batch 2A — Jury Profiles', () => {
     ).toBe(true);
   });
 
-  it('Tabloid Regulars doubles Showman Drama tier bonuses and matches preview', () => {
+  it('Tabloid Regulars grants +1 Jury at 50+ Drama (+2 at 100 Drama) for any archetype and matches preview', () => {
     const init = createCombatState(roster, {
       seed: 11,
-      archetype: 'SHOWMAN',
+      archetype: 'INVESTIGATOR',
       trialId: 'trial_01',
-      deckCardIds: ['sho_01'],
+      deckCardIds: ['inv_01'],
       relicIds: [],
       juryProfileId: 'jury_tabloid',
     });
-    const armed = {
+    const armed50 = {
       ...init.state,
-      drama: 50, // UNHINGED (+2 base -> +4 doubled)
+      drama: 55,
       judgeRuleId: null,
-      hand: [{ instanceId: 's1', cardId: 'sho_01' }],
+      hand: [{ instanceId: 's1', cardId: 'inv_01' }],
     };
-    const card = getCardById(roster, 'sho_01');
-    const preview = previewCardOutcome(armed, card);
-    const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-
-    // Grandstanding: base 5, +20 drama -> 70 (UNHINGED: +2 * 2 = +4) -> 9
-    expect(res.state.juryScore).toBe(9);
-    expect(preview.finalJury).toBe(9);
+    const card = getCardById(roster, 'inv_01');
+    expect(previewCardOutcome(armed50, card).finalJury).toBe(6); // 5 + 1
+    const res50 = dispatch(armed50, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res50.state.juryScore).toBe(6);
     expect(
-      res.events.some(
+      res50.events.some(
         (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_tabloid',
       ),
     ).toBe(true);
+
+    const armed100 = {
+      ...init.state,
+      drama: 100,
+      judgeRuleId: null,
+      hand: [{ instanceId: 's2', cardId: 'inv_01' }],
+    };
+    // TOTAL CIRCUS amplifies (5 + 2) * 1.5 = floor(10.5) = 10
+    expect(previewCardOutcome(armed100, card).finalJury).toBe(10);
+    const res100 = dispatch(armed100, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(res100.state.juryScore).toBe(10);
   });
 
-  it('Retired Paralegals adds +2 Jury on Stonewall cards and boosts Witness Crack to +12', () => {
+  it('Retired Paralegals grants +2 Jury on any Defense card and matches preview', () => {
     const init = createCombatState(roster, {
       seed: 12,
-      archetype: 'STONEWALL',
+      archetype: 'INVESTIGATOR',
       trialId: 'trial_01',
-      deckCardIds: ['sto_05'],
+      deckCardIds: ['inv_03'],
       relicIds: [],
       juryProfileId: 'jury_paralegals',
     });
     const armed = {
       ...init.state,
-      witnessCredibility: 6, // sto_05 breaks 6 Nerve -> exact CRACK
       judgeRuleId: null,
-      hand: [{ instanceId: 'st1', cardId: 'sto_05' }],
+      hand: [{ instanceId: 'st1', cardId: 'inv_03' }],
     };
-    const card = getCardById(roster, 'sto_05');
+    const card = getCardById(roster, 'inv_03');
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // Crack +12, plus Stonewall card bonus +2 = 14
-    expect(res.state.witnessBroken).toBe(true);
-    expect(res.state.juryScore).toBe(14);
     expect(preview.finalJury).toBe(2);
-    expect(preview.willCrackWitness).toBe(true);
+    expect(res.state.juryScore).toBe(2);
+    expect(
+      res.events.some(
+        (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_paralegals',
+      ),
+    ).toBe(true);
   });
 
-  it('Hungover Night-Shift boosts Chaos Gremlin cards by +3 and awards +4 Jury on Sanction', () => {
+  it('Hungover Night-Shift grants +3 Jury on any 2+ Energy card and matches preview', () => {
     const init = createCombatState(roster, {
       seed: 13,
-      archetype: 'CHAOS_GREMLIN',
+      archetype: 'INVESTIGATOR',
       trialId: 'trial_01',
-      deckCardIds: ['cha_02'],
+      deckCardIds: ['neu_09'],
       relicIds: [],
       juryProfileId: 'jury_chaos_lovers',
     });
+    expect(init.state.targetJuryScore).toBe(Math.round(58 * 1.06));
     const armed = {
       ...init.state,
-      contempt: 80, // cha_02 adds +25 contempt -> triggers Sanction
       judgeRuleId: null,
-      hand: [{ instanceId: 'c1', cardId: 'cha_02' }],
+      hand: [{ instanceId: 'c1', cardId: 'neu_09' }],
     };
-    const card = getCardById(roster, 'cha_02');
+    const card = getCardById(roster, 'neu_09');
     const preview = previewCardOutcome(armed, card);
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
 
-    // Sanction +4, plus cha_02 base 5 + Chaos bonus 3 = 12 total
-    expect(res.state.sanctionsCount).toBe(1);
-    expect(res.state.juryScore).toBe(12);
-    expect(preview.finalJury).toBe(8);
-    expect(preview.willTriggerSanction).toBe(true);
+    // neu_09 base 14 + 3 (2+ Energy bonus) = 17
+    expect(preview.finalJury).toBe(17);
+    expect(res.state.juryScore).toBe(17);
+    expect(
+      res.events.some(
+        (e) => e.type === 'JURY_PROFILE_TRIGGERED' && e.profileId === 'jury_chaos_lovers',
+      ),
+    ).toBe(true);
   });
 
   it('Impatient Commuters boosts only the first card each turn by +2 and trims target Jury -8%', () => {

@@ -56,6 +56,7 @@ export interface CombatState {
   phase2Intents: EnemyIntent[];
   witnessCrackedThisTrial: boolean;
   precedentPlayedThisTrial: boolean;
+  precedentCourtTriggered: boolean;
 
   juryScore: number;
   targetJuryScore: number;
@@ -358,10 +359,11 @@ export function createCombatState(
   if (relicIds.includes('rel_boss_04')) {
     startingJury += 10;
     initialSweat = Math.max(0, initialSweat - 4);
+    startingContempt = Math.min(99, startingContempt + 25);
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_boss_04',
-      detail: '+10 starting Jury, healed 4 Sweat',
+      detail: '+10 starting Jury, cooled 4 Sweat (+25 Contempt)',
     });
   }
   if (relicIds.includes('rel_01')) {
@@ -373,8 +375,8 @@ export function createCombatState(
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_10', detail: '+25 starting Drama' });
   }
   if (relicIds.includes('rel_12')) {
-    block += 2;
-    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+2 starting Block' });
+    block += 3;
+    events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_12', detail: '+3 starting Block' });
   }
   const judgeRuleId =
     options.judgeRuleId !== undefined ? options.judgeRuleId : (trial.judgeRuleId ?? null);
@@ -443,7 +445,7 @@ export function createCombatState(
     (mediaHeadlineDef?.targetJuryMultiplier ?? 1);
   const targetJuryScore =
     Math.round(trial.targetJuryScore * targetMultiplier) +
-    (relicIds.includes('rel_boss_05') ? 12 : 0);
+    (relicIds.includes('rel_boss_05') ? 10 : 0);
 
   const jurorSeats: JurorSeatState[] = [];
   if (options.jurorSeatIds && options.jurorSeatIds.length > 0) {
@@ -574,6 +576,7 @@ export function createCombatState(
     phase2Intents,
     witnessCrackedThisTrial: false,
     precedentPlayedThisTrial: false,
+    precedentCourtTriggered: false,
     juryScore: startingJury,
     targetJuryScore,
     witnessCredibility: maxWitnessCredibility,

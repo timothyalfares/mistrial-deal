@@ -381,7 +381,7 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     expect(afterGag.contempt).toBe(10);
     expect(afterGag.hand).toHaveLength(3); // 4 - 1 draw penalty
 
-    // rel_boss_05 (Sealed Affidavit) grants +12 Target Jury, +2 Block on curse, and blocks redaction
+    // rel_boss_05 (Sealed Affidavit) grants +10 Target Jury, +3 Block on Sanction card, and blocks redaction
     const immune = createCombatState(roster, {
       seed: 13,
       archetype: 'INVESTIGATOR',
@@ -389,7 +389,7 @@ describe('Act II Engine Foundation (Phase 1)', () => {
       relicIds: ['rel_boss_05'],
       deckCardIds: ['inv_01', 'inv_03', 'inv_05', 'inv_02'],
     }).state;
-    expect(immune.targetJuryScore).toBe(base.targetJuryScore + 12);
+    expect(immune.targetJuryScore).toBe(base.targetJuryScore + 10);
     const immuneNext = dispatch(
       {
         ...immune,
@@ -399,19 +399,22 @@ describe('Act II Engine Foundation (Phase 1)', () => {
       roster,
     ).state;
     expect(immuneNext.hand.every((c) => !c.redacted)).toBe(true);
-    expect(immuneNext.block).toBe(2);
-    expect(previewEnemyIntent(immuneNext, { name: 'Poke', sweat: 4 }).unblocked).toBe(2);
+    expect(immuneNext.block).toBe(3);
+    expect(previewEnemyIntent(immuneNext, { name: 'Poke', sweat: 4 }).unblocked).toBe(1);
   });
 
-  it('shifts multi-phase bosses to phase2Intents at 50% Jury and honors rel_boss_04 Turn 1 Circus suppression', () => {
+  it('shifts multi-phase bosses to phase2Intents at 50% Jury and applies rel_boss_04 +10 Jury, cool 4 Sweat, +25 Contempt', () => {
     const base = createCombatState(roster, {
       seed: 14,
       archetype: 'SHOWMAN',
       trialId: 'trial_03',
       relicIds: ['rel_boss_04'],
+      startingSweat: 10,
       deckCardIds: ['sho_01'],
     }).state;
     expect(base.juryScore).toBe(10);
+    expect(base.sweat).toBe(6);
+    expect(base.contempt).toBe(25);
     const armed = {
       ...base,
       drama: 100,
@@ -422,11 +425,35 @@ describe('Act II Engine Foundation (Phase 1)', () => {
       energy: 3,
     };
     const res = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    // Turn 1 with rel_boss_04: no 1.5x TOTAL CIRCUS amplification (5 base + 3 tier = 8)
-    expect(res.state.juryScore - armed.juryScore).toBe(8);
+    // TOTAL CIRCUS amplifies normally on Turn 1: floor((5 base + 3 tier) * 1.5) = 12
+    expect(res.state.juryScore - armed.juryScore).toBe(12);
     expect(res.state.bossPhase).toBe(2);
     expect(res.state.witnessIntents[0]?.name).toBe('Closing Slam');
     expect(res.events.some((e) => e.type === 'BOSS_PHASE_SHIFTED')).toBe(true);
+  });
+
+  it('grants archetype Precedent immediately when picking rel_boss_03 (Gavel of Precedent)', () => {
+    const real = loadRosterData();
+    const practice = createSkipToAct2RunState(real, {
+      seed: 77,
+      archetype: 'STONEWALL',
+      bossRelicId: 'rel_boss_03',
+    }).state;
+    expect(practice.relicIds).toContain('rel_boss_03');
+    expect(practice.deckCardIds).toContain('sto_10');
+
+    const interAct = createSkipToAct2RunState(real, {
+      seed: 78,
+      archetype: 'INVESTIGATOR',
+    }).state;
+    const withOffer = {
+      ...interAct,
+      phase: 'INTER_ACT' as const,
+      act2BossRelicOffer: ['rel_boss_03', 'rel_boss_01'],
+    };
+    const picked = dispatchRun(withOffer, { type: 'PICK_BOSS_RELIC', relicId: 'rel_boss_03' }, real).state;
+    expect(picked.relicIds).toContain('rel_boss_03');
+    expect(picked.deckCardIds).toContain('inv_10');
   });
 
   it('loads real Act II content from ROSTER_DATA.json with expected counts and Federal pools', () => {
@@ -536,5 +563,38 @@ describe('Act II Engine Foundation (Phase 1)', () => {
     expect(
       res.events.some((e) => e.type === 'RELIC_TRIGGERED' && e.relicId === 'rel_boss_01'),
     ).toBe(true);
+  });
+
+  it('Justice Marshall (PRECEDENT_COURT) rewards the first 2+ Energy card each trial with +1 Energy and +5 Jury (matching preview)', () => {
+    const real = loadRosterData();
+    const start = createCombatState(real, {
+      seed: 45,
+      archetype: 'INVESTIGATOR',
+      trialId: 'trial_04',
+      relicIds: [],
+      judgeRuleId: 'PRECEDENT_COURT',
+      judgeName: 'Justice Marshall',
+      deckCardIds: ['neu_09', 'neu_09'],
+    }).state;
+    const armed = {
+      ...start,
+      energy: 3,
+      hand: [
+        { instanceId: 'p1', cardId: 'neu_09' },
+        { instanceId: 'p2', cardId: 'neu_09' },
+      ],
+    };
+    const neu09 = getCardById(real, 'neu_09');
+    expect(previewCardOutcome(armed, neu09).finalJury).toBe(19); // 14 + 5
+    const r1 = dispatch(armed, { type: 'PLAY_CARD', handIndex: 0 }, real);
+    expect(r1.state.energy).toBe(2); // 3 - 2 + 1
+    expect(r1.state.juryScore).toBe(19);
+    expect(r1.state.precedentCourtTriggered).toBe(true);
+
+    // Second 2E card does not re-trigger Justice Marshall
+    expect(previewCardOutcome(r1.state, neu09).finalJury).toBe(14);
+    const r2 = dispatch(r1.state, { type: 'PLAY_CARD', handIndex: 0 }, real);
+    expect(r2.state.energy).toBe(0);
+    expect(r2.state.juryScore).toBe(33);
   });
 });

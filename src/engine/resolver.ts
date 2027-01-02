@@ -8,6 +8,7 @@ import {
   isTotalCircusBonusActive,
   computeMistrialDealTerms,
   computeShowmanTierBonus,
+  computeTabloidDramaJuryBonus,
   computeWitnessCrackBonus,
   GOTCHA_JURY_PER_EVIDENCE,
 } from './combatMath';
@@ -46,14 +47,14 @@ function addCurseToDiscard(
   let block = state.block;
   let retainBlockCapThisTurn = state.retainBlockCapThisTurn ?? 0;
   if (hasRelic(state, 'rel_boss_05')) {
-    block += 2;
+    block += 3;
     if (state.phase === 'ENEMY_TURN') {
       retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
     }
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_boss_05',
-      detail: '+2 Block on Curse added',
+      detail: '+3 Block on Sanction card added',
     });
   }
   events.push({ type: 'CURSE_ADDED', cardId, instanceId });
@@ -189,14 +190,14 @@ function issueSanction(
 
   let retainBlockCapThisTurn = state.retainBlockCapThisTurn ?? 0;
   if (hasRelic(state, 'rel_boss_05')) {
-    block += 2;
+    block += 3;
     if (state.phase === 'ENEMY_TURN') {
       retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
     }
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_boss_05',
-      detail: '+2 Block on Sanction curse',
+      detail: '+3 Block on Sanction card',
     });
   }
 
@@ -233,16 +234,6 @@ function issueSanction(
       type: 'JUDGE_RULE_TRIGGERED',
       ruleId: 'CIRCUS_BENCH',
       detail: `${state.judgeName ?? 'Justice Chaos'} slams +3 Sweat on Sanction!`,
-    });
-  }
-
-  if (state.juryProfileId === 'jury_chaos_lovers') {
-    const bonus = isTotalCircusBonusActive(state) ? 6 : 4;
-    juryScore += bonus;
-    events.push({
-      type: 'JURY_PROFILE_TRIGGERED',
-      profileId: 'jury_chaos_lovers',
-      detail: `${state.juryProfileName ?? 'Jury'} loved the chaos! +${bonus} Jury`,
     });
   }
 
@@ -329,20 +320,12 @@ function applyWitnessCrackJuryBonus(state: CombatState, events: CombatEvent[]): 
     witnessCrackedThisTrial: true,
     contempt,
     juryScore: state.juryScore + crackBonus,
-    block: state.block + (hasRelic(state, 'rel_12') ? 2 : 0),
   };
-  if (hasRelic(state, 'rel_12')) {
-    events.push({
-      type: 'RELIC_TRIGGERED',
-      relicId: 'rel_12',
-      detail: '+2 Block on Witness Crack',
-    });
-  }
-  if (next.juryProfileId === 'jury_paralegals') {
+  if (next.juryProfileId === 'jury_true_crime') {
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
-      profileId: 'jury_paralegals',
-      detail: `${next.juryProfileName ?? 'Jury'} noted the crack! +${crackBonus} Jury`,
+      profileId: 'jury_true_crime',
+      detail: `${next.juryProfileName ?? 'Jury'} gasped at the crack! +${crackBonus} Jury`,
     });
   }
   events.push({ type: 'WITNESS_CRACKED', bonusJury: crackBonus });
@@ -483,10 +466,10 @@ function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState 
         break;
       }
       case 'twist_recount_motion': {
-        const extra = Math.max(10, Math.round(current.targetJuryScore * 0.12));
+        const extra = Math.max(8, Math.round(current.targetJuryScore * 0.1));
         current = {
           ...current,
-          evidenceStacks: 0,
+          block: Math.floor(current.block / 2),
           targetJuryScore: current.targetJuryScore + extra,
         };
         break;
@@ -496,7 +479,7 @@ function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState 
         current = applyContemptDelta(current, 30, false, events);
         break;
       case 'twist_jury_walkout':
-        current = { ...current, juryScore: Math.max(0, current.juryScore - 15) };
+        current = { ...current, juryScore: Math.max(0, current.juryScore - 10) };
         current = applyContemptDelta(current, 15, false, events);
         break;
       case 'twist_emergency_recess': {
@@ -534,7 +517,11 @@ function checkBossTwist(state: CombatState, events: CombatEvent[]): CombatState 
         break;
       }
       case 'twist_record_sealed':
-        current = { ...current, evidenceStacks: 0 };
+        current = {
+          ...current,
+          pendingRedactions: current.pendingRedactions + 1,
+        };
+        current = addCurseToDiscard(current, 'snc_02', events);
         break;
     }
 
@@ -782,9 +769,8 @@ function resolveCardEffects(
   if (gotchaTriggered) {
     const consumedEvidence = preEvidence;
     const relicBonus = getRelicGotchaJuryBonus(state);
-    const juryGotchaBonus = state.juryProfileId === 'jury_true_crime' ? 4 : 0;
     const juryPerEv = effects.gotchaJuryPerEvidence ?? GOTCHA_JURY_PER_EVIDENCE;
-    gotchaBonusJury = consumedEvidence * juryPerEv + relicBonus + juryGotchaBonus;
+    gotchaBonusJury = consumedEvidence * juryPerEv + relicBonus;
     state = {
       ...state,
       evidenceStacks: Math.max(0, state.evidenceStacks - consumedEvidence),
@@ -795,13 +781,6 @@ function resolveCardEffects(
         type: 'RELIC_TRIGGERED',
         relicId: 'rel_04',
         detail: `+${relicBonus} Jury on GOTCHA!`,
-      });
-    }
-    if (juryGotchaBonus > 0) {
-      events.push({
-        type: 'JURY_PROFILE_TRIGGERED',
-        profileId: 'jury_true_crime',
-        detail: `${state.juryProfileName ?? 'Jury'} gasped! +${juryGotchaBonus} Jury on GOTCHA!`,
       });
     }
     events.push({
@@ -907,41 +886,36 @@ function resolveCardEffects(
 
   // Step 9: Jury Score
   const isShowman = 'archetype' in card && card.archetype === 'SHOWMAN';
-  const isStonewall = 'archetype' in card && card.archetype === 'STONEWALL';
-  const isChaosGremlin = 'archetype' in card && card.archetype === 'CHAOS_GREMLIN';
   const showmanTierBonus = computeShowmanTierBonus(
     state,
     state.drama,
     isShowman,
     effects.jury ?? 0,
   );
-  const tabloidBonus =
-    state.juryProfileId === 'jury_tabloid' && showmanTierBonus > 0
-      ? Math.floor(showmanTierBonus / 2)
-      : 0;
+  const tabloidBonus = computeTabloidDramaJuryBonus(state, state.drama);
   if (tabloidBonus > 0) {
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
       profileId: 'jury_tabloid',
-      detail: `${state.juryProfileName ?? 'Jury'} ate it up! +${tabloidBonus} Drama bonus`,
+      detail: `${state.juryProfileName ?? 'Jury'} ate up the drama! +${tabloidBonus} Jury`,
     });
   }
 
-  let juryArchetypeBonus = 0;
-  if (state.juryProfileId === 'jury_paralegals' && isStonewall) {
+  let juryArchetypeBonus = tabloidBonus;
+  if (state.juryProfileId === 'jury_paralegals' && card.type === 'DEFENSE') {
     juryArchetypeBonus += 2;
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
       profileId: 'jury_paralegals',
-      detail: `${state.juryProfileName ?? 'Jury'} respect procedure! +2 Jury`,
+      detail: `${state.juryProfileName ?? 'Jury'} respect defense! +2 Jury`,
     });
   }
-  if (state.juryProfileId === 'jury_chaos_lovers' && isChaosGremlin) {
+  if (state.juryProfileId === 'jury_chaos_lovers' && card.cost >= 2) {
     juryArchetypeBonus += 3;
     events.push({
       type: 'JURY_PROFILE_TRIGGERED',
       profileId: 'jury_chaos_lovers',
-      detail: `${state.juryProfileName ?? 'Jury'} cheered the stunt! +3 Jury`,
+      detail: `${state.juryProfileName ?? 'Jury'} loved the big swing! +3 Jury`,
     });
   }
   const impatientBonus =
@@ -1016,15 +990,19 @@ function resolveCardEffects(
         detail: '-1 Energy & +5 Jury on first Precedent',
       });
     }
-    if (state.judgeRuleId === 'PRECEDENT_COURT') {
-      state = { ...state, energy: state.energy + 1 };
-      precedentCourtJuryBonus += 5;
-      events.push({
-        type: 'JUDGE_RULE_TRIGGERED',
-        ruleId: 'PRECEDENT_COURT',
-        detail: `${state.judgeName ?? 'Justice Marshall'} rewarded the ruling! +1 Energy & +5 Jury`,
-      });
-    }
+  }
+  if (
+    state.judgeRuleId === 'PRECEDENT_COURT' &&
+    !state.precedentCourtTriggered &&
+    card.cost >= 2
+  ) {
+    state = { ...state, precedentCourtTriggered: true, energy: state.energy + 1 };
+    precedentCourtJuryBonus += 5;
+    events.push({
+      type: 'JUDGE_RULE_TRIGGERED',
+      ruleId: 'PRECEDENT_COURT',
+      detail: `${state.judgeName ?? 'Justice Marshall'} rewarded the big play! +1 Energy & +5 Jury`,
+    });
   }
 
   const rawJury =
@@ -1373,9 +1351,28 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     pendingRedactions += intent.redactCards;
   }
 
+  let juryScore = state.juryScore;
+  let triggeredRelicsThisTrial = state.triggeredRelicsThisTrial;
+  if (
+    incoming > 0 &&
+    unblocked === 0 &&
+    hasRelic(state, 'rel_12') &&
+    !triggeredRelicsThisTrial.includes('rel_12')
+  ) {
+    juryScore += 4;
+    triggeredRelicsThisTrial = [...triggeredRelicsThisTrial, 'rel_12'];
+    events.push({
+      type: 'RELIC_TRIGGERED',
+      relicId: 'rel_12',
+      detail: '+4 Jury for first full block this trial',
+    });
+  }
+
   state = {
     ...state,
     block,
+    juryScore,
+    triggeredRelicsThisTrial,
     evidenceStacks,
     witnessCredibility,
     pendingRedactions,
@@ -1502,7 +1499,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     events.push({
       type: 'RELIC_TRIGGERED',
       relicId: 'rel_05',
-      detail: `Stress Ball cleared ${cleared} Sweat (Turn ${nextTurn})`,
+      detail: `Stress Ball cooled ${cleared} Sweat (Turn ${nextTurn})`,
     });
   }
   let nextPendingRedactions = state.pendingRedactions;

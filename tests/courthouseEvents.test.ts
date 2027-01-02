@@ -91,7 +91,7 @@ describe('Batch 2C — Courthouse Incident Events', () => {
       if (chosen.state.eventResult?.tone === 'GOOD') {
         expect(chosen.state.relicIds.length).toBe(base.relicIds.length + 1);
       } else {
-        expect(chosen.state.sweat).toBe(32); // 20 + 12
+        expect(chosen.state.sweat).toBe(29); // 20 + 9
       }
       tones.add(chosen.state.eventResult!.tone);
 

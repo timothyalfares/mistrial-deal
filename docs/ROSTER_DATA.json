@@ -1208,13 +1208,13 @@
     {
       "id": "rel_04",
       "name": "Yellow Highlighter",
-      "effect": "GOTCHA! combos grant +4 bonus Jury score.",
+      "effect": "GOTCHA! combos grant +4 Jury.",
       "archetype": "INVESTIGATOR"
     },
     {
       "id": "rel_05",
       "name": "Stress Ball",
-      "effect": "Clear 5 Sweat at the start of Turn 4 and Turn 7."
+      "effect": "Cool 5 Sweat at the start of Turn 4 and Turn 7."
     },
     {
       "id": "rel_06",
@@ -1230,7 +1230,7 @@
     {
       "id": "rel_08",
       "name": "Duct-Taped Glasses",
-      "effect": "First Evidence setup each turn adds +1 extra Evidence.",
+      "effect": "First card that adds Evidence each turn gives +1 extra Evidence.",
       "archetype": "INVESTIGATOR"
     },
     {
@@ -1254,7 +1254,8 @@
     {
       "id": "rel_12",
       "name": "Lucky Tie Pin",
-      "effect": "Start each trial with +2 Block. Gain +2 Block on Crack."
+      "effect": "Start each trial with +3 Block. First time you fully block an attack each trial, gain +4 Jury.",
+      "archetype": "STONEWALL"
     },
     {
       "id": "rel_13",
@@ -1264,7 +1265,7 @@
     {
       "id": "rel_14",
       "name": "Red Marker",
-      "effect": "Cross-examine hits deal +2 extra Witness damage."
+      "effect": "Cards that break Witness Nerve break +2 extra Nerve."
     },
     {
       "id": "rel_15",
@@ -1274,7 +1275,7 @@
     {
       "id": "rel_16",
       "name": "Folded Note",
-      "effect": "Keep 50% of unused Block between turns (max 6)."
+      "effect": "Keep half of your unused Block each turn (up to 6)."
     },
     {
       "id": "rel_17",
@@ -1285,7 +1286,7 @@
     {
       "id": "rel_18",
       "name": "Burner Phone",
-      "effect": "Chaos Gremlin cards deal +2 bonus Jury score.",
+      "effect": "Chaos Gremlin cards grant +2 Jury.",
       "archetype": "CHAOS_GREMLIN"
     },
     {
@@ -1297,7 +1298,7 @@
     {
       "id": "rel_20",
       "name": "Public Defender Badge",
-      "effect": "Start each trial with +5 Max Sweat capacity."
+      "effect": "Start each trial with +5 Max Sweat."
     },
     {
       "id": "rel_21",
@@ -1309,14 +1310,14 @@
     {
       "id": "rel_22",
       "name": "Brass Paperweight",
-      "effect": "Whenever you retain Block across turns, gain +2 bonus Jury.",
+      "effect": "Whenever you keep Block into a new turn, gain +2 Jury.",
       "archetype": "STONEWALL",
       "tier": "STANDARD"
     },
     {
       "id": "rel_23",
       "name": "Tweed Elbow Patch",
-      "effect": "First DEFENSE card each turn at 8+ Block breaks 3 Witness Nerve.",
+      "effect": "First Defense card each turn at 8+ Block breaks 3 Witness Nerve.",
       "archetype": "STONEWALL",
       "tier": "STANDARD"
     },
@@ -1329,31 +1330,31 @@
     {
       "id": "rel_boss_01",
       "name": "Black Espresso Thermos",
-      "effect": "+1 Max Energy every turn. Catch: take 2 direct Sweat at the end of every turn (ignores Block).",
+      "effect": "+1 Max Energy. Catch: take 2 Sweat at the end of each turn (ignores Block).",
       "tier": "BOSS"
     },
     {
       "id": "rel_boss_02",
       "name": "Federal Bar Pin",
-      "effect": "+1 Card Draw every turn. Catch: enemies deal +1 unblocked Sweat.",
+      "effect": "+1 Card Draw each turn. Catch: unblocked attacks deal +1 extra Sweat.",
       "tier": "BOSS"
     },
     {
       "id": "rel_boss_03",
       "name": "Gavel of Precedent",
-      "effect": "First PRECEDENT each trial costs -1 Energy & grants +5 Jury. Catch: -5 Max Sweat.",
+      "effect": "Gain your archetype's Precedent card. First Precedent each trial costs 1 less Energy and grants +5 Jury. Catch: -5 Max Sweat.",
       "tier": "BOSS"
     },
     {
       "id": "rel_boss_04",
       "name": "Shady Retainer",
-      "effect": "Start every trial with +10 Jury & heal 4 Sweat. Catch: no TOTAL CIRCUS bonuses on Turn 1.",
+      "effect": "Start each trial with +10 Jury and cool 4 Sweat. Catch: start each trial with +25 Contempt.",
       "tier": "BOSS"
     },
     {
       "id": "rel_boss_05",
       "name": "Sealed Affidavit",
-      "effect": "Immune to Redaction & gain +2 Block when a Curse is added. Catch: +12 Target Jury.",
+      "effect": "Immune to Redaction. Gain +3 Block whenever a Sanction card is added. Catch: +10 Target Jury.",
       "tier": "BOSS"
     }
   ],
@@ -1392,45 +1393,45 @@
       "id": "judge_redact",
       "name": "Judge Blackout",
       "ruleId": "SEALED_RECORD",
-      "ruleSummary": "First card drawn on Turn 3 and Turn 5 is Redacted (+1 Energy)."
+      "ruleSummary": "First card drawn on Turn 3 and Turn 5 is Redacted (+1 Energy cost)."
     },
     {
       "id": "judge_precedent",
       "name": "Justice Marshall",
       "ruleId": "PRECEDENT_COURT",
-      "ruleSummary": "First PRECEDENT played each trial grants +1 Energy & +5 Jury."
+      "ruleSummary": "First 2+ Energy card each trial grants +1 Energy and +5 Jury."
     },
     {
       "id": "judge_burden",
       "name": "Judge Stern",
       "ruleId": "BURDEN_SHIFT",
-      "ruleSummary": "Cracking a witness grants +5 extra Jury, but enemy Sweat is +2 until first Crack."
+      "ruleSummary": "Cracking a witness grants +5 extra Jury, but enemy attacks deal +2 Sweat until first Crack."
     }
   ],
   "juryProfiles": [
     {
       "id": "jury_true_crime",
       "name": "True-Crime Addicts",
-      "summary": "GOTCHA! combos grant +4 bonus Jury. Target Jury +10%.",
-      "targetJuryMultiplier": 1.1
+      "summary": "Cracking a witness grants +12 Jury (instead of +8). Target Jury +8%.",
+      "targetJuryMultiplier": 1.08
     },
     {
       "id": "jury_tabloid",
       "name": "Tabloid Regulars",
-      "summary": "Showman Drama tier bonuses are doubled. Target Jury +10%.",
-      "targetJuryMultiplier": 1.1
+      "summary": "At 50+ Drama, cards grant +1 Jury (+2 at 100 Drama). Target Jury +8%.",
+      "targetJuryMultiplier": 1.08
     },
     {
       "id": "jury_paralegals",
       "name": "Retired Paralegals",
-      "summary": "Stonewall cards grant +2 Jury. Witness Crack deals +12 Jury. Target Jury +8%.",
+      "summary": "Defense cards grant +2 Jury. Target Jury +8%.",
       "targetJuryMultiplier": 1.08
     },
     {
       "id": "jury_chaos_lovers",
       "name": "Hungover Night-Shift",
-      "summary": "Chaos Gremlin cards grant +3 Jury. Getting a Sanction gives +4 Jury. Target Jury +8%.",
-      "targetJuryMultiplier": 1.08
+      "summary": "Cards costing 2+ Energy grant +3 Jury. Target Jury +6%.",
+      "targetJuryMultiplier": 1.06
     },
     {
       "id": "jury_impatient",
@@ -2078,7 +2079,7 @@
     {
       "id": "twist_recount_motion",
       "name": "Motion to Strike!",
-      "summary": "Evidence resets to 0, and Target Jury increases by +12%."
+      "summary": "Target Jury increases by +10%, and you lose half your Block."
     },
     {
       "id": "twist_hostile_bench",
@@ -2088,7 +2089,7 @@
     {
       "id": "twist_jury_walkout",
       "name": "Jury Walkout!",
-      "summary": "A juror storms out: lose 15 Jury score and gain +15 Contempt."
+      "summary": "A juror storms out: lose 10 Jury and gain +15 Contempt."
     },
     {
       "id": "twist_emergency_recess",
@@ -2103,17 +2104,17 @@
     {
       "id": "twist_gag_notice",
       "name": "Courtroom Gag!",
-      "summary": "Add 1 Gag Notice curse to discard and cool Drama by -25."
+      "summary": "Add 1 Gag Notice to discard and drop Drama by 25."
     },
     {
       "id": "twist_en_banc",
       "name": "En Banc Override!",
-      "summary": "Witness regains 20 Credibility (+10 Max) and strips 6 Block."
+      "summary": "Witness recovers 20 Nerve (+10 Max) and strips 6 Block."
     },
     {
       "id": "twist_record_sealed",
       "name": "Record Sealed!",
-      "summary": "Drain all Evidence back to 0."
+      "summary": "Redact 1 card in your next hand and add 1 Gag Notice to discard."
     }
   ],
   "mediaHeadlines": [
@@ -2135,10 +2136,9 @@
         "Subreddit Solves Case Overnight!",
         "Docuseries Crew Spotted Outside!"
       ],
-      "summary": "Witness has -20% Max Nerve, start with +1 Evidence.",
-      "statTag": "-20% NERVE · +1 EVIDENCE",
-      "witnessMaxMultiplier": 0.8,
-      "startingEvidence": 1
+      "summary": "Witness has -20% Max Nerve.",
+      "statTag": "-20% NERVE",
+      "witnessMaxMultiplier": 0.8
     },
     {
       "id": "news_bad_review",
@@ -2159,10 +2159,11 @@
         "Caught Eating Sandwich at the Bench!",
         "Microwave Fish Hits the Lobby!"
       ],
-      "summary": "Open at +20 Contempt and +10 Drama.",
-      "statTag": "+20 CONTEMPT · +10 DRAMA",
+      "summary": "Open at +20 Contempt, +10 Drama, and +4 Jury.",
+      "statTag": "+20 CONTEMPT · +10 DRAMA · +4 JURY",
       "startingContempt": 20,
-      "startingDrama": 10
+      "startingDrama": 10,
+      "startingJury": 4
     },
     {
       "id": "news_prosecutor_ex",
@@ -2171,10 +2172,10 @@
         "Whistleblower Leaks Group Chat!",
         "Intern Drops Unredacted PDF!"
       ],
-      "summary": "Start with +2 Evidence and +8 Jury head start.",
-      "statTag": "+2 EVIDENCE · +8 JURY",
-      "startingEvidence": 2,
-      "startingJury": 8
+      "summary": "Open at +6 Jury and +10 Contempt.",
+      "statTag": "+6 JURY · +10 CONTEMPT",
+      "startingJury": 6,
+      "startingContempt": 10
     },
     {
       "id": "news_vip_watching",
@@ -2205,7 +2206,7 @@
         "Cable News Cuts to Your Trial!"
       ],
       "summary": "Start at +30 Drama, +1 Jury on first card each turn.",
-      "statTag": "+30 DRAMA",
+      "statTag": "+30 DRAMA · +1 JURY/TURN",
       "startingDrama": 30,
       "firstCardBonusJury": 1
     },
@@ -2215,10 +2216,10 @@
         "Briefcase Found in Courthouse Fountain!",
         "Clerk Drops Confidential Folder!"
       ],
-      "summary": "Start with +10 Contempt and +1 Evidence.",
-      "statTag": "+10 CONTEMPT",
+      "summary": "Open at +10 Contempt; Witness has -15% Max Nerve.",
+      "statTag": "+10 CONTEMPT · -15% NERVE",
       "startingContempt": 10,
-      "startingEvidence": 1
+      "witnessMaxMultiplier": 0.85
     },
     {
       "id": "news_appeal_mania",
@@ -2227,7 +2228,7 @@
         "Federal Appeal Trends Worldwide!"
       ],
       "summary": "Target Jury +10%, Turn 1 grants +1 Energy.",
-      "statTag": "+1E TURN 1",
+      "statTag": "+10% TARGET · +1E TURN 1",
       "targetJuryMultiplier": 1.1,
       "turn1BonusEnergy": 1
     }
@@ -2241,7 +2242,7 @@
         {
           "id": "kick_glass",
           "label": "Kick the Glass",
-          "description": "Win: random Stash item. Lose: +12 Sweat.",
+          "description": "Win: random Stash item. Lose: take 9 Sweat.",
           "gamble": {
             "winChance": 0.5,
             "win": {
@@ -2252,16 +2253,16 @@
             },
             "lose": {
               "title": "CAUGHT!",
-              "summary": "The glass rattles loudly. The bailiff barks you down (+12 Sweat).",
+              "summary": "The glass rattles loudly. The bailiff barks you down (+9 Sweat).",
               "tone": "BAD",
-              "sweatDelta": 12
+              "sweatDelta": 9
             }
           }
         },
         {
           "id": "buy_coffee",
           "label": "Buy Lukewarm Coffee",
-          "description": "Safe: clear 10 Sweat (or +3 Max Sweat if already rested).",
+          "description": "Safe: cool 10 Sweat (or +3 Max Sweat if already rested).",
           "outcome": {
             "title": "SMALL MERCIES",
             "summary": "Burnt, bitter, weirdly calming.",
@@ -2330,7 +2331,7 @@
         {
           "id": "bluff_boldly",
           "label": "Bluff Boldly",
-          "description": "Win: gain a random Rare archetype card. Lose: +14 Sweat.",
+          "description": "Win: gain a random Rare archetype card. Lose: take 10 Sweat.",
           "gamble": {
             "winChance": 0.5,
             "win": {
@@ -2341,16 +2342,16 @@
             },
             "lose": {
               "title": "SWEATING BULLETS!",
-              "summary": "Your voice cracks mid-sentence. Brutal silence until Floor 5 (+14 Sweat).",
+              "summary": "Your voice cracks mid-sentence. Brutal silence until Floor 5 (+10 Sweat).",
               "tone": "BAD",
-              "sweatDelta": 14
+              "sweatDelta": 10
             }
           }
         },
         {
           "id": "small_talk",
           "label": "Make Small Talk",
-          "description": "Safe: clear all Sweat (or +4 Max Sweat if already rested).",
+          "description": "Safe: cool all Sweat (or +4 Max Sweat if already rested).",
           "outcome": {
             "title": "SURPRISINGLY CHILL",
             "summary": "Turns out you both hate parking enforcement.",
@@ -2397,7 +2398,7 @@
         {
           "id": "turn_in",
           "label": "Turn It In",
-          "description": "Safe: clear all Sweat (or +5 Max Sweat if already rested).",
+          "description": "Safe: cool all Sweat (or +5 Max Sweat if already rested).",
           "outcome": {
             "title": "MODEL CITIZEN",
             "summary": "Security nods approvingly and waves you past the long line.",
@@ -2422,7 +2423,7 @@
         {
           "id": "unjam_self",
           "label": "Unjam It Yourself",
-          "description": "Win: Shred 1 card + 5 Max Sweat. Lose: +12 Sweat.",
+          "description": "Win: Shred 1 card + 5 Max Sweat. Lose: take 9 Sweat.",
           "gamble": {
             "winChance": 0.5,
             "win": {
@@ -2434,9 +2435,9 @@
             },
             "lose": {
               "title": "PAPER BLIZZARD!",
-              "summary": "Confetti blasts straight into your face (+12 Sweat).",
+              "summary": "Confetti blasts straight into your face (+9 Sweat).",
               "tone": "BAD",
-              "sweatDelta": 12
+              "sweatDelta": 9
             }
           }
         },
@@ -2479,7 +2480,7 @@
         {
           "id": "nap_stacks",
           "label": "Nap in the Stacks",
-          "description": "Clear 12 Sweat (or +4 Max Sweat if rested).",
+          "description": "Cool 12 Sweat (or +4 Max Sweat if rested).",
           "outcome": {
             "title": "QUIET HOUR",
             "summary": "Zero gavels. Bliss.",
@@ -2583,12 +2584,12 @@
         {
           "id": "free_espresso",
           "label": "Take the Fancy Latte",
-          "description": "Clear all Sweat, gain +1 random Item.",
+          "description": "Cool 12 Sweat and gain 1 random Item.",
           "outcome": {
             "title": "SUSPICIOUSLY DELICIOUS",
-            "summary": "Fully refreshed and caffeinated.",
+            "summary": "Smooth, rich, and definitely expensed to someone's PAC.",
             "tone": "GOOD",
-            "clearSweat": true,
+            "sweatDelta": -12,
             "grantRandomItem": true,
             "fallbackMaxSweatIfRested": 4
           }
@@ -2790,7 +2791,7 @@
     {
       "id": "itm_espresso",
       "name": "Double Espresso",
-      "description": "+2 Energy this turn, +2 Sweat.",
+      "description": "+2 Energy this turn. Take 2 Sweat.",
       "effects": {
         "energy": 2,
         "sweat": 2
@@ -2799,7 +2800,7 @@
     {
       "id": "itm_tissues",
       "name": "Emergency Tissues",
-      "description": "Heal 6 Sweat.",
+      "description": "Cool 6 Sweat.",
       "effects": {
         "sweat": -6
       }

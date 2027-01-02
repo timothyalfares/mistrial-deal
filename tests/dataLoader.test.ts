@@ -52,7 +52,7 @@ describe('ROSTER_DATA.json validation', () => {
     expect(getCardById(roster, 'inv_09')).toMatchObject({ rarity: 'RARE' });
     expect(getCardById(roster, 'snc_01').type).toBe('SANCTION');
     expect(getJudgeById(roster, 'judge_chaos').ruleId).toBe('CIRCUS_BENCH');
-    expect(getJuryProfileById(roster, 'jury_true_crime').targetJuryMultiplier).toBe(1.1);
+    expect(getJuryProfileById(roster, 'jury_true_crime').targetJuryMultiplier).toBe(1.08);
     expect(getJurorTypeById(roster, 'juror_energizer').shortLabel).toBe('+1E');
     expect(getWitnessTraitById(roster, 'trait_smug').maxWitnessMultiplier).toBe(1.25);
     expect(getWitnessById(roster, 'wit_trevor').tier).toBe('FELONY');

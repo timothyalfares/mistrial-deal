@@ -8,9 +8,9 @@ import type { EnemyIntent } from '../types/trials';
 export const GOTCHA_JURY_PER_EVIDENCE = 2;
 
 export function isTotalCircusBonusActive(
-  state: Pick<CombatState, 'drama' | 'turn' | 'relicIds'>,
+  state: Pick<CombatState, 'drama'>,
 ): boolean {
-  return state.drama === 100 && (state.turn !== 1 || !state.relicIds.includes('rel_boss_04'));
+  return state.drama === 100;
 }
 
 export function getTweedWitnessDamage(state: CombatState, isDefense: boolean, block: number): number {
@@ -39,16 +39,22 @@ export function getUnplayedHandPenalties(state: CombatState, roster: RosterData)
  * so displayed previews cannot drift from actual resolution.
  */
 export function computeShowmanTierBonus(
-  state: Pick<CombatState, 'juryProfileId'>,
+  _state: Pick<CombatState, 'juryProfileId'>,
   drama: number,
   isShowman: boolean,
   baseJury: number,
 ): number {
-  const baseBonus = isShowman && baseJury > 0 ? getShowmanTierBonus(drama) : 0;
-  if (state.juryProfileId === 'jury_tabloid' && baseBonus > 0) {
-    return baseBonus * 2;
-  }
-  return baseBonus;
+  return isShowman && baseJury > 0 ? getShowmanTierBonus(drama) : 0;
+}
+
+export function computeTabloidDramaJuryBonus(
+  state: Pick<CombatState, 'juryProfileId'>,
+  drama: number,
+): number {
+  if (state.juryProfileId !== 'jury_tabloid') return 0;
+  if (drama >= 100) return 2;
+  if (drama >= 50) return 1;
+  return 0;
 }
 
 export function computeWitnessCrackBonus(
@@ -57,7 +63,7 @@ export function computeWitnessCrackBonus(
     'juryProfileId' | 'judgeRuleId' | 'witnessTraitId' | 'secondWitnessTraitId' | 'drama' | 'turn' | 'relicIds'
   >,
 ): number {
-  let baseCrack = state.juryProfileId === 'jury_paralegals' ? 12 : 8;
+  let baseCrack = state.juryProfileId === 'jury_true_crime' ? 12 : 8;
   if (hasWitnessTrait(state, 'trait_smug')) {
     baseCrack += 5;
   }

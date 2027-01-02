@@ -233,19 +233,46 @@ describe('Full relic coverage (all 20 relics)', () => {
     expect(res.state.energy).toBe(2); // 2 - 1 + 1
   });
 
-  it('rel_12 Lucky Tie Pin: +2 starting Block and +2 Block on Witness Crack', () => {
+  it('rel_12 Lucky Tie Pin: STONEWALL starter grants +3 starting Block and +4 Jury on first full block each trial', () => {
+    const def = roster.relics.find((r) => r.id === 'rel_12');
+    expect(def?.archetype).toBe('STONEWALL');
+
     const init = createCombatState(roster, {
       seed: 1,
       archetype: 'STONEWALL',
       trialId: 'trial_01',
       relicIds: ['rel_12'],
     });
-    expect(init.state.block).toBe(2);
+    expect(init.state.block).toBe(3);
 
-    const crackStart = makeState(['inv_05'], { relicIds: ['rel_12'], witnessCredibility: 4, block: 0 });
-    const crackRes = dispatch(crackStart, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(crackRes.state.witnessBroken).toBe(true);
-    expect(crackRes.state.block).toBe(2);
+    const fullBlockStart = makeState([], {
+      relicIds: ['rel_12'],
+      block: 10,
+      juryScore: 0,
+      witnessIntents: [{ name: 'Attack', sweat: 8 }],
+    });
+    const fullBlockRes = dispatch(fullBlockStart, { type: 'END_TURN' }, roster);
+    expect(fullBlockRes.state.juryScore).toBe(4);
+    expect(
+      fullBlockRes.events.some((e) => e.type === 'RELIC_TRIGGERED' && e.relicId === 'rel_12'),
+    ).toBe(true);
+
+    // Second full block in the same trial does not re-trigger
+    const secondBlockRes = dispatch(
+      { ...fullBlockRes.state, block: 10 },
+      { type: 'END_TURN' },
+      roster,
+    );
+    expect(secondBlockRes.state.juryScore).toBe(4);
+
+    const partialBlockStart = makeState([], {
+      relicIds: ['rel_12'],
+      block: 5,
+      juryScore: 0,
+      witnessIntents: [{ name: 'Attack', sweat: 8 }],
+    });
+    const partialBlockRes = dispatch(partialBlockStart, { type: 'END_TURN' }, roster);
+    expect(partialBlockRes.state.juryScore).toBe(0);
   });
 
   it('rel_13 Broken Watch: Motion to Delay (sto_03) costs 1 less Energy', () => {
@@ -342,5 +369,28 @@ describe('Full relic coverage (all 20 relics)', () => {
       relicIds: ['rel_20'],
     });
     expect(init.state.maxSweat).toBe(55);
+  });
+
+  it('all relic, item, boss twist, and event descriptions use consistent plain-English terminology', () => {
+    for (const relic of roster.relics) {
+      expect(relic.effect, `${relic.id} stale Witness damage`).not.toMatch(/Witness damage/i);
+      expect(relic.effect, `${relic.id} stale heal Sweat`).not.toMatch(/\bheal\b/i);
+      expect(relic.effect, `${relic.id} stale Clear Sweat`).not.toMatch(/\bClear \d+ Sweat/i);
+      expect(relic.effect, `${relic.id} stale Curse wording`).not.toMatch(/\bCurse\b/);
+    }
+    for (const item of roster.items) {
+      expect(item.description, `${item.id} stale Heal Sweat`).not.toMatch(/\bHeal\b/);
+    }
+    for (const twist of roster.bossTwists) {
+      expect(twist.summary, `${twist.id} stale Credibility`).not.toMatch(/Credibility/i);
+      expect(twist.summary, `${twist.id} stale curse`).not.toMatch(/\bcurse\b/i);
+    }
+    for (const evt of roster.courthouseEvents) {
+      for (const opt of evt.options) {
+        expect(opt.description, `${evt.id}.${opt.id} stale clear Sweat`).not.toMatch(
+          /\bclear (\d+|all) Sweat/i,
+        );
+      }
+    }
   });
 });

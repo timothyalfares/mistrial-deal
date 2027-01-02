@@ -232,12 +232,12 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     // Halved sweat: 15, rel_19 cools 2 -> 13 and grants +2 Block, CIRCUS_BENCH skips Mistrial Deal bailout!
     expect(res.state.sweat).toBe(13);
     expect(res.state.block).toBe(2);
-    expect(res.state.juryScore).toBe(4); // Hungover Night-Shift only
+    expect(res.state.juryScore).toBe(0);
     expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.activeLog.at(-1)).toContain('Target +24 Jury.');
   });
 
-  it('twist_media_leak routes through shared Sanction hooks (CIRCUS_BENCH, jury_chaos_lovers, rel_09, rel_19)', () => {
+  it('twist_media_leak routes through shared Sanction hooks (CIRCUS_BENCH, rel_09, rel_19)', () => {
     const init = createCombatState(roster, {
       seed: 13,
       archetype: 'CHAOS_GREMLIN',
@@ -270,7 +270,7 @@ describe('Slice 5B — Presiding Judge Rules & MISTRIAL DEAL', () => {
     expect(res.state.sanctionsCount).toBe(1);
     // rel_19 (-2) + CIRCUS_BENCH (+3) = +1 net Sweat
     expect(res.state.sweat).toBe(11);
-    expect(res.state.juryScore).toBe(55); // 47 + 4 from the card + 4 from the jury profile
+    expect(res.state.juryScore).toBe(51); // 47 + 4 from the card
     expect(res.events).not.toContainEqual(expect.objectContaining({ relicId: 'rel_09' }));
     expect(res.state.drama).toBe(35);
   });

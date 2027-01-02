@@ -78,11 +78,21 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
     assertCombatInvariants(r.state, initialDeckSize);
   });
 
-  it('Motion to Strike wipes Evidence and increases Target Jury by +12%', () => {
+  it('Motion to Strike increases Target Jury by +10% and halves Block universally (without wiping Evidence)', () => {
     const { base, initialDeckSize } = setupBoss('twist_recount_motion');
     const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
-    expect(r.state.evidenceStacks).toBe(0);
-    expect(r.state.targetJuryScore).toBe(base.targetJuryScore + Math.round(base.targetJuryScore * 0.12));
+    expect(r.state.evidenceStacks).toBe(3); // Evidence preserved!
+    expect(r.state.block).toBe(4); // floor(8 / 2)
+    expect(r.state.targetJuryScore).toBe(base.targetJuryScore + Math.round(base.targetJuryScore * 0.1));
+    assertCombatInvariants(r.state, initialDeckSize);
+  });
+
+  it('Record Sealed redacts 1 card next hand and adds 1 Gag Notice to discard universally', () => {
+    const { base, initialDeckSize } = setupBoss('twist_record_sealed');
+    const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
+    expect(r.state.evidenceStacks).toBe(3); // Evidence preserved!
+    expect(r.state.pendingRedactions).toBe(1);
+    expect(r.state.discardPile.some((c) => c.cardId === 'snc_02')).toBe(true);
     assertCombatInvariants(r.state, initialDeckSize);
   });
 
@@ -95,14 +105,14 @@ describe('Batch 1 — Randomized Halfway Boss Twists (7 twists)', () => {
     assertCombatInvariants(r.state, initialDeckSize);
   });
 
-  it('Jury Walkout drops Jury by 15, adds +15 Contempt, and never re-triggers when crossing 50% again', () => {
+  it('Jury Walkout drops Jury by 10, adds +15 Contempt, and never re-triggers when crossing 50% again', () => {
     const { base, initialDeckSize } = setupBoss('twist_jury_walkout', {
-      juryScore: 60, // target is 126 -> halfway is 63; sho_01 (+7 at Drama 60) hits 67 -> walkout -> 52
+      juryScore: 60, // target is 126 -> halfway is 63; sho_01 (+7 at Drama 60) hits 67 -> walkout -> 57
       contempt: 20,
     });
     const r = dispatch(base, { type: 'PLAY_CARD', handIndex: 0 }, roster);
     expect(r.state.bossTwistTriggered).toBe(true);
-    expect(r.state.juryScore).toBe(52); // 60 + 7 (UNHINGED sho_01 at Drama 60) - 15 (walkout)
+    expect(r.state.juryScore).toBe(57); // 60 + 7 (UNHINGED sho_01 at Drama 60) - 10 (walkout)
     expect(r.state.contempt).toBe(35); // 20 + 15 (walkout)
     assertCombatInvariants(r.state, initialDeckSize);
 

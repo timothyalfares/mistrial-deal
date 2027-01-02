@@ -30,14 +30,14 @@ describe('combat outcomes and previews', () => {
     expect(state.sweat).toBe(34);
   });
 
-  it('applies Shady Retainer to turn-one Fine damage in the forecast and resolver', () => {
+  it('applies TOTAL CIRCUS amplification to Fine damage in both forecast and resolver', () => {
     const state = combat(['rel_boss_04'], {
       drama: 100, hand: [{ instanceId: 'fine', cardId: 'snc_01' }],
     });
     const forecast = previewEndTurnOutcome(state, roster);
-    expect(forecast.finesSweat).toBe(3);
-    expect(forecast.incomingSweat).toBe(18);
-    expect(dispatch(state, { type: 'END_TURN' }, roster).state.sweat).toBe(18);
+    expect(forecast.finesSweat).toBe(5);
+    expect(forecast.incomingSweat).toBe(28);
+    expect(dispatch(state, { type: 'END_TURN' }, roster).state.sweat).toBe(28);
   });
 
   it('forecasts the unplayed Gag Notice penalties', () => {

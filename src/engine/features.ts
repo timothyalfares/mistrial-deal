@@ -15,4 +15,11 @@ export const FEATURES = {
    * Turned off by default to reduce trial cognitive load; can be re-enabled in custom settings.
    */
   witnessTraits: false,
+  /**
+   * Jury Profiles (True-Crime Addicts, Tabloid Regulars, Retired Paralegals,
+   * Hungover Night-Shift, Impatient Commuters).
+   * Turned off by default so each trial has one persistent courtroom rule (Judge)
+   * plus optional Trial-Start Media Headlines; can be re-enabled in custom settings.
+   */
+  juryProfiles: false,
 } as const;
