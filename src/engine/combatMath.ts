@@ -1,6 +1,5 @@
 import type { RosterData } from './dataLoader';
 import { getInstanceCardDef } from './dataLoader';
-import { applyRelicEndOfTurnSweatReduction } from './relics';
 import type { CombatState } from './state';
 import { getClosingArgumentsSweatBonus, getShowmanTierBonus, hasRelic, hasWitnessTrait } from './state';
 import type { EnemyIntent } from '../types/trials';
@@ -19,8 +18,7 @@ export function getTweedWitnessDamage(state: CombatState, isDefense: boolean, bl
 }
 
 export function computeFineSweat(state: CombatState, baseSting: number): number {
-  const sting = isTotalCircusBonusActive(state) ? Math.ceil(baseSting * 1.5) : baseSting;
-  return applyRelicEndOfTurnSweatReduction(state, sting);
+  return isTotalCircusBonusActive(state) ? Math.ceil(baseSting * 1.5) : baseSting;
 }
 
 export function getUnplayedHandPenalties(state: CombatState, roster: RosterData) {

@@ -79,8 +79,8 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout guide-callout--drama">
           <FlameIcon size={14} />
           <span>
-            <strong>Drama (Hype):</strong> At 100, everyone hits harder. Cash it out anytime to
-            recover.
+            <strong>Drama (Hype):</strong> At 100, everyone hits harder (×1.5). Some cards cash out
+            Drama to cool down or burst.
           </span>
         </div>
         <div className="guide-callout guide-callout--chaos">
@@ -115,8 +115,9 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout">
           <ScaleIcon size={14} />
           <span>
-            <strong>Docket Heat:</strong> Trials raise Heat (boss starts hotter); Recess &amp;
-            Purge cool it (tougher boss Jury goal). Tap any meter or <strong>?</strong> anytime.
+            <strong>Mistrial Deal &amp; Items:</strong> At 50% Sweat + 2 Energy, cut a Mistrial Deal
+            to halve Sweat. Briefcase Items can be used free during trials. Tap any meter or{' '}
+            <strong>?</strong> anytime.
           </span>
         </div>
       </div>
@@ -157,7 +158,7 @@ export function QuickGuideModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [step]);
 
   function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;

@@ -234,7 +234,7 @@ export function ArchetypeSelect({
           <div className="select-header__right">
             <span className="tag tag--gold select-docket-tag">
               <GavelIcon size={12} />
-              <span>Docket Open · 5 Trials</span>
+              <span>{act2Unlocked ? '2 Acts · Federal Appeals' : 'Docket Open · 5 Trials'}</span>
             </span>
             {onToggleMute && (
               <button
@@ -298,7 +298,11 @@ export function ArchetypeSelect({
 
           <div className="run-intro run-intro--select">
             <h1 className="run-heading">Pick Your Defender</h1>
-            <p className="run-lead">5 trials to the Supreme Showdown.</p>
+            <p className="run-lead">
+              {act2Unlocked
+                ? 'Clear County Court, then overturn Federal Appeals.'
+                : '5 trials to the Supreme Showdown.'}
+            </p>
             <div className="difficulty-bar">
               <div className="difficulty-tabs" role="tablist" aria-label="Run difficulty">
                 <button
@@ -335,7 +339,9 @@ export function ArchetypeSelect({
               >
                 {difficulty === 'SUPREME'
                   ? 'Harder trials · Double boss twist'
-                  : 'Standard 5-trial docket'}
+                  : act2Unlocked
+                    ? 'Standard 2-Act courtroom docket'
+                    : 'Standard 5-trial docket'}
               </span>
             </div>
           </div>

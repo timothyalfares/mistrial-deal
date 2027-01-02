@@ -1,5 +1,6 @@
 import type { IntentPreview } from '../../../engine/preview';
 import type { EnemyIntent } from '../../../types/trials';
+import { formatEnemyIntentExtras } from '../../combatViewHelpers';
 import { FlameIcon, ShieldIcon } from '../Icons';
 
 interface IntentBadgeProps {
@@ -12,7 +13,7 @@ interface IntentBadgeProps {
   showTooltip?: boolean;
 }
 
-/** Framed dark-ink/gold "NEXT" intent card with color-coded rows matched to the 3 VitalRings. */
+/** Witness intent telegraph anchored above the portrait (crimson hero hit + secondary effects). */
 export function IntentBadge({
   intentName,
   intentPreview,
@@ -30,16 +31,10 @@ export function IntentBadge({
   const hasStripBlock = Boolean(intent?.stripBlock && intent.stripBlock > 0);
   const hasDrainEv = Boolean(intent?.drainEvidence && intent.drainEvidence > 0);
   const hasHealWit = Boolean(intent?.healWitness && intent.healWitness > 0);
-  if (
-    !hasSweat &&
-    !hasDrama &&
-    !hasContempt &&
-    !hasRedact &&
-    !hasCurse &&
-    !hasStripBlock &&
-    !hasDrainEv &&
-    !hasHealWit
-  ) {
+  const hasExtras =
+    hasDrama || hasContempt || hasRedact || hasCurse || hasStripBlock || hasDrainEv || hasHealWit;
+
+  if (!hasSweat && !hasExtras) {
     return null;
   }
 
@@ -52,87 +47,89 @@ export function IntentBadge({
       className={[
         'hud-intent-card',
         compact ? 'hud-intent-card--compact' : '',
-        fullyBlocked ? 'hud-intent-card--safe' : '',
+        hasSweat ? (fullyBlocked ? 'hud-intent-card--safe' : 'hud-intent-card--attack') : 'hud-intent-card--calm',
         lunge ? 'intent-card--lunge' : '',
       ]
         .filter(Boolean)
         .join(' ')}
       aria-hidden="true"
     >
-      <span className="hud-intent-card__kicker">Next</span>
-
-      {hasSweat && (
+      {hasSweat ? (
         <span
           className={[
-            'hud-intent-row hud-intent-row--sweat tnum',
-            fullyBlocked ? 'hud-intent-row--safe' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+            'hud-intent-hero tnum',
+            fullyBlocked ? 'hud-intent-hero--safe' : 'hud-intent-hero--attack',
+          ].join(' ')}
         >
           {fullyBlocked ? (
             <>
-              <ShieldIcon size={compact ? 9 : 11} />
+              <ShieldIcon size={compact ? 12 : 14} />
               <s className="hud-intent-strike">{intentPreview.effectiveSweat}</s>
-              <strong>0</strong>
+              <strong className="hud-intent-blocked">Blocked</strong>
             </>
           ) : (
             <>
-              <FlameIcon size={compact ? 9 : 11} />
+              <FlameIcon size={compact ? 12 : 14} />
               {partiallyBlocked && (
                 <s className="hud-intent-strike">{intentPreview.effectiveSweat}</s>
               )}
-              <strong>{intentPreview.unblocked}</strong>
-              {!compact && <span className="hud-intent-unit">Sweat</span>}
+              <strong className="hud-intent-dmg">+{intentPreview.unblocked}</strong>
+              <span className="hud-intent-dmg-unit">Sweat</span>
             </>
           )}
         </span>
+      ) : (
+        <span className="hud-intent-card__kicker">Next</span>
       )}
 
-      {hasDrama && (
-        <span className="hud-intent-row hud-intent-row--drama tnum">
-          <span className="hud-intent-dot hud-intent-dot--drama" />
-          <strong>+{intentPreview.dramaDelta}</strong>
-          <span className="hud-intent-unit">{compact ? 'Dr' : 'Drama'}</span>
-        </span>
-      )}
+      {hasExtras && (
+        <span className={`hud-intent-extras ${hasSweat ? 'hud-intent-extras--under' : ''}`}>
+          {hasDrama && (
+            <span className="hud-intent-row hud-intent-row--drama tnum">
+              <span className="hud-intent-dot hud-intent-dot--drama" />
+              <strong>+{intentPreview.dramaDelta}</strong>
+              <span className="hud-intent-unit">{compact ? 'Dr' : 'Drama'}</span>
+            </span>
+          )}
 
-      {hasContempt && (
-        <span className="hud-intent-row hud-intent-row--contempt tnum">
-          <span className="hud-intent-dot hud-intent-dot--contempt" />
-          <strong>+{intentPreview.contemptDelta}</strong>
-          <span className="hud-intent-unit">{compact ? 'Ct' : 'Contempt'}</span>
-        </span>
-      )}
+          {hasContempt && (
+            <span className="hud-intent-row hud-intent-row--contempt tnum">
+              <span className="hud-intent-dot hud-intent-dot--contempt" />
+              <strong>+{intentPreview.contemptDelta}</strong>
+              <span className="hud-intent-unit">{compact ? 'Ct' : 'Contempt'}</span>
+            </span>
+          )}
 
-      {hasRedact && (
-        <span className="hud-intent-row hud-intent-row--contempt tnum">
-          <strong>+{intent!.redactCards}</strong>
-          <span className="hud-intent-unit">Redact</span>
-        </span>
-      )}
-      {hasCurse && (
-        <span className="hud-intent-row hud-intent-row--sweat">
-          <strong>{intent!.addCurseId === 'snc_02' ? 'Gag' : 'Fine'}</strong>
-          {!compact && <span className="hud-intent-unit">Curse</span>}
-        </span>
-      )}
-      {hasStripBlock && (
-        <span className="hud-intent-row hud-intent-row--drama tnum">
-          <strong>−{intent!.stripBlock}</strong>
-          <span className="hud-intent-unit">Blk</span>
-        </span>
-      )}
-      {hasDrainEv && (
-        <span className="hud-intent-row hud-intent-row--drama tnum">
-          <strong>−{intent!.drainEvidence}</strong>
-          <span className="hud-intent-unit">Ev</span>
-        </span>
-      )}
-      {hasHealWit && (
-        <span className="hud-intent-row hud-intent-row--safe tnum">
-          <strong>+{intent!.healWitness}</strong>
-          <span className="hud-intent-unit">{compact ? 'Nv' : 'Nerve'}</span>
+          {hasRedact && (
+            <span className="hud-intent-row hud-intent-row--contempt tnum">
+              <strong>+{intent!.redactCards}</strong>
+              <span className="hud-intent-unit">Redact</span>
+            </span>
+          )}
+          {hasCurse && (
+            <span className="hud-intent-row hud-intent-row--sweat">
+              <strong>{intent!.addCurseId === 'snc_02' ? 'Gag' : 'Fine'}</strong>
+              {!compact && <span className="hud-intent-unit">Sanction</span>}
+            </span>
+          )}
+          {hasStripBlock && (
+            <span className="hud-intent-row hud-intent-row--drama tnum">
+              <strong>−{intent!.stripBlock}</strong>
+              <span className="hud-intent-unit">Blk</span>
+            </span>
+          )}
+          {hasDrainEv && (
+            <span className="hud-intent-row hud-intent-row--drama tnum">
+              <strong>−{intent!.drainEvidence}</strong>
+              <span className="hud-intent-unit">Ev</span>
+            </span>
+          )}
+          {hasHealWit && (
+            <span className="hud-intent-row hud-intent-row--safe tnum">
+              <strong>+{intent!.healWitness}</strong>
+              <span className="hud-intent-unit">{compact ? 'Nv' : 'Nerve'}</span>
+            </span>
+          )}
         </span>
       )}
 
@@ -152,6 +149,8 @@ export function IntentBadge({
           {hasContempt && (
             <span>+{intentPreview.contemptDelta} Contempt (100 = Sanction Fine)</span>
           )}
+          {intent &&
+            formatEnemyIntentExtras(intent).map((line) => <span key={line}>{line}</span>)}
         </span>
       )}
     </div>

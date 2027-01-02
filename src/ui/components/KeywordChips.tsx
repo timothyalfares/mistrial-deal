@@ -36,7 +36,7 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   SANCTION: {
     id: 'SANCTION',
     label: 'Sanction',
-    desc: 'Issued at 100 Contempt. Adds a Contempt Fine curse and persists all trial.',
+    desc: 'Issued at 100 Contempt. Adds a Contempt Fine and persists all trial.',
   },
   CRACK: {
     id: 'CRACK',

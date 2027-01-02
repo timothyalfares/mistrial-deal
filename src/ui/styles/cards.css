@@ -870,3 +870,21 @@
     display: none;
   }
 }
+
+
+.md-card__cost--increased {
+  background: var(--accent-sweat);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.85);
+}
+
+.md-card__role--redacted {
+  background: rgba(217, 48, 62, 0.92);
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}

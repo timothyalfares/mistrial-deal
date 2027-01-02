@@ -54,17 +54,21 @@ export function ResourceTokens({
   block,
   evidence,
   evidenceHot,
+  pulseBlock = false,
+  pulseEvidence = false,
   onEvidenceClick,
 }: {
   block: number;
   evidence: number;
   evidenceHot: boolean;
+  pulseBlock?: boolean;
+  pulseEvidence?: boolean;
   onEvidenceClick?: () => void;
 }) {
   return (
     <>
       <span
-        className={`hud-token ${block === 0 ? 'hud-token--idle' : ''}`}
+        className={`hud-token ${block === 0 ? 'hud-token--idle' : ''} ${pulseBlock ? 'tutorial-pulse' : ''}`}
         aria-label={`Block ${block}`}
       >
         <ShieldIcon size={13} />
@@ -72,7 +76,7 @@ export function ResourceTokens({
       </span>
       <button
         type="button"
-        className={`hud-token ${evidence === 0 ? 'hud-token--idle' : ''} ${evidenceHot ? 'hud-token--hot' : ''}`}
+        className={`hud-token ${evidence === 0 ? 'hud-token--idle' : ''} ${evidenceHot ? 'hud-token--hot' : ''} ${pulseEvidence ? 'tutorial-pulse' : ''}`}
         onClick={onEvidenceClick}
         aria-label={`Evidence ${evidence}`}
       >
@@ -209,6 +213,7 @@ export function EndTurnPlate({
   handPenalties,
   disabled,
   keyHint,
+  className,
   onClick,
 }: {
   tone: EndTurnTone;
@@ -218,6 +223,7 @@ export function EndTurnPlate({
   handPenalties: { contempt: number; drawPenalty: number };
   disabled?: boolean;
   keyHint?: string;
+  className?: string;
   onClick: () => void;
 }) {
   const warnings: string[] = [];
@@ -226,7 +232,13 @@ export function EndTurnPlate({
   return (
     <button
       type="button"
-      className={`hud-end-plate ${tone === 'normal' ? '' : `hud-end-plate--${tone}`}`}
+      className={[
+        'hud-end-plate',
+        tone === 'normal' ? '' : `hud-end-plate--${tone}`,
+        className ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       onClick={onClick}
       disabled={disabled}
     >

@@ -666,7 +666,9 @@ export function App() {
 
   if (session === null) {
     const savedLabel = savedSession
-      ? `${savedSession.runState.archetype.replace('_', ' ')} · Trial ${savedSession.runState.trialsWon + 1}/${getTotalTrialCount(savedSession.runState)} · Seed #${savedSession.runState.seed}`
+      ? savedSession.runState.phase === 'INTER_ACT'
+        ? `${savedSession.runState.archetype.replace('_', ' ')} · Act I Cleared · Pick Boss Stash · Seed #${savedSession.runState.seed}`
+        : `${savedSession.runState.archetype.replace('_', ' ')} · Trial ${Math.min(savedSession.runState.trialsWon + 1, getTotalTrialCount(savedSession.runState))}/${getTotalTrialCount(savedSession.runState)} · Seed #${savedSession.runState.seed}`
       : null;
 
     if (entryScreen === 'TITLE') {

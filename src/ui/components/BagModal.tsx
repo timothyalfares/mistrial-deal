@@ -81,6 +81,11 @@ export function BagModal({
                   </div>
                   <div className="bag-slot__meta">
                     <strong className="bag-slot__name">Empty Slot</strong>
+                    {itemSlots.length === 0 && idx === 0 && (
+                      <span className="bag-slot__desc">
+                        Consumable items earned from trials and supply stops — use free during combat.
+                      </span>
+                    )}
                   </div>
                 </div>
               );

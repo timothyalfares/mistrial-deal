@@ -1398,17 +1398,25 @@ export function buildAct2DocketMap(
       ? w1Roll.value.filter((w) => w.id !== openerWitnessId)
       : w1Roll.value;
   let w1WebCursor = 0;
+  const eliteRow = rand() < 0.5 ? 3 : 4;
   for (let r = 1; r <= LAST_ROW - 1; r++) {
     const isDeep = r >= 3;
     const count = r === 1 ? 3 : rand() < 0.5 ? 3 : 2;
     const cols = count === 3 ? [0, 1.5, 3] : [0.5, 2.5];
     const rowList: string[] = [];
+    const eliteColChoice = Math.floor(rand() * count);
     cols.forEach((col, idx) => {
       const id = `a2_${r}_${idx}`;
       rowList.push(id);
-      const isTrial = r === 3 || (isDeep ? idx === 0 || rand() < 0.55 : rand() < 0.45);
+      const isTrial =
+        r === 3 ||
+        (r === eliteRow && idx === eliteColChoice) ||
+        (isDeep ? idx === 0 || rand() < 0.55 : rand() < 0.45);
       if (isTrial) {
-        const isElite = isDeep && !elitePlaced && (r === 4 || idx === 0);
+        const isElite =
+          isDeep &&
+          !elitePlaced &&
+          ((r === eliteRow && idx === eliteColChoice) || (r === 4 && idx === count - 1));
         if (isElite) elitePlaced = true;
         const w = isDeep
           ? w2Roll.value[w2Cursor++ % Math.max(1, w2Roll.value.length)]
@@ -1417,6 +1425,8 @@ export function buildAct2DocketMap(
         const traitB = isElite
           ? (traitRoll.value.find((t) => t.id !== traitA?.id) ?? traitA)
           : undefined;
+        const seats = rollJurorSeats(roster, curRng);
+        curRng = seats.nextRngState;
         let node = withWitnessTrait(
           withJuryProfile(
             withJudge(
@@ -1439,6 +1449,7 @@ export function buildAct2DocketMap(
               judgeRoll.value[judgeCursor++ % judgeRoll.value.length],
             ),
             juryRoll.value[juryCursor++ % juryRoll.value.length],
+            seats.seatIds,
           ),
           traitA,
           traitB,
@@ -1446,7 +1457,9 @@ export function buildAct2DocketMap(
         if (rand() < 0.45) {
           const hl = headlineRoll.value[hlCursor++ % headlineRoll.value.length];
           if (hl) {
-            node = { ...node, mediaHeadlineId: hl.id, mediaHeadlineText: hl.headlines[0] ?? '' };
+            const hlText =
+              hl.headlines[Math.floor(rand() * hl.headlines.length)] ?? hl.headlines[0] ?? '';
+            node = { ...node, mediaHeadlineId: hl.id, mediaHeadlineText: hlText };
           }
         }
         if (isElite) node = withTierScale(node, 1.1, 1.12);
@@ -1458,11 +1471,12 @@ export function buildAct2DocketMap(
           kind === 'COURTHOUSE_EVENT'
             ? eventRoll.value[evtCursor++ % eventRoll.value.length]
             : undefined;
+        const coolHeat = kind === 'RECESS' || kind === 'PURGE' ? -1 : 0;
         drafts.set(id, {
           id,
           row: r,
           col,
-          heatDelta: 0,
+          heatDelta: coolHeat,
           kind,
           label: meta.label,
           subtitle: meta.subtitle,
@@ -1514,16 +1528,20 @@ export function buildAct2DocketMap(
     } else if (nxt.length === 1) {
       for (const a of cur) drafts.get(a)!.nextIds = [nxt[0]!];
     } else {
+      let maxReachedIdx = 0;
       for (let ai = 0; ai < cur.length; ai++) {
         const aNode = drafts.get(cur[ai]!)!;
-        const target = Math.min(
+        const ideal = Math.min(
           nxt.length - 1,
           Math.round((ai / Math.max(1, cur.length - 1)) * (nxt.length - 1)),
         );
-        aNode.nextIds.push(nxt[target]!);
-        const alt = target + (ai === 0 ? 1 : -1);
-        if (alt >= 0 && alt < nxt.length && rand() < 0.65 && !aNode.nextIds.includes(nxt[alt]!)) {
-          aNode.nextIds.push(nxt[alt]!);
+        const primary = Math.max(maxReachedIdx, ideal);
+        aNode.nextIds.push(nxt[primary]!);
+        maxReachedIdx = primary;
+        const nextRight = primary + 1;
+        if (nextRight < nxt.length && rand() < 0.55) {
+          aNode.nextIds.push(nxt[nextRight]!);
+          maxReachedIdx = nextRight;
         }
       }
       for (let bi = 0; bi < nxt.length; bi++) {
@@ -1680,7 +1698,7 @@ function buildEventOptions(
       options.push({
         id: 'take_recess',
         label: 'Take a Recess',
-        description: `Skip the locker and catch your breath: clear all ${state.sweat} Sweat.`,
+        description: `Skip the locker and catch your breath: cool all ${state.sweat} Sweat.`,
         clearSweat: true,
       });
     } else if (state.upgradedDeckIndices.length < state.deckCardIds.length) {
@@ -1689,6 +1707,14 @@ function buildEventOptions(
         label: 'Notarize a Card (+)',
         description: 'Permanently upgrade 1 card in your deck (+3 Jury/Block/Nerve or +1 Evidence).',
         opensUpgrade: true,
+      });
+    }
+    if (options.length === 0) {
+      options.push({
+        id: 'deal_composure',
+        label: 'Steel Your Nerves',
+        description: 'Locker is empty — steady your breathing for +5 Max Sweat.',
+        maxSweatDelta: 5,
       });
     }
     return { options, nextRngState: unowned.nextState };
@@ -1713,6 +1739,19 @@ function buildEventOptions(
   }
 
   if (node.kind === 'PURGE') {
+    if (state.deckCardIds.length <= 5) {
+      return {
+        options: [
+          {
+            id: 'deal_composure',
+            label: 'Deck Already Lean (+5 Max Sweat)',
+            description: 'Minimum 5 cards required to shred — take +5 Max Sweat instead.',
+            maxSweatDelta: 5,
+          },
+        ],
+        nextRngState: unowned.nextState,
+      };
+    }
     return {
       options: [
         {
@@ -1727,6 +1766,19 @@ function buildEventOptions(
   }
 
   if (node.kind === 'NOTARIZE') {
+    if (state.upgradedDeckIndices.length >= state.deckCardIds.length) {
+      return {
+        options: [
+          {
+            id: 'deal_composure',
+            label: 'All Cards Notarized (+5 Max Sweat)',
+            description: 'Every card in your deck is already upgraded — take +5 Max Sweat instead.',
+            maxSweatDelta: 5,
+          },
+        ],
+        nextRngState: unowned.nextState,
+      };
+    }
     return {
       options: [
         {
@@ -2204,7 +2256,7 @@ function dispatchRunInner(
 
       let nextCaseHeat = state.caseHeat;
       let nextSweat = state.sweat;
-      const heatStep = node.heatDelta ?? node.trackHeatDelta ?? 0;
+      const heatStep = FEATURES.caseHeat ? (node.heatDelta ?? node.trackHeatDelta ?? 0) : 0;
       if (heatStep !== 0) {
         nextCaseHeat = Math.max(-2, Math.min(3, state.caseHeat + heatStep));
       }
@@ -2234,9 +2286,11 @@ function dispatchRunInner(
         if (!trialId) throw new Error(`Trial node "${node.id}" missing trialId`);
         const isFinalBoss = node.nextIds.length === 0;
         const coldJuryMult =
-          isFinalBoss && nextCaseHeat < 0 ? 1 + Math.min(0.16, Math.abs(nextCaseHeat) * 0.08) : 1;
+          FEATURES.caseHeat && isFinalBoss && nextCaseHeat < 0
+            ? 1 + Math.min(0.16, Math.abs(nextCaseHeat) * 0.08)
+            : 1;
         const heatDrama =
-          (isFinalBoss && nextCaseHeat > 0 ? nextCaseHeat * 15 : 0) +
+          (FEATURES.caseHeat && isFinalBoss && nextCaseHeat > 0 ? nextCaseHeat * 15 : 0) +
           (node.trackMutator === 'PRESS_CIRCUS' ? 20 : 0);
         const combatInit = createCombatState(roster, {
           seed: state.rngState,
@@ -2648,6 +2702,7 @@ function dispatchRunInner(
           act: 2,
           phase: 'MAP',
           sweat: 0,
+          caseHeat: 0,
           relicIds: acq.relicIds,
           deckCardIds: acq.deckCardIds,
           maxItemSlots: acq.maxItemSlots,
@@ -2690,6 +2745,7 @@ function dispatchRunInner(
           act: 2,
           phase: 'MAP',
           sweat: 0,
+          caseHeat: 0,
           act2BossRelicOffer: [],
           ...(state.isPractice
             ? {}
@@ -2887,7 +2943,7 @@ function dispatchRunInner(
         return { state, events: [], combatEvents: [] };
       }
       const removed = state.deckCardIds[action.deckIndex];
-      if (removed === undefined || state.deckCardIds.length <= 1) {
+      if (removed === undefined || state.deckCardIds.length <= 5) {
         return { state, events: [], combatEvents: [] };
       }
       const nextDeck = state.deckCardIds.filter((_, idx) => idx !== action.deckIndex);

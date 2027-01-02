@@ -194,9 +194,11 @@ export function EventView({
               <div className="run-intro">
                 <h2 className="run-heading">Notarize 1 Card (+)</h2>
                 <p className="run-lead">
-                  {isMobile
-                    ? 'Tap a card to preview its permanent + upgrade, then confirm below.'
-                    : 'Each card below shows its permanent Notarized (+) stats. Click one to upgrade it.'}
+                  {runState.upgradedDeckIndices.length >= runState.deckCardIds.length
+                    ? 'Every card in your deck is already Notarized (+). Hit Skip below to continue.'
+                    : isMobile
+                      ? 'Tap a card to preview its permanent + upgrade, then confirm below.'
+                      : 'Each card below shows its permanent Notarized (+) stats. Click one to upgrade it.'}
                 </p>
               </div>
               <div className="modal-cards-grid">

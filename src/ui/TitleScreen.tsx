@@ -70,7 +70,7 @@ export function TitleScreen({
       <header className="title-topbar">
         <div className="title-docket-chip">
           <GavelIcon size={14} />
-          <span>Docket Open · 5 Trials</span>
+          <span>{act2Unlocked ? '2 Acts · Federal Appeals' : 'Docket Open · 5 Trials'}</span>
         </div>
 
         <button

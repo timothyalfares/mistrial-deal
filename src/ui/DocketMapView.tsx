@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getRelicById, type RosterData } from '../engine/dataLoader';
+import { FEATURES } from '../engine/features';
 import { resolveAssetUrl } from './assetUrl';
 import type { DocketNode, RunState, TrackMutatorId } from '../engine/run';
 import { getSelectableNodeIds } from '../engine/run';
@@ -52,18 +53,18 @@ const NODE_SHORT_LABEL: Record<DocketNode['kind'], string> = {
 };
 
 const STOP_SIMPLE_SUBTITLE: Partial<Record<DocketNode['kind'], string>> = {
-  PLEA_BARGAIN: 'Backroom item deal (-5 Max Sweat), upgrade, or heal.',
-  RELIC_CACHE: 'Choose 1 of 2 confiscated stash items (or heal/upgrade).',
+  PLEA_BARGAIN: 'Backroom stash deal (-5 Max Sweat), upgrade, or cool Sweat.',
+  RELIC_CACHE: 'Choose 1 of 2 confiscated stash items (or cool Sweat / upgrade).',
   PURGE: 'Permanently shred 1 card from your deck.',
   NOTARIZE: 'Permanently upgrade (+) 1 card in your deck.',
-  RECESS: 'Clear all Sweat, gain +10 Max Sweat, or upgrade a card.',
+  RECESS: 'Cool all Sweat, gain +10 Max Sweat, or upgrade a card.',
   SUPPLY_DROP: 'Grab 1 free briefcase consumable item.',
   COURTHOUSE_EVENT: 'Unexpected hallway encounter with risk/reward choices.',
 };
 
 const MUTATOR_LABEL: Record<TrackMutatorId, string> = {
   PRESS_CIRCUS: '+20 Drama',
-  HIGH_BOUNTY: '+Bonus Item',
+  HIGH_BOUNTY: '+Bonus Stash',
   DOUBLE_QUIRK: '2 Quirks',
   RECOVERY: '-6 Sweat',
 };
@@ -128,6 +129,8 @@ function NodeKindIcon({ kind }: { kind: DocketNode['kind'] }) {
       return <SparkIcon size={12} />;
     case 'RECESS':
       return <ScaleIcon size={12} />;
+    case 'SUPPLY_DROP':
+      return <BriefcaseIcon size={12} />;
     case 'COURTHOUSE_EVENT':
       return <span style={{ fontWeight: 800, fontSize: '0.78rem', lineHeight: 1 }}>?</span>;
   }
@@ -463,7 +466,7 @@ export function DocketMapView({
                   ? 'docket-stat-pill--warn'
                   : ''
               }`}
-              title={`${runState.difficulty === 'SUPREME' ? '45%' : '57%'} of your Sweat cools off after each trial. Take a Recess to clear the rest.`}
+              title={`${runState.difficulty === 'SUPREME' ? '35%' : '45%'} of your Sweat cools off after each trial. Take a Recess to cool the rest.`}
             >
               <FlameIcon size={12} />
               <span>
@@ -483,23 +486,25 @@ export function DocketMapView({
               <span>Deck ({runState.deckCardIds.length})</span>
             </button>
 
-            <button
-              type="button"
-              className={[
-                'docket-heat-pill',
-                runState.caseHeat > 0 ? 'docket-heat-pill--hot' : '',
-                runState.caseHeat < 0 ? 'docket-heat-pill--cold' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onClick={() => {
-                onPlaySfx?.('modal_open');
-                setHeatOpen(true);
-              }}
-              aria-label={`Case Heat ${runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}. Tap to explain Heat effects.`}
-            >
-              Heat {runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}
-            </button>
+            {FEATURES.caseHeat && (
+              <button
+                type="button"
+                className={[
+                  'docket-heat-pill',
+                  runState.caseHeat > 0 ? 'docket-heat-pill--hot' : '',
+                  runState.caseHeat < 0 ? 'docket-heat-pill--cold' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={() => {
+                  onPlaySfx?.('modal_open');
+                  setHeatOpen(true);
+                }}
+                aria-label={`Case Heat ${runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}. Tap to explain Heat effects.`}
+              >
+                Heat {runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}
+              </button>
+            )}
           </div>
         </header>
 
@@ -622,7 +627,7 @@ export function DocketMapView({
                   const isMasked = Boolean(node.isSealedStop && !isAvail && !isDone);
                   const isReachable = isDone || isAvail || reachableIds.has(node.id);
                   const isUpcoming = isReachable && !isAvail && !isDone && !isCurrent;
-                  const heat = getHeatDelta(node);
+                  const heat = FEATURES.caseHeat ? getHeatDelta(node) : 0;
                   const tilt = isOpener || isBoss ? '0' : ((hashNode(node.id) - 0.5) * 2.2).toFixed(2);
                   const witnessDef = node.witnessId ? witnessById.get(node.witnessId) : undefined;
                   const portraitUrl =
@@ -700,7 +705,7 @@ export function DocketMapView({
                               <div className="wall-hero__top">
                                 {isBoss && (
                                   <span className="wall-hero__kicker wall-hero__kicker--boss">
-                                    Supreme
+                                    {runState.act === 2 && !isViewingAct1 ? 'En Banc' : 'Supreme'}
                                   </span>
                                 )}
                                 {heat !== 0 && renderHeatChip(heat)}
@@ -895,14 +900,16 @@ export function DocketMapView({
         />
       )}
 
-      {heatOpen && (
+      {FEATURES.caseHeat && heatOpen && (
         <DetailModal
           kicker="Final Boss Modifier"
           title={`Case Heat: ${runState.caseHeat > 0 ? `+${runState.caseHeat}` : runState.caseHeat}`}
           onClose={() => setHeatOpen(false)}
         >
           <div className="detail-section">
-            <span className="detail-label">Current Effect on Supreme Showdown</span>
+            <span className="detail-label">
+              Current Effect on {runState.act === 2 ? 'En Banc Tribunal' : 'Supreme Showdown'}
+            </span>
             <span>
               {runState.caseHeat > 0 ? (
                 <>

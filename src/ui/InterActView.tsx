@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import type { RosterData } from '../engine/dataLoader';
 import { getRelicById } from '../engine/dataLoader';
 import type { RunState } from '../engine/run';
-import { GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
+import { DeckViewerModal } from './components/DeckViewerModal';
+import { DetailModal } from './components/DetailModal';
+import { FolderIcon, GavelIcon, VolumeIcon, VolumeOffIcon } from './components/Icons';
 
 interface InterActViewProps {
   runState: RunState;
@@ -20,6 +23,9 @@ export function InterActView({
   onPickBossRelic,
   onSkip,
 }: InterActViewProps) {
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [activeRelicId, setActiveRelicId] = useState<string | null>(null);
+  const activeRelic = activeRelicId ? getRelicById(roster, activeRelicId) : undefined;
   const offers = runState.act2BossRelicOffer
     .map((id) => getRelicById(roster, id))
     .filter((r): r is NonNullable<typeof r> => r !== undefined);
@@ -40,8 +46,16 @@ export function InterActView({
               </p>
             </div>
           </div>
-          {onToggleMute && (
-            <div className="run-header-actions">
+          <div className="run-header-actions">
+            <button
+              type="button"
+              className="btn btn--sm docket-hdr-btn"
+              onClick={() => setDeckOpen(true)}
+            >
+              <FolderIcon size={13} />
+              <span>Deck ({runState.deckCardIds.length})</span>
+            </button>
+            {onToggleMute && (
               <button
                 type="button"
                 className="btn btn--sm docket-hdr-btn"
@@ -51,8 +65,8 @@ export function InterActView({
               >
                 {muted ? <VolumeOffIcon size={14} /> : <VolumeIcon size={14} />}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         <main className="run-main inter-act-main">
@@ -99,12 +113,45 @@ export function InterActView({
           </section>
 
           <div className="draft-footer">
+            <div className="relic-strip">
+              {runState.relicIds.map((id) => {
+                const relic = getRelicById(roster, id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="tag tag--gold relic-chip-btn"
+                    onClick={() => setActiveRelicId(id)}
+                  >
+                    {relic?.name ?? id}
+                  </button>
+                );
+              })}
+            </div>
             <button type="button" className="btn btn--ghost btn--sm" onClick={onSkip}>
               Skip Stash &amp; Enter Act II
             </button>
           </div>
         </main>
       </div>
+
+      {deckOpen && (
+        <DeckViewerModal
+          title="Current Deck"
+          deckCardIds={runState.deckCardIds}
+          upgradedDeckIndices={runState.upgradedDeckIndices}
+          roster={roster}
+          onClose={() => setDeckOpen(false)}
+        />
+      )}
+
+      {activeRelic && (
+        <DetailModal kicker="Active Stash" title={activeRelic.name} onClose={() => setActiveRelicId(null)}>
+          <div className="detail-section">
+            <span>{activeRelic.effect}</span>
+          </div>
+        </DetailModal>
+      )}
     </div>
   );
 }

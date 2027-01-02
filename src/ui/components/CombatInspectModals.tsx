@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { IntentPreview } from '../../engine/preview';
 import type { CombatState } from '../../engine/state';
 import type { EnemyIntent, TrialDefinition } from '../../types/trials';
+import { formatEnemyIntentExtras } from '../combatViewHelpers';
 import { DetailModal } from './DetailModal';
 import { JurorPerkBadge, JuryBox } from './JuryBox';
 import { MistrialDealSheet } from './hud/MistrialDealSheet';
@@ -32,6 +33,10 @@ interface CombatInspectModalsProps {
   nextIntent: EnemyIntent | undefined;
   intentPreview: IntentPreview | null;
   relicById: Map<string, { name: string; effect: string }>;
+  muted?: boolean;
+  onToggleMute?: () => void;
+  onOpenGuide?: () => void;
+  onAbandonRun?: () => void;
   onConfirmDeal?: () => void;
   onClose: () => void;
 }
@@ -50,6 +55,10 @@ export const CombatInspectModals = memo(function CombatInspectModals({
   nextIntent,
   intentPreview,
   relicById,
+  muted,
+  onToggleMute,
+  onOpenGuide,
+  onAbandonRun,
   onConfirmDeal,
   onClose,
 }: CombatInspectModalsProps) {
@@ -121,6 +130,39 @@ export const CombatInspectModals = memo(function CombatInspectModals({
           <span className="detail-label">Witness Quote</span>
           <span className="detail-quote">{witnessQuote}</span>
         </div>
+        {(onToggleMute || onOpenGuide || onAbandonRun) && (
+          <div className="guide-actions">
+            {onToggleMute && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={onToggleMute}>
+                {muted ? 'Unmute Audio' : 'Mute Audio'}
+              </button>
+            )}
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  onClose();
+                  onOpenGuide();
+                }}
+              >
+                Quick Guide
+              </button>
+            )}
+            {onAbandonRun && (
+              <button
+                type="button"
+                className="btn btn--crimson btn--sm"
+                onClick={() => {
+                  onClose();
+                  onAbandonRun();
+                }}
+              >
+                Abandon Run
+              </button>
+            )}
+          </div>
+        )}
       </DetailModal>
     );
   }
@@ -151,6 +193,7 @@ export const CombatInspectModals = memo(function CombatInspectModals({
                   intentPreview.baseSweat > 0 ? `+${intentPreview.effectiveSweat} Sweat` : '',
                   intentPreview.dramaDelta > 0 ? `+${intentPreview.dramaDelta} Drama` : '',
                   intentPreview.contemptDelta > 0 ? `+${intentPreview.contemptDelta} Contempt` : '',
+                  ...formatEnemyIntentExtras(nextIntent),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -284,11 +327,11 @@ export const CombatInspectModals = memo(function CombatInspectModals({
             {state.archetype === 'SHOWMAN' ? (
               <>
                 Showman Jury bonus: <strong>25→+1</strong>, <strong>50→+2</strong>,{' '}
-                <strong>75→+4</strong>.{' '}
+                <strong>75→+3</strong>.{' '}
               </>
             ) : (
               <>
-                <em>Showman only:</em> Jury bonus at 25/50/75 Drama (+1/+2/+4).{' '}
+                <em>Showman only:</em> Jury bonus at 25/50/75 Drama (+1/+2/+3).{' '}
               </>
             )}
             At <strong>100 (TOTAL CIRCUS)</strong>: ×1.5 Jury gain <em>and</em> ×1.5 enemy Sweat

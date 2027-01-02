@@ -413,10 +413,16 @@ describe('RunState machine (Phase 3 Slice 3A)', () => {
       { type: 'SELECT_NODE', nodeId: 'node_b1' },
       roster,
     ).state;
-    expect(bossHot.activeCombat!.drama).toBeGreaterThanOrEqual(30);
-    expect(bossCold.activeCombat!.targetJuryScore).toBeGreaterThan(
-      bossHot.activeCombat!.targetJuryScore,
-    );
+    if (FEATURES.caseHeat) {
+      expect(bossHot.activeCombat!.drama).toBeGreaterThanOrEqual(30);
+      expect(bossCold.activeCombat!.targetJuryScore).toBeGreaterThan(
+        bossHot.activeCombat!.targetJuryScore,
+      );
+    } else {
+      expect(bossCold.activeCombat!.targetJuryScore).toBe(
+        bossHot.activeCombat!.targetJuryScore,
+      );
+    }
   });
 
   it('randomizes Docket stops across seeds and always guarantees a Relic stop in Leg 1/2 pools', () => {

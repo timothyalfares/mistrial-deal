@@ -165,7 +165,8 @@ describe('Full relic coverage (all 20 relics)', () => {
     });
     const first = dispatch(start, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
     expect(first.sanctionsCount).toBe(1);
-    expect(first.contempt).toBe(8);
+    // Free Shredded Receipt replay does NOT self-trigger Judge Stickler (+8 Contempt)
+    expect(first.contempt).toBe(0);
     expect(first.evidenceStacks).toBe(2);
 
     const second = dispatch({ ...first, contempt: 85 }, { type: 'PLAY_CARD', handIndex: 0 }, roster);

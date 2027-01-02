@@ -128,8 +128,8 @@ export function RunSummaryView({
                   ? 'Practice runs do not count toward career stats or Supreme Appeals unlocks.'
                   : isAct1DemoWin
                     ? isSupreme
-                      ? 'You cleared Act I at max heat! Act II: Federal Appeals (6 Federal trials, 2 multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
-                      : 'Supreme difficulty is now unlocked for this Public Defender! Act II: Federal Appeals (6 Federal trials, 2 multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
+                      ? 'You cleared Act I at max heat! Act II: Federal Appeals (Federal circuit stops, multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
+                      : 'Supreme difficulty is now unlocked for this Public Defender! Act II: Federal Appeals (Federal circuit stops, multi-phase bosses, Precedents & Briefcase Items) comes in the full mobile edition.'
                     : isSupreme
                       ? 'You overturned the Federal En Banc Tribunal at max heat.'
                       : 'Supreme Appeals is now unlocked for this Public Defender!'}

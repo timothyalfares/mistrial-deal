@@ -46,10 +46,6 @@ export function getRelicDramaBonus(state: CombatState, card: AnyCardDefinition):
   return 0;
 }
 
-export function getRelicBlockBonus(_state: CombatState, _card: AnyCardDefinition): number {
-  return 0;
-}
-
 export function getRelicDefenseJuryBonus(state: CombatState, card: AnyCardDefinition): number {
   if (card.type === 'DEFENSE' && state.block > 0 && hasRelic(state, 'rel_02')) {
     return 2;
@@ -64,10 +60,6 @@ export function getRelicChaosJuryBonus(state: CombatState, card: AnyCardDefiniti
   return 0;
 }
 
-export function applyRelicContemptReduction(_state: CombatState, rawDelta: number): number {
-  return rawDelta;
-}
-
 export function getRelicWitnessBonusDamage(state: CombatState, rawDelta: number): number {
   if (rawDelta < 0 && hasRelic(state, 'rel_14')) {
     return -2;
@@ -77,10 +69,6 @@ export function getRelicWitnessBonusDamage(state: CombatState, rawDelta: number)
 
 export function getRelicGotchaJuryBonus(state: CombatState): number {
   return hasRelic(state, 'rel_04') ? 4 : 0;
-}
-
-export function applyRelicEndOfTurnSweatReduction(_state: CombatState, sweat: number): number {
-  return sweat;
 }
 
 export function getStartOfTurnRetainedBlock(state: CombatState, currentBlock: number): number {

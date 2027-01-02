@@ -122,14 +122,19 @@ export function DraftView({
           )}
 
           {itemOffer && onClaimItem && onSkipItem && (
-            <ItemRewardChoices
-              itemId={itemOffer}
-              itemSlots={runState.itemSlots}
-              maxItemSlots={runState.maxItemSlots}
-              roster={roster}
-              onPack={onClaimItem}
-              onLeave={onSkipItem}
-            />
+            <>
+              <ItemRewardChoices
+                itemId={itemOffer}
+                itemSlots={runState.itemSlots}
+                maxItemSlots={runState.maxItemSlots}
+                roster={roster}
+                onPack={onClaimItem}
+                onLeave={onSkipItem}
+              />
+              <p className="run-lead" role="status">
+                Pack or leave the briefcase item above before drafting a card.
+              </p>
+            </>
           )}
 
           <div className="draft-cards-row">

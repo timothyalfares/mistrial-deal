@@ -100,6 +100,8 @@ interface MobileCombatViewProps {
 import {
   clampPct,
   computeMistrialDealSweat,
+  formatEnemyIntentExtras,
+  formatTrialTierLabel,
   getDramaTierBadge,
   getMistrialDealTerms,
   JUROR_THRESHOLDS,
@@ -228,7 +230,7 @@ export function MobileCombatView({
       {/* ═══ ZONE 1: Slim status ribbon + floating vital rings ═══ */}
       <StatusRibbon
         turn={state.turn}
-        tier={trial.tier}
+        tier={formatTrialTierLabel(trial.tier)}
         juryScore={state.juryScore}
         targetJuryScore={state.targetJuryScore}
         juryPct={juryPct}
@@ -508,6 +510,8 @@ export function MobileCombatView({
               sweat={state.sweat}
               maxSweat={state.maxSweat}
               model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
+              incomingSweat={endTurnSweatRisk}
+              witnessAttacking={intentHasSweat}
               bump={meterBump.sweat}
               compact
               onClick={() => {
@@ -517,23 +521,17 @@ export function MobileCombatView({
             >
               <FloatingPopups popups={juice.popups} slot="sweat" />
             </SweatBar>
-            <div
-              className={
-                tutorialStep?.target === 'EVIDENCE' || tutorialStep?.target === 'BLOCK'
-                  ? 'tutorial-pulse'
-                  : ''
-              }
-            >
-              <ResourceTokens
-                block={state.block}
-                evidence={state.evidenceStacks}
-                evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
-                onEvidenceClick={() => {
-                  onPlaySfx?.('modal_open');
-                  setDetail('EVIDENCE');
-                }}
-              />
-            </div>
+            <ResourceTokens
+              block={state.block}
+              evidence={state.evidenceStacks}
+              evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+              pulseBlock={tutorialStep?.target === 'BLOCK'}
+              pulseEvidence={tutorialStep?.target === 'EVIDENCE'}
+              onEvidenceClick={() => {
+                onPlaySfx?.('modal_open');
+                setDetail('EVIDENCE');
+              }}
+            />
             {!state.mistrialDealUsed && (
               <DealStamp
                 ready={dealReady}
@@ -589,16 +587,15 @@ export function MobileCombatView({
                 }}
               />
             )}
-            <div className={tutorialStep?.target === 'END_TURN' ? 'tutorial-pulse' : ''}>
-              <EndTurnPlate
-                tone={endTurnTone(isLethalTurn, fineStingTotal)}
-                fineStingTotal={fineStingTotal}
-                incomingSweat={endTurnSweatRisk}
-                handPenalties={endTurnPreview.handPenalties}
-                disabled={!isPlayerTurn}
-                onClick={onEndTurn}
-              />
-            </div>
+            <EndTurnPlate
+              tone={endTurnTone(isLethalTurn, fineStingTotal)}
+              fineStingTotal={fineStingTotal}
+              incomingSweat={endTurnSweatRisk}
+              handPenalties={endTurnPreview.handPenalties}
+              disabled={!isPlayerTurn}
+              {...(tutorialStep?.target === 'END_TURN' ? { className: 'tutorial-pulse' } : {})}
+              onClick={onEndTurn}
+            />
           </div>
         </footer>
       </div>
@@ -714,6 +711,7 @@ export function MobileCombatView({
                     intentPreview.baseSweat > 0 ? `+${intentPreview.effectiveSweat} Sweat` : '',
                     intentPreview.dramaDelta > 0 ? `+${intentPreview.dramaDelta} Drama` : '',
                     intentPreview.contemptDelta > 0 ? `+${intentPreview.contemptDelta} Contempt` : '',
+                    ...formatEnemyIntentExtras(nextIntent),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -824,9 +822,9 @@ export function MobileCombatView({
           <div className="detail-section">
             <span>
               {state.archetype === 'SHOWMAN' ? (
-                <>Showman Jury bonus: 25→+1, 50→+2, 75→+4. </>
+                <>Showman Jury bonus: 25→+1, 50→+2, 75→+3. </>
               ) : (
-                <><em>Showman only:</em> +1/+2/+4 Jury at 25/50/75 Drama. </>
+                <><em>Showman only:</em> +1/+2/+3 Jury at 25/50/75 Drama. </>
               )}
               Cools -5/turn. At <strong>100</strong>: ×1.5 Jury &amp; ×1.5 Sweat!
             </span>

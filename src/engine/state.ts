@@ -536,13 +536,33 @@ export function createCombatState(
   }));
 
   const shuffled = shuffle(instances, seedCursor);
-  const initialDrawCount =
+  let initialDrawCount =
     4 + (relicIds.includes('rel_06') ? 1 : 0) + (relicIds.includes('rel_boss_02') ? 1 : 0);
   if (relicIds.includes('rel_06')) {
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_06', detail: 'Draw +1 card on Turn 1' });
   }
   if (relicIds.includes('rel_boss_02')) {
     events.push({ type: 'RELIC_TRIGGERED', relicId: 'rel_boss_02', detail: 'Draw +1 card' });
+  }
+  if (drama === 100) {
+    events.push({ type: 'TOTAL_CIRCUS_TRIGGERED', drama: 100 });
+    if (relicIds.includes('rel_11')) {
+      startingEnergy += 1;
+      triggeredRelicsThisTurn.push('rel_11');
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_11',
+        detail: '+1 Energy at TOTAL CIRCUS',
+      });
+    }
+    if (relicIds.includes('rel_17')) {
+      initialDrawCount += 1;
+      events.push({
+        type: 'RELIC_TRIGGERED',
+        relicId: 'rel_17',
+        detail: 'Draw 1 card on TOTAL CIRCUS',
+      });
+    }
   }
 
   initialSweat = Math.max(0, Math.min(maxSweat - 1, initialSweat));

@@ -824,13 +824,14 @@
   min-width: 0;
 }
 
-/* Keep the witness NEXT intent card off the portrait face (desktop & iPad).
-   It sits to the outer top-right of the portrait, well above the Contempt ring. */
+/* Anchor the witness intent telegraph centered above the portrait (Slay-the-Spire style). */
 .combat-stage--desktop .witness-intent-anchor {
-  top: -8px;
-  left: calc(100% + 10px);
+  bottom: calc(100% + 8px);
+  top: auto;
+  left: 50%;
   right: auto;
-  align-items: flex-start;
+  transform: translateX(-50%);
+  align-items: center;
 }
 
 /* Equal-width flexible card slots on iPad landscape & desktop so short-title
@@ -851,9 +852,10 @@
 .combat-stage--landscape {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) 168px;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'ribbon ribbon ribbon'
+    'aux    aux    aux'
     'vitals stage  shelf'
     'vitals hand   shelf';
   column-gap: 8px;
@@ -861,6 +863,11 @@
   padding: 0 max(8px, var(--safe-right)) max(6px, var(--safe-bottom)) max(8px, var(--safe-left));
   height: 100dvh;
   overflow: hidden;
+}
+
+.combat-stage--landscape > .hud-stage-overlays {
+  grid-area: aux;
+  min-width: 0;
 }
 
 .combat-stage--landscape > .hud-ribbon {
@@ -1366,30 +1373,61 @@
   color: #fff;
 }
 
-/* Unified framed NEXT intent card */
+/* Unified witness intent telegraph (centered above witness on portrait/desktop) */
 .hud-intent-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: 3px;
-  min-width: 82px;
-  padding: 5px 8px 6px;
+  min-width: 92px;
+  padding: 5px 10px 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--hud-hairline-gold);
-  background: rgba(14, 11, 9, 0.92);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid var(--hud-hairline-gold);
+  background: rgba(14, 11, 9, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
   pointer-events: auto;
 }
 
+.hud-intent-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 9px;
+  height: 9px;
+  background: var(--intent-caret-bg, rgba(14, 11, 9, 0.94));
+  border-right: 1.5px solid var(--intent-caret-border, var(--hud-hairline-gold));
+  border-bottom: 1.5px solid var(--intent-caret-border, var(--hud-hairline-gold));
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
 .hud-intent-card--compact {
-  min-width: 62px;
-  padding: 3px 6px 4px;
+  min-width: 76px;
+  padding: 4px 8px 4px;
   gap: 2px;
 }
 
+.hud-intent-card--attack {
+  --intent-caret-bg: rgba(24, 9, 12, 0.97);
+  --intent-caret-border: rgba(240, 74, 88, 0.9);
+  border-color: rgba(240, 74, 88, 0.9);
+  background: linear-gradient(180deg, rgba(66, 14, 20, 0.97), rgba(24, 9, 12, 0.97));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72), 0 0 14px rgba(220, 44, 58, 0.34);
+}
+
 .hud-intent-card--safe {
-  border-color: rgba(32, 180, 118, 0.65);
+  --intent-caret-bg: rgba(10, 22, 18, 0.97);
+  --intent-caret-border: rgba(54, 204, 138, 0.8);
+  border-color: rgba(54, 204, 138, 0.8);
+  background: linear-gradient(180deg, rgba(13, 44, 32, 0.97), rgba(10, 22, 18, 0.97));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 12px rgba(46, 196, 130, 0.25);
+}
+
+.hud-intent-card--calm {
+  --intent-caret-bg: rgba(14, 11, 9, 0.94);
+  --intent-caret-border: var(--hud-hairline-gold);
 }
 
 .hud-intent-card__kicker {
@@ -1401,21 +1439,95 @@
   color: var(--hud-brass-light);
   border-bottom: 1px solid rgba(232, 170, 36, 0.22);
   padding-bottom: 2px;
+  width: 100%;
   text-align: center;
+}
+
+.hud-intent-hero {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.hud-intent-hero svg {
+  align-self: center;
+  flex: none;
+}
+
+.hud-intent-hero--attack {
+  color: #ff7b86;
+}
+
+.hud-intent-hero--safe {
+  color: #6ee8b5;
+}
+
+.hud-intent-dmg {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #fff3f4;
+  text-shadow: 0 1px 6px rgba(230, 57, 70, 0.75);
+}
+
+.hud-intent-card--compact .hud-intent-dmg {
+  font-size: 0.92rem;
+}
+
+.hud-intent-dmg-unit {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff9ba4;
+}
+
+.hud-intent-card--compact .hud-intent-dmg-unit {
+  font-size: 0.5rem;
+}
+
+.hud-intent-blocked {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #8bf2c4;
+}
+
+.hud-intent-card--compact .hud-intent-blocked {
+  font-size: 0.6rem;
+}
+
+.hud-intent-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 7px;
+  width: 100%;
+}
+
+.hud-intent-extras--under {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 2px;
 }
 
 .hud-intent-row {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   line-height: 1.15;
   white-space: nowrap;
 }
 
 .hud-intent-card--compact .hud-intent-row {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   gap: 3px;
 }
 
@@ -1436,18 +1548,23 @@
 }
 
 .hud-intent-strike {
-  opacity: 0.55;
-  font-size: 0.6rem;
+  opacity: 0.6;
+  font-size: 0.66rem;
+  color: #f3c4c8;
+}
+
+.hud-intent-card--compact .hud-intent-strike {
+  font-size: 0.58rem;
 }
 
 .hud-intent-unit {
-  font-size: 0.56rem;
+  font-size: 0.54rem;
   opacity: 0.85;
 }
 
 .hud-intent-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   flex: none;
 }
@@ -1597,8 +1714,12 @@
 
 /* Landscape tight tweaks for new intent card */
 .combat-stage--landscape .hud-intent-card {
-  min-width: 58px;
-  padding: 2px 5px 3px;
+  min-width: 64px;
+  padding: 3px 6px 3px;
+}
+
+.combat-stage--landscape .hud-intent-card::after {
+  display: none;
 }
 
 .combat-stage--landscape .hud-crack-tag {
@@ -1755,6 +1876,10 @@
   gap: 3px;
 }
 
+.hud-sweat-bar--incoming {
+  border-color: rgba(230, 82, 94, 0.55);
+}
+
 .hud-sweat-bar--danger {
   border-color: rgba(230, 57, 70, 0.85);
   box-shadow: 0 0 0 1px rgba(204, 41, 54, 0.45), 0 0 14px rgba(204, 41, 54, 0.4);
@@ -1789,11 +1914,40 @@
 }
 
 .hud-sweat-bar__val {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--text-soft);
 }
 
 .hud-sweat-bar__val strong {
   color: var(--text-bright);
+}
+
+.hud-sweat-bar__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin: 0 1px;
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  background: rgba(224, 52, 66, 0.28);
+  border: 1px solid rgba(240, 88, 100, 0.65);
+  color: #ffb0b7;
+  font-size: 0.54rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hud-sweat-bar--compact .hud-sweat-bar__delta {
+  font-size: 0.48rem;
+  padding: 1px 3px;
+}
+
+.hud-sweat-bar__delta--safe {
+  background: rgba(34, 186, 122, 0.22);
+  border-color: rgba(74, 214, 152, 0.6);
+  color: #84f2c2;
 }
 
 .hud-sweat-bar__track {
@@ -1828,7 +1982,12 @@
 }
 
 .hud-sweat-bar__ghost {
-  background: rgba(230, 57, 70, 0.45);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(235, 64, 78, 0.82) 0 4px,
+    rgba(166, 26, 40, 0.66) 4px 8px
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 146, 154, 0.45);
   animation: hudGhostPulse 1.4s ease-in-out infinite;
 }
 
@@ -2040,13 +2199,14 @@
   height: 100%;
   min-height: 0;
   margin-top: 0;
-  padding: 2px 0;
+  padding: 26px 0 2px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .m-combat .m-portrait-wrap {
+  position: relative;
   width: auto;
   max-width: 100%;
   display: flex;
@@ -2055,7 +2215,7 @@
 }
 
 .m-combat .m-portrait {
-  height: clamp(104px, calc(100dvh - 520px), 192px);
+  height: clamp(98px, calc(100dvh - 540px), 184px);
   width: auto;
   aspect-ratio: 0.85;
   max-width: 100%;
@@ -2063,7 +2223,7 @@
 
 @supports (height: 1cqh) {
   .m-combat .m-portrait {
-    height: clamp(104px, calc(100cqh - 46px), 196px);
+    height: clamp(98px, calc(100cqh - 72px), 184px);
   }
 }
 
@@ -2075,8 +2235,12 @@
 }
 
 .m-combat .witness-intent-anchor--mobile {
-  top: 4px;
-  right: 4px;
+  bottom: calc(100% + 4px);
+  top: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  align-items: center;
 }
 
 .m-witness-meta-row {

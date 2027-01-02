@@ -1,4 +1,5 @@
 import type { Archetype } from '../types/cards';
+import type { EnemyIntent, TrialTier } from '../types/trials';
 import type { CombatState } from '../engine/state';
 
 export const JUROR_THRESHOLDS = [20, 40, 60, 80, 100] as const;
@@ -13,10 +14,49 @@ export function clampPct(value: number, max: number): number {
 export function getDramaTierBadge(drama: number, archetype?: Archetype): string | null {
   if (drama >= 100) return '×1.5';
   if (archetype !== undefined && archetype !== 'SHOWMAN') return null;
-  if (drama >= 75) return '+4';
+  if (drama >= 75) return '+3';
   if (drama >= 50) return '+2';
   if (drama >= 25) return '+1';
   return null;
+}
+
+export function formatTrialTierLabel(tier: TrialTier): string {
+  switch (tier) {
+    case 'MISDEMEANOR':
+      return 'Misdemeanor';
+    case 'FELONY':
+      return 'Felony';
+    case 'BOSS':
+      return 'Boss';
+    case 'FEDERAL_1':
+      return 'Federal';
+    case 'FEDERAL_2':
+      return 'Appellate';
+    case 'FEDERAL_BOSS':
+      return 'Federal Boss';
+  }
+}
+
+export function formatEnemyIntentExtras(intent: EnemyIntent): string[] {
+  const parts: string[] = [];
+  if (intent.redactCards && intent.redactCards > 0) {
+    parts.push(`Redact ${intent.redactCards} card${intent.redactCards === 1 ? '' : 's'} (+1E)`);
+  }
+  if (intent.addCurseId) {
+    parts.push(
+      intent.addCurseId === 'snc_02' ? 'Add Gag Notice to discard' : 'Add Contempt Fine to discard',
+    );
+  }
+  if (intent.stripBlock && intent.stripBlock > 0) {
+    parts.push(`Strip ${intent.stripBlock} Block`);
+  }
+  if (intent.drainEvidence && intent.drainEvidence > 0) {
+    parts.push(`Drain ${intent.drainEvidence} Evidence`);
+  }
+  if (intent.healWitness && intent.healWitness > 0) {
+    parts.push(`Witness recovers ${intent.healWitness} Nerve`);
+  }
+  return parts;
 }
 
 export function computeMistrialDealSweat(sweat: number): {

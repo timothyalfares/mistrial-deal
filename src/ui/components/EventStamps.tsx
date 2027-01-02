@@ -57,7 +57,7 @@ export function extractStampsFromEvents(
       case 'CURSE_ADDED':
         stamps.push({
           id,
-          label: event.cardId === 'snc_02' ? 'GAG NOTICE!' : 'CURSE ADDED!',
+          label: event.cardId === 'snc_02' ? 'GAG NOTICE!' : 'SANCTION ADDED!',
           detail: 'Added to discard pile',
           tone: 'sanction',
         });
@@ -66,7 +66,7 @@ export function extractStampsFromEvents(
         stamps.push({
           id,
           label: 'TOTAL CIRCUS!',
-          detail: '±50% Jury & Sweat',
+          detail: '+50% Jury & Sweat (×1.5)',
           tone: 'circus',
         });
         break;

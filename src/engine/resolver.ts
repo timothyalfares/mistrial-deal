@@ -15,11 +15,8 @@ import {
 import type { AnyCardDefinition, RosterData } from './dataLoader';
 import { getInstanceCardDef, getItemById, getTrialById } from './dataLoader';
 import {
-  applyRelicContemptReduction,
-  applyRelicEndOfTurnSweatReduction,
   canTriggerShreddedReceipt,
   getEffectiveCardCost,
-  getRelicBlockBonus,
   getRelicChaosJuryBonus,
   getRelicDefenseJuryBonus,
   getRelicDramaBonus,
@@ -29,7 +26,7 @@ import {
 } from './relics';
 import { shuffle } from './rng';
 import type { ActivePrecedent, CombatEvent, CombatState, DispatchResult } from './state';
-import { drawCardsPure, hasRelic, hasWitnessTrait } from './state';
+import { CLOSING_ARGUMENTS_START_TURN, drawCardsPure, hasRelic, hasWitnessTrait } from './state';
 
 function getPrecedent(
   state: CombatState,
@@ -49,7 +46,7 @@ function addCurseToDiscard(
   if (hasRelic(state, 'rel_boss_05')) {
     block += 3;
     if (state.phase === 'ENEMY_TURN') {
-      retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
+      retainBlockCapThisTurn += 3;
     }
     events.push({
       type: 'RELIC_TRIGGERED',
@@ -143,6 +140,7 @@ function applyDramaDelta(
       });
     }
     if (
+      state.phase === 'PLAYER_TURN' &&
       isTotalCircusBonusActive({ ...state, drama: nextDrama }) &&
       hasRelic(state, 'rel_11') &&
       !triggeredRelicsThisTurn.includes('rel_11')
@@ -192,7 +190,7 @@ function issueSanction(
   if (hasRelic(state, 'rel_boss_05')) {
     block += 3;
     if (state.phase === 'ENEMY_TURN') {
-      retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
+      retainBlockCapThisTurn += 3;
     }
     events.push({
       type: 'RELIC_TRIGGERED',
@@ -219,7 +217,7 @@ function issueSanction(
     sweat = Math.max(0, sweat - 2);
     block += 2;
     if (state.phase === 'ENEMY_TURN') {
-      retainBlockCapThisTurn = Math.max(retainBlockCapThisTurn, block);
+      retainBlockCapThisTurn += 2;
     }
     events.push({
       type: 'RELIC_TRIGGERED',
@@ -255,14 +253,12 @@ function issueSanction(
 function applyContemptDelta(
   state: CombatState,
   rawContemptDelta: number,
-  applyCardRelicReduction: boolean,
+  _applyCardRelicReduction: boolean,
   events: CombatEvent[],
 ): CombatState {
   if (rawContemptDelta === 0) return state;
 
-  const contemptDelta = applyCardRelicReduction
-    ? applyRelicContemptReduction(state, rawContemptDelta)
-    : rawContemptDelta;
+  const contemptDelta = rawContemptDelta;
   let contempt = Math.max(0, state.contempt + contemptDelta);
   let energy = state.energy;
   let triggeredRelicsThisTrial = state.triggeredRelicsThisTrial;
@@ -702,8 +698,7 @@ function resolveCardEffects(
   const blockGain =
     (effects.block ?? 0) +
     (effects.blockPerSanction ?? 0) * state.sanctionsCount +
-    dramaBlockGain +
-    getRelicBlockBonus(state, card);
+    dramaBlockGain;
   let block = state.block + blockGain;
   if (effects.multiplyBlock !== undefined && effects.multiplyBlock > 1) {
     block = Math.floor(block * effects.multiplyBlock);
@@ -732,6 +727,7 @@ function resolveCardEffects(
   // Step 6: Contempt & Sanctions (plus Judge Stickler STRICT_PROCEDURE rule)
   state = applyContemptDelta(state, effects.contempt ?? 0, true, events);
   if (
+    play !== undefined &&
     state.judgeRuleId === 'STRICT_PROCEDURE' &&
     state.lastPlayedCardType !== null &&
     state.lastPlayedCardType === card.type
@@ -1036,7 +1032,7 @@ function resolveCardEffects(
         detail: `${state.judgeName ?? 'Judge Snooze'} woke up! +25% Jury!`,
       });
     }
-    if (finalJury > 0 && state.turn >= 8) {
+    if (finalJury > 0 && state.turn >= CLOSING_ARGUMENTS_START_TURN) {
       finalJury = Math.floor(finalJury * 1.25);
     }
     state = { ...state, juryScore: state.juryScore + finalJury };
@@ -1240,7 +1236,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
   }
 
   const events: CombatEvent[] = [];
-  let state: CombatState = { ...initialState, phase: 'ENEMY_TURN' };
+  let state: CombatState = { ...initialState, phase: 'ENEMY_TURN', energy: 0 };
   const trial = getTrialById(roster, state.trialId);
 
   // Step 1: Unplayed hand penalties (e.g. Contempt Fine snc_01, Gag Notice snc_02)
@@ -1281,17 +1277,10 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
     state = applyContemptDelta(state, handPenalties.contempt, false, events);
   }
 
-  // Step 3: Check Defeat before enemy action
-  if (state.sweat >= state.maxSweat) {
-    events.push({ type: 'TRIAL_LOST', sweat: state.sweat, turn: state.turn });
-    return {
-      state: {
-        ...state,
-        phase: 'DEFEAT',
-        activeLog: appendActiveLog(state.activeLog, 'Overwhelmed by end-of-turn Sweat!'),
-      },
-      events,
-    };
+  // Step 3: Check Victory / Defeat before enemy action (Victory-First)
+  state = checkOutcome(state, events);
+  if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') {
+    return { state, events };
   }
 
   // Step 4: Resolve telegraphed enemy intent
@@ -1329,7 +1318,6 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
       detail: '+1 unblocked Sweat (Federal Bar Pin)',
     });
   }
-  unblocked = applyRelicEndOfTurnSweatReduction(state, unblocked);
 
   // Act II tactical intent effects
   let pendingRedactions = state.pendingRedactions;
@@ -1479,7 +1467,7 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
   }
 
   const energyPenalty = state.nextTurnEnergyPenalty ?? 0;
-  let nextEnergy = Math.max(0, state.maxEnergy - energyPenalty);
+  let nextEnergy = Math.max(0, state.maxEnergy - energyPenalty) + state.energy;
   let triggeredRelicsThisTurn: string[] = [];
   if (state.drama === 100 && hasRelic(state, 'rel_11')) {
     nextEnergy += 1;
@@ -1505,11 +1493,13 @@ export function resolveEndTurn(initialState: CombatState, roster: RosterData): D
   let nextPendingRedactions = state.pendingRedactions;
   if (state.judgeRuleId === 'SEALED_RECORD' && (nextTurn === 3 || nextTurn === 5)) {
     nextPendingRedactions += 1;
-    events.push({
-      type: 'JUDGE_RULE_TRIGGERED',
-      ruleId: 'SEALED_RECORD',
-      detail: `${state.judgeName ?? 'Judge Blackout'} redacted 1 card!`,
-    });
+    if (!hasRelic(state, 'rel_boss_05')) {
+      events.push({
+        type: 'JUDGE_RULE_TRIGGERED',
+        ruleId: 'SEALED_RECORD',
+        detail: `${state.judgeName ?? 'Judge Blackout'} redacted 1 card!`,
+      });
+    }
   }
   const baseDraw = 4 + (hasRelic(state, 'rel_boss_02') ? 1 : 0);
   const drawCount = Math.max(1, baseDraw - state.nextTurnDrawPenalty);

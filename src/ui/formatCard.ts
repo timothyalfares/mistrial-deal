@@ -332,7 +332,7 @@ export function formatCardEffectItems(card: AnyCardDefinition): FormattedEffect[
       }
     } else if (id === 'prec_contempt_as_art') {
       items.push({ text: `On Sanction: +${amount} Jury & +1 Energy`, tone: 'contempt' });
-      items.push({ text: 'Playing a Curse draws 1', tone: 'neutral' });
+      items.push({ text: 'Playing a Sanction card draws 1', tone: 'neutral' });
     }
   }
   if (fx.exhaust === true || card.type === 'PRECEDENT') {

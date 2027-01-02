@@ -12,11 +12,8 @@ import {
   GOTCHA_JURY_PER_EVIDENCE,
 } from './combatMath';
 import {
-  applyRelicContemptReduction,
-  applyRelicEndOfTurnSweatReduction,
   canTriggerShreddedReceipt,
   getEffectiveCardCost,
-  getRelicBlockBonus,
   getRelicChaosJuryBonus,
   getRelicDefenseJuryBonus,
   getRelicDramaBonus,
@@ -25,8 +22,7 @@ import {
 } from './relics';
 import { resolveEndTurn, resolvePlayCard } from './resolver';
 import type { CombatState } from './state';
-import { hasWitnessTrait } from './state';
-import { hasRelic } from './state';
+import { CLOSING_ARGUMENTS_START_TURN, hasRelic, hasWitnessTrait } from './state';
 import type { EnemyIntent } from '../types/trials';
 
 export interface CardPreview {
@@ -92,16 +88,17 @@ export function previewCardOutcome(
 
   const rawContempt = fx.contempt ?? 0;
   const baseContempt = rawContempt;
-  let contemptDelta =
-    rawContempt !== 0 ? applyRelicContemptReduction(state, rawContempt) : 0;
-  if (
+  const afterCardContempt = Math.max(0, state.contempt + rawContempt);
+  const strictPenalty =
     state.judgeRuleId === 'STRICT_PROCEDURE' &&
     state.lastPlayedCardType !== null &&
     state.lastPlayedCardType === card.type
-  ) {
-    contemptDelta += card.type === 'DEFENSE' ? 5 : 8;
-  }
-  const nextContempt = Math.max(0, state.contempt + contemptDelta);
+      ? card.type === 'DEFENSE'
+        ? 5
+        : 8
+      : 0;
+  const nextContempt = afterCardContempt + strictPenalty;
+  const contemptDelta = nextContempt - state.contempt;
   const willTriggerSanction = nextContempt >= 100;
   const projectedSanctions = state.sanctionsCount + (willTriggerSanction ? 1 : 0);
 
@@ -118,16 +115,19 @@ export function previewCardOutcome(
     fx.blockFromDramaRatio !== undefined
       ? Math.floor(dramaBeforeWitness * fx.blockFromDramaRatio)
       : 0;
+  const sanctionBlockGain = willTriggerSanction
+    ? (hasRelic(state, 'rel_19') ? 2 : 0) + (hasRelic(state, 'rel_boss_05') ? 3 : 0)
+    : 0;
   const rawBlockGain =
     baseBlock +
     (fx.blockPerSanction ?? 0) * state.sanctionsCount +
-    dramaBlockGain +
-    getRelicBlockBonus(state, card);
+    dramaBlockGain;
   let projectedBlock = state.block + rawBlockGain;
   if (fx.multiplyBlock !== undefined && fx.multiplyBlock > 1) {
     projectedBlock = Math.floor(projectedBlock * fx.multiplyBlock);
   }
-  const finalBlock = projectedBlock - state.block;
+  projectedBlock += sanctionBlockGain;
+  const finalBlock = fx.cashOutBlock ? 0 : projectedBlock - state.block;
 
   const blockRatioWitness =
     fx.witnessFromBlockRatio !== undefined
@@ -251,8 +251,17 @@ export function previewCardOutcome(
   if (finalJury > 0 && state.judgeRuleId === 'WAKE_UP_JURY' && state.turn % 3 === 0) {
     finalJury = Math.floor(finalJury * 1.25);
   }
-  if (finalJury > 0 && state.turn >= 8) {
+  if (finalJury > 0 && state.turn >= CLOSING_ARGUMENTS_START_TURN) {
     finalJury = Math.floor(finalJury * 1.25);
+  }
+  const contemptArt = willTriggerSanction
+    ? state.activePrecedents.find((p) => p.id === 'prec_contempt_as_art')
+    : undefined;
+  if (contemptArt) {
+    const sanctionPrecJury = isTotalCircusBonusActive({ ...state, drama: dramaBeforeWitness })
+      ? Math.floor(contemptArt.amount * 1.5)
+      : contemptArt.amount;
+    finalJury += sanctionPrecJury;
   }
 
   return {
@@ -318,7 +327,6 @@ export function previewEnemyIntent(state: CombatState, intent: EnemyIntent): Int
   if (unblocked > 0 && hasRelic(state, 'rel_boss_02')) {
     unblocked += 1;
   }
-  unblocked = applyRelicEndOfTurnSweatReduction(state, unblocked);
 
   return {
     baseSweat,

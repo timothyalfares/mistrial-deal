@@ -64,6 +64,72 @@ describe('combat outcomes and previews', () => {
     });
     expect(dispatch(state, { type: 'PLAY_CARD', handIndex: 0 }, roster).state.witnessBroken).toBe(true);
   });
+
+  it('preserves Energy gained during ENEMY_TURN into the next player turn', () => {
+    const state = combat(['rel_03'], {
+      contempt: 45,
+      block: 20,
+      witnessIntents: [{ name: 'Provoke', sweat: 0, contempt: 10 }],
+    });
+    const next = dispatch(state, { type: 'END_TURN' }, roster).state;
+    expect(next.contempt).toBe(55);
+    expect(next.energy).toBe(next.maxEnergy + 1);
+  });
+
+  it('retains only the +3/+2 Block bonus from rel_boss_05 / rel_19 during ENEMY_TURN (not all leftover Block)', () => {
+    const state = combat(['rel_boss_05'], {
+      block: 15,
+      witnessIntents: [{ name: 'Gag', sweat: 0, addCurseId: 'snc_02' }],
+    });
+    const next = dispatch(state, { type: 'END_TURN' }, roster).state;
+    expect(next.block).toBe(3); // only +3 bonus retained, not 18
+  });
+
+  it('enforces Victory-First in resolveEndTurn when unplayed Gag Notice triggers prec_contempt_as_art', () => {
+    const state = combat([], {
+      sweat: 48,
+      maxSweat: 50,
+      contempt: 95,
+      juryScore: 47,
+      targetJuryScore: 50,
+      activePrecedents: [{ id: 'prec_contempt_as_art', cardId: 'cha_10', amount: 4 }],
+      hand: [
+        { instanceId: 'g1', cardId: 'snc_02' },
+        { instanceId: 'f1', cardId: 'snc_01' },
+      ],
+    });
+    const res = dispatch(state, { type: 'END_TURN' }, roster);
+    expect(res.state.phase).toBe('VICTORY');
+    expect(res.state.juryScore).toBeGreaterThanOrEqual(50);
+  });
+
+  it('keeps preview parity for sto_08 cashOutBlock, STRICT_PROCEDURE + negative Contempt, and Sanction Jury/Block', () => {
+    const sto08 = getCardById(roster, 'sto_08');
+    const trapState = combat([], { block: 6, hand: [{ instanceId: 't1', cardId: 'sto_08' }] });
+    expect(previewCardOutcome(trapState, sto08).finalBlock).toBe(0);
+
+    const neu02 = getCardById(roster, 'neu_02');
+    const sticklerState = combat([], {
+      contempt: 0,
+      judgeRuleId: 'STRICT_PROCEDURE',
+      lastPlayedCardType: 'DEFENSE',
+      hand: [{ instanceId: 'p1', cardId: 'neu_02' }],
+    });
+    expect(previewCardOutcome(sticklerState, neu02).contemptDelta).toBe(5);
+    expect(dispatch(sticklerState, { type: 'PLAY_CARD', handIndex: 0 }, roster).state.contempt).toBe(5);
+
+    const cha02 = getCardById(roster, 'cha_02');
+    const sanctionState = combat(['rel_19'], {
+      archetype: 'CHAOS_GREMLIN',
+      contempt: 80,
+      activePrecedents: [{ id: 'prec_contempt_as_art', cardId: 'cha_10', amount: 4 }],
+      hand: [{ instanceId: 'c1', cardId: 'cha_02' }],
+    });
+    const p = previewCardOutcome(sanctionState, cha02);
+    const r = dispatch(sanctionState, { type: 'PLAY_CARD', handIndex: 0 }, roster).state;
+    expect(p.finalJury).toBe(r.juryScore);
+    expect(p.finalBlock).toBe(r.block);
+  });
 });
 
 describe('item and relic rewards', () => {

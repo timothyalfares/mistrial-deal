@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RosterData } from '../../engine/dataLoader';
 import { getItemById } from '../../engine/dataLoader';
 import { resolveAssetUrl } from '../assetUrl';
@@ -24,12 +24,33 @@ export function ItemTray({
   onUseItem,
 }: ItemTrayProps) {
   const [armedSlot, setArmedSlot] = useState<number | null>(null);
+  const [brokenIcons, setBrokenIcons] = useState<Record<string, boolean>>({});
+  const trayRef = useRef<HTMLDivElement | null>(null);
   const slotCount = Math.max(maxItemSlots, itemSlots.length);
   const armedItemId = armedSlot !== null ? itemSlots[armedSlot] : undefined;
   const armedItem = armedItemId ? getItemById(roster, armedItemId) : undefined;
 
+  useEffect(() => {
+    if (armedSlot === null) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (trayRef.current && !trayRef.current.contains(e.target as Node)) {
+        setArmedSlot(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setArmedSlot(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [armedSlot]);
+
   return (
     <div
+      ref={trayRef}
       className={`item-tray ${compact ? 'item-tray--compact' : ''}`}
       aria-label="Briefcase items"
     >
@@ -59,12 +80,17 @@ export function ItemTray({
             aria-pressed={isArmed}
             onClick={() => setArmedSlot((prev) => (prev === idx ? null : idx))}
           >
-            <img
-              src={resolveAssetUrl(`assets/items/${item.id}.png`)}
-              alt=""
-              className="item-slot__img"
-              aria-hidden="true"
-            />
+            {brokenIcons[item.id] ? (
+              <span aria-hidden="true">{item.name.slice(0, 1).toUpperCase()}</span>
+            ) : (
+              <img
+                src={resolveAssetUrl(`assets/items/${item.id}.png`)}
+                alt=""
+                className="item-slot__img"
+                aria-hidden="true"
+                onError={() => setBrokenIcons((prev) => ({ ...prev, [item.id]: true }))}
+              />
+            )}
           </button>
         );
       })}

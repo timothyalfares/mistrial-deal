@@ -59,7 +59,7 @@ describe('HUD helpers (src/ui/components/hud/hudHelpers.ts)', () => {
   it('scopes Drama tier Jury bonus badges to Showman while keeping TOTAL CIRCUS for all', () => {
     expect(getDramaTierBadge(40, 'SHOWMAN')).toBe('+1');
     expect(getDramaTierBadge(55, 'SHOWMAN')).toBe('+2');
-    expect(getDramaTierBadge(80, 'SHOWMAN')).toBe('+4');
+    expect(getDramaTierBadge(80, 'SHOWMAN')).toBe('+3');
     expect(getDramaTierBadge(100, 'SHOWMAN')).toBe('×1.5');
 
     expect(getDramaTierBadge(40, 'INVESTIGATOR')).toBeNull();

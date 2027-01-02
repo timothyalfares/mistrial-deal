@@ -140,7 +140,8 @@
       "rarity": "UNCOMMON",
       "effects": {
         "evidence": 2,
-        "draw": 1
+        "draw": 1,
+        "exhaust": true
       },
       "upgrade": {
         "effects": {

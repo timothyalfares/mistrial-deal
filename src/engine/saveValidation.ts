@@ -151,10 +151,37 @@ function sanitizeCombatState(
     !isFiniteNonNeg(raw['sweat']) ||
     !isFiniteNonNeg(raw['maxSweat']) ||
     raw['maxSweat'] < 15 ||
+    (raw['phase'] === 'PLAYER_TURN' && raw['sweat'] >= raw['maxSweat']) ||
+    (raw['drama'] as number) > 100 ||
+    (raw['contempt'] as number) >= 100 ||
+    (raw['witnessCredibility'] as number) > (raw['maxWitnessCredibility'] as number) ||
     !isFiniteNonNeg(raw['juryScore']) ||
     !isFiniteNonNeg(raw['targetJuryScore']) ||
     raw['targetJuryScore'] <= 0 ||
     !isFiniteNonNeg(raw['turn'])
+  ) {
+    return null;
+  }
+  const validJudgeRules = new Set<string>(roster.judges.map((j) => j.ruleId));
+  const validJuryProfiles = new Set<string>(roster.juryProfiles.map((p) => p.id));
+  const validWitnessTraits = new Set<string>(roster.witnessTraits.map((t) => t.id));
+  const validBossTwists = new Set<string>(roster.bossTwists.map((t) => t.id));
+  const validMediaHeadlines = new Set<string>(roster.mediaHeadlines.map((h) => h.id));
+  if (
+    (raw['judgeRuleId'] != null &&
+      (typeof raw['judgeRuleId'] !== 'string' || !validJudgeRules.has(raw['judgeRuleId']))) ||
+    (raw['juryProfileId'] != null &&
+      (typeof raw['juryProfileId'] !== 'string' || !validJuryProfiles.has(raw['juryProfileId']))) ||
+    (raw['witnessTraitId'] != null &&
+      (typeof raw['witnessTraitId'] !== 'string' || !validWitnessTraits.has(raw['witnessTraitId']))) ||
+    (raw['secondWitnessTraitId'] != null &&
+      (typeof raw['secondWitnessTraitId'] !== 'string' ||
+        !validWitnessTraits.has(raw['secondWitnessTraitId']))) ||
+    (raw['bossTwistId'] != null &&
+      (typeof raw['bossTwistId'] !== 'string' || !validBossTwists.has(raw['bossTwistId']))) ||
+    (raw['mediaHeadlineId'] != null &&
+      (typeof raw['mediaHeadlineId'] !== 'string' ||
+        !validMediaHeadlines.has(raw['mediaHeadlineId'])))
   ) {
     return null;
   }
@@ -297,13 +324,14 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
     return null;
   }
 
-  const relicIds = raw['relicIds'];
+  const rawRelicIds = raw['relicIds'];
   if (
-    !Array.isArray(relicIds) ||
-    !relicIds.every((id) => typeof id === 'string' && validRelicIds.has(id))
+    !Array.isArray(rawRelicIds) ||
+    !rawRelicIds.every((id) => typeof id === 'string' && validRelicIds.has(id))
   ) {
     return null;
   }
+  const relicIds = Array.from(new Set(rawRelicIds));
 
   const mapNodes = raw['mapNodes'];
   if (!isValidDocket(mapNodes, roster, validTrialIds)) return null;
@@ -324,6 +352,7 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
     !isFiniteNonNeg(raw['sweat']) ||
     !isFiniteNonNeg(raw['maxSweat']) ||
     raw['maxSweat'] < 15 ||
+    raw['sweat'] >= raw['maxSweat'] ||
     !isFiniteNonNeg(raw['maxEnergy']) ||
     !isFiniteNonNeg(raw['trialsWon']) ||
     !isFiniteNonNeg(raw['totalTurns']) ||
@@ -350,9 +379,16 @@ export function validateSavedRunState(raw: unknown, roster: RosterData): RunStat
       ? Math.max(-2, Math.min(3, Math.round(rawHeat)))
       : 0;
   const upgradedDeckIndices = Array.isArray(raw['upgradedDeckIndices'])
-    ? raw['upgradedDeckIndices'].filter(
-        (idx): idx is number =>
-          typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < deckCardIds.length,
+    ? Array.from(
+        new Set(
+          raw['upgradedDeckIndices'].filter(
+            (idx): idx is number =>
+              typeof idx === 'number' &&
+              Number.isInteger(idx) &&
+              idx >= 0 &&
+              idx < deckCardIds.length,
+          ),
+        ),
       )
     : [];
 

@@ -131,8 +131,10 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
         return `BOMBSHELL — ${match.name} ${match.detail}`;
       case 'BOSS_PHASE_SHIFTED':
         return `PHASE ${match.phase} — ${match.label}!`;
-      case 'PRECEDENT_ESTABLISHED':
-        return `RULING ENTERED: ${match.cardId}`;
+      case 'PRECEDENT_ESTABLISHED': {
+        const pCard = getCardById(roster, match.cardId);
+        return `RULING ENTERED: ${pCard.name}`;
+      }
       case 'PRECEDENT_TRIGGERED':
         return match.detail;
       case 'ITEM_USED':
@@ -140,7 +142,7 @@ function summarizeLatestEvent(events: CombatEvent[]): string {
       case 'CARDS_REDACTED':
         return `${match.count} card(s) Redacted (+1E this turn)`;
       case 'CURSE_ADDED':
-        return `Curse added: ${match.cardId === 'snc_02' ? 'Gag Notice' : 'Contempt Fine'}`;
+        return `Sanction added: ${match.cardId === 'snc_02' ? 'Gag Notice' : 'Contempt Fine'}`;
       case 'ENEMY_ACTION_RESOLVED':
         return `${match.intentName}: blocked ${match.sweatBlocked}, took ${match.sweatTaken} Sweat`;
       case 'CARD_PLAYED': {
@@ -794,26 +796,31 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         <FloatingPopups popups={juice.popups} slot="jury" />
       </StatusRibbon>
 
-      {(state.activePrecedents.length > 0 || state.itemSlots.length > 0 || externalCombat?.act === 2) && (
-        <div className="hud-aux-bar">
-          <PrecedentStrip precedents={state.activePrecedents} roster={roster} />
-          <ItemTray
-            itemSlots={state.itemSlots}
-            maxItemSlots={state.maxItemSlots}
-            roster={roster}
-            disabled={!isPlayerTurn}
-            onUseItem={handleUseItem}
-          />
-        </div>
-      )}
+      {((state.activePrecedents.length > 0 || state.itemSlots.length > 0 || externalCombat?.act === 2) ||
+        tutorialStep) && (
+        <div className="hud-stage-overlays">
+          {(state.activePrecedents.length > 0 || state.itemSlots.length > 0 || externalCombat?.act === 2) && (
+            <div className="hud-aux-bar">
+              <PrecedentStrip precedents={state.activePrecedents} roster={roster} />
+              <ItemTray
+                itemSlots={state.itemSlots}
+                maxItemSlots={state.maxItemSlots}
+                roster={roster}
+                disabled={!isPlayerTurn}
+                onUseItem={handleUseItem}
+              />
+            </div>
+          )}
 
-      {tutorialStep && (
-        <div className="inline-tutorial-slot inline-tutorial-slot--desktop">
-          <InlineTutorialBanner
-            step={tutorialStep}
-            compact={isLandscape}
-            onDismiss={handleDismissTutorial}
-          />
+          {tutorialStep && (
+            <div className="inline-tutorial-slot inline-tutorial-slot--desktop">
+              <InlineTutorialBanner
+                step={tutorialStep}
+                compact={isLandscape}
+                onDismiss={handleDismissTutorial}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1005,7 +1012,15 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
               <div className="hand-empty">Empty · End Turn →</div>
             ) : (
               handCards.map((entry) => (
-                <div key={entry.instanceId} className="combat-hand-slot" style={entry.fanStyle}>
+                <div
+                  key={entry.instanceId}
+                  className={`combat-hand-slot ${
+                    tutorialStep?.highlightCardIndex === entry.handIndex
+                      ? 'combat-hand-slot--tutorial'
+                      : ''
+                  }`}
+                  style={entry.fanStyle}
+                >
                   <CardView
                     card={entry.card}
                     effectiveCost={entry.effectiveCost}
@@ -1029,6 +1044,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 sweat={state.sweat}
                 maxSweat={state.maxSweat}
                 model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
+                incomingSweat={endTurnSweatRisk}
+                witnessAttacking={intentHasSweat}
                 bump={meterBump.sweat}
                 compact
                 onClick={() => setInspect({ kind: 'SWEAT' })}
@@ -1057,6 +1074,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 block={state.block}
                 evidence={state.evidenceStacks}
                 evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+                pulseBlock={tutorialStep?.target === 'BLOCK'}
+                pulseEvidence={tutorialStep?.target === 'EVIDENCE'}
                 onEvidenceClick={() => setInspect({ kind: 'CASE_STATE' })}
               />
             </div>
@@ -1106,6 +1125,7 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 incomingSweat={endTurnSweatRisk}
                 handPenalties={endTurnPreview.handPenalties}
                 disabled={!isPlayerTurn}
+                {...(tutorialStep?.target === 'END_TURN' ? { className: 'tutorial-pulse' } : {})}
                 onClick={handleEndTurn}
               />
             </div>
@@ -1113,18 +1133,14 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         </>
       ) : (
         <footer className="combat-desk d-console">
-          <div
-            className={`d-console-tray ${
-              tutorialStep?.target === 'EVIDENCE' || tutorialStep?.target === 'BLOCK'
-                ? 'tutorial-pulse'
-                : ''
-            }`}
-          >
+          <div className="d-console-tray">
             <FloatingPopups popups={juice.popups} slot="desk" />
             <ResourceTokens
               block={state.block}
               evidence={state.evidenceStacks}
               evidenceHot={state.evidenceStacks > 0 && hasGotchaPayoffInHand}
+              pulseBlock={tutorialStep?.target === 'BLOCK'}
+              pulseEvidence={tutorialStep?.target === 'EVIDENCE'}
               onEvidenceClick={() => setInspect({ kind: 'CASE_STATE' })}
             />
             {!state.mistrialDealUsed && (
@@ -1144,6 +1160,8 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                 sweat={state.sweat}
                 maxSweat={state.maxSweat}
                 model={sweatRing(state.sweat, state.maxSweat, endTurnSweatRisk, isLethalTurn)}
+                incomingSweat={endTurnSweatRisk}
+                witnessAttacking={intentHasSweat}
                 bump={meterBump.sweat}
                 onClick={() => setInspect({ kind: 'SWEAT' })}
               >
@@ -1216,17 +1234,16 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
                   />
                 )}
               </div>
-              <div className={tutorialStep?.target === 'END_TURN' ? 'tutorial-pulse' : ''}>
-                <EndTurnPlate
-                  tone={endTurnTone(isLethalTurn, fineStingTotal)}
-                  fineStingTotal={fineStingTotal}
-                  incomingSweat={endTurnSweatRisk}
-                  handPenalties={endTurnPreview.handPenalties}
-                  disabled={!isPlayerTurn}
-                  keyHint="E"
-                  onClick={handleEndTurn}
-                />
-              </div>
+              <EndTurnPlate
+                tone={endTurnTone(isLethalTurn, fineStingTotal)}
+                fineStingTotal={fineStingTotal}
+                incomingSweat={endTurnSweatRisk}
+                handPenalties={endTurnPreview.handPenalties}
+                disabled={!isPlayerTurn}
+                keyHint="E"
+                {...(tutorialStep?.target === 'END_TURN' ? { className: 'tutorial-pulse' } : {})}
+                onClick={handleEndTurn}
+              />
             </div>
           </div>
         </footer>
@@ -1301,6 +1318,10 @@ export function CombatScreen({ externalCombat }: CombatScreenProps = {}) {
         nextIntent={nextIntent}
         intentPreview={intentPreview}
         relicById={relicById}
+        {...(externalCombat?.muted !== undefined ? { muted: externalCombat.muted } : {})}
+        {...(externalCombat?.onToggleMute ? { onToggleMute: externalCombat.onToggleMute } : {})}
+        {...(externalCombat?.onOpenGuide ? { onOpenGuide: externalCombat.onOpenGuide } : {})}
+        {...(externalCombat ? { onAbandonRun: externalCombat.onAbandonRun } : {})}
         onConfirmDeal={handleCutMistrialDeal}
         onClose={() => setInspect(null)}
       />

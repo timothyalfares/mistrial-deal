@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import type { CombatState } from '../../engine/state';
 import { GavelIcon } from './Icons';
+import { useModalBehavior } from './useModalBehavior';
 
 interface VerdictModalProps {
   state: CombatState;
@@ -17,10 +19,13 @@ export function VerdictModal({
   onNextTrial,
 }: VerdictModalProps) {
   const won = state.phase === 'VICTORY';
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const primaryBtnRef = useRef<HTMLButtonElement | null>(null);
+  useModalBehavior(sheetRef, primaryBtnRef, onRetry);
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Trial Verdict">
-      <div className="modal-sheet modal-sheet--narrow verdict-sheet">
+      <div ref={sheetRef} tabIndex={-1} className="modal-sheet modal-sheet--narrow verdict-sheet">
         <div className={`verdict-stamp ${won ? 'verdict-stamp--won' : 'verdict-stamp--lost'}`}>
           <GavelIcon size={18} />
           <span>{won ? 'ACQUITTED' : 'HELD IN CONTEMPT'}</span>
@@ -53,7 +58,7 @@ export function VerdictModal({
         </div>
 
         <div className="verdict-actions">
-          <button type="button" className="btn" onClick={onRetry}>
+          <button ref={primaryBtnRef} type="button" className="btn" onClick={onRetry}>
             Replay Trial
           </button>
           {won && hasNextTrial && (

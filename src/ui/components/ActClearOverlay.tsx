@@ -39,7 +39,7 @@ export function ActClearOverlay({ stats, act2Unlocked, onContinue }: ActClearOve
     ['Total turns', String(stats.totalTurns)],
     ['Sanctions', String(stats.totalSanctions)],
     ['Deck', `${stats.deckSize} cards (${stats.upgradedCards} upgraded)`],
-    ['Relics', String(stats.relicCount)],
+    ['Stash', String(stats.relicCount)],
   ];
 
   if (stats.bossTargetJury > 0) {

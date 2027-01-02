@@ -88,6 +88,7 @@ export const CardView = memo(function CardView({
   const isUpgraded = card.name.endsWith('+');
   const rarity = 'rarity' in card ? card.rarity : undefined;
   const costReduced = upgradeFrom ? effectiveCost < upgradeFrom.cost : effectiveCost < card.cost;
+  const costIncreased = !upgradeFrom && effectiveCost > card.cost;
   const isInteractive = Boolean(onClick || (onPlayIndex !== undefined && playIndex !== undefined));
   const isDimmed = mobileFan ? unaffordable && !focused : isInteractive && !playable;
 
@@ -134,7 +135,7 @@ export const CardView = memo(function CardView({
     : mobileFan
       ? getShortRoleLabel(card, isGotchaPayoff)
       : isSanction
-        ? 'Curse'
+        ? 'Sanction'
         : card.type === 'PRECEDENT'
           ? 'Precedent'
           : isGotchaPayoff
@@ -158,6 +159,7 @@ export const CardView = memo(function CardView({
   const costClasses = [
     'md-card__cost',
     costReduced ? 'md-card__cost--reduced' : '',
+    costIncreased ? 'md-card__cost--increased' : '',
     mobileFan && unaffordable ? 'md-card__cost--unaffordable' : '',
   ]
     .filter(Boolean)
@@ -171,7 +173,11 @@ export const CardView = memo(function CardView({
       <div className="md-card__banner">
         <span className={costClasses}>{effectiveCost}</span>
         <h3 className="md-card__name">{card.name}</h3>
-        {compact && <span className="md-card__role">{roleLabel}</span>}
+        {(compact || redacted) && (
+          <span className={`md-card__role ${redacted ? 'md-card__role--redacted' : ''}`}>
+            {roleLabel}
+          </span>
+        )}
       </div>
 
       {!compact && (

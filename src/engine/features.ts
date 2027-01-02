@@ -22,4 +22,9 @@ export const FEATURES = {
    * plus optional Trial-Start Media Headlines; can be re-enabled in custom settings.
    */
   juryProfiles: false,
+  /**
+   * Case Heat (-2 to +3 map heat affecting the Final Boss's opening Drama / Target Jury).
+   * Turned off by default to reduce Docket Map cognitive load; can be re-enabled in custom settings.
+   */
+  caseHeat: false,
 } as const;
