@@ -905,6 +905,7 @@ export function App() {
       )}
       {guideOpen && (
         <QuickGuideModal
+          act2Unlocked={act2Unlocked}
           onClose={closeGuide}
           finalActionLabel="Got It →"
           onStepChange={() => platform.playSfx('page_turn')}

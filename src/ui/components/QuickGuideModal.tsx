@@ -7,6 +7,7 @@ interface QuickGuideModalProps {
   finalActionLabel?: string;
   onFinalAction?: () => void;
   onStepChange?: () => void;
+  act2Unlocked?: boolean;
 }
 
 interface GuideSlide {
@@ -18,7 +19,8 @@ interface GuideSlide {
   extra?: ReactNode;
 }
 
-const SLIDES: GuideSlide[] = [
+function getSlides(act2Unlocked: boolean): GuideSlide[] {
+  return [
   {
     id: 'goal',
     title: 'Win Over the Jury',
@@ -115,31 +117,35 @@ const SLIDES: GuideSlide[] = [
         <div className="guide-callout">
           <ScaleIcon size={14} />
           <span>
-            <strong>Mistrial Deal &amp; Items:</strong> At 50% Sweat + 2 Energy, cut a Mistrial Deal
-            to halve Sweat. Briefcase Items can be used free during trials. Tap any meter or{' '}
-            <strong>?</strong> anytime.
+            <strong>{act2Unlocked ? 'Mistrial Deal & Items:' : 'Mistrial Deal:'}</strong> At 50%
+            Sweat + 2 Energy, cut a Mistrial Deal to halve Sweat.
+            {act2Unlocked ? ' Briefcase Items can be used free during trials.' : ''} Tap any meter
+            or <strong>?</strong> anytime.
           </span>
         </div>
       </div>
     ),
   },
-];
+  ];
+}
 
 export function QuickGuideModal({
   onClose,
   finalActionLabel = 'Start Playing →',
   onFinalAction,
   onStepChange,
+  act2Unlocked = true,
 }: QuickGuideModalProps) {
+  const slides = getSlides(act2Unlocked);
   const [step, setStep] = useState(0);
   const [swipeDir, setSwipeDir] = useState<'next' | 'prev' | null>(null);
   const pointerStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
-  const slide = SLIDES[step] ?? SLIDES[0]!;
+  const slide = slides[step] ?? slides[0]!;
   const isFirst = step === 0;
-  const isLast = step === SLIDES.length - 1;
+  const isLast = step === slides.length - 1;
 
   function goToStep(next: number) {
-    const clamped = Math.max(0, Math.min(SLIDES.length - 1, next));
+    const clamped = Math.max(0, Math.min(slides.length - 1, next));
     if (clamped === step) return;
     setSwipeDir(clamped > step ? 'next' : 'prev');
     setStep(clamped);
@@ -198,7 +204,7 @@ export function QuickGuideModal({
 
   return (
     <DetailModal
-      kicker={`Quick Guide · ${step + 1} / ${SLIDES.length}`}
+      kicker={`Quick Guide · ${step + 1} / ${slides.length}`}
       title={slide.title}
       onClose={onClose}
     >
@@ -219,7 +225,7 @@ export function QuickGuideModal({
       </div>
 
       <div className="guide-dots" role="tablist" aria-label="Guide steps">
-        {SLIDES.map((s, idx) => (
+        {slides.map((s, idx) => (
           <button
             key={s.id}
             type="button"

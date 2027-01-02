@@ -235,6 +235,7 @@ export function TitleScreen({
 
       {showRules && (
         <QuickGuideModal
+          act2Unlocked={act2Unlocked}
           onClose={() => {
             onPlaySfx?.('ui_click');
             setShowRules(false);
